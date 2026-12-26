@@ -1,0 +1,43 @@
+name: Publish Firmware Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release-bin:
+    name: Publish Pre-built ESP32-C3 Binary
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release bundle
+        uses: actions/checkout@v4
+
+      - name: Compute SHA256 & publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          test -f build/moly-esp32c3-flash.bin
+          (cd build && sha256sum moly-esp32c3-flash.bin > ../SHA256SUMS.txt)
+          cat > RELEASE_NOTES.md <<'EOF'
+          ## Moly OS (ESP32-C3 / RISC-V) — Binary & Moly Studio Release
+
+          Pre-built 4 MiB merged Flash image for **Seeed Studio XIAO ESP32-C3**, ESP32-C3 DevKitM-1, Wokwi, and Espressif QEMU.
+
+          ### One-Click Flash via Moly Studio
+          Open **Moly Studio** (`moly-studio.bat`) -> **GitHub Updates** -> click **Check** -> **Download** `moly-esp32c3-flash.bin` -> **Flash to ESP32-C3**.
+          EOF
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release delete-asset "${GITHUB_REF_NAME}" moly-esp32c3.elf --yes || true
+            gh release upload "${GITHUB_REF_NAME}" build/moly-esp32c3-flash.bin SHA256SUMS.txt --clobber
+            gh release edit "${GITHUB_REF_NAME}" --title "Moly OS ${GITHUB_REF_NAME}" --notes-file RELEASE_NOTES.md --latest
+          else
+            gh release create "${GITHUB_REF_NAME}" \
+              build/moly-esp32c3-flash.bin \
+              SHA256SUMS.txt \
+              --title "Moly OS ${GITHUB_REF_NAME}" \
+              --notes-file RELEASE_NOTES.md \
+              --latest
+          fi

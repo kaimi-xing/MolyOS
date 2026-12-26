@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Moly Studio — Moly OS Hardware Workbench</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <button class="btn btn-icon btn-sidebar-toggle" id="btnToggleSidebar" data-i18n-title="sidebar.toggle" title="收起 / 展开侧边栏 (Ctrl+B)">◧</button>
+      <div class="brand-logo">M</div>
+      <div class="brand-text">
+        <div class="brand-title">
+          Moly Studio
+          <span class="pill pill-ver" id="osVersionBadge">v0.5.1</span>
+        </div>
+        <div class="brand-sub" data-i18n="brand.sub">ESP32-C3 / RISC-V 物联网抢占式操作系统工作台</div>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="conn-pill disconnected" id="connPill">
+        <span class="dot"></span>
+        <span id="connPillText" data-i18n="conn.disconnected">未连接</span>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="seg-tabs lang-switch" id="langSwitch" title="切换语言 / 言語切替 / Language">
+        <button class="seg-btn active" data-lang="zh">中</button>
+        <button class="seg-btn" data-lang="ja">日</button>
+        <button class="seg-btn" data-lang="en">EN</button>
+      </div>
+      <button class="btn btn-secondary btn-sm" id="btnBuildWsl" data-i18n="top.buildWsl" data-i18n-title="top.buildWslTitle" title="在 WSL2 中重新编译内核固件 (run.sh --build-only)">
+        本地编译 (WSL2)
+      </button>
+      <button class="btn btn-secondary btn-sm" id="btnQemuToggle" data-i18n="top.qemuStart" data-i18n-title="top.qemuTitle" title="启动或停止本地 WSL2 乐鑫 QEMU 仿真器">
+        启动 QEMU
+      </button>
+      <a class="btn btn-ghost btn-sm" href="https://github.com/kaimi-xing/MolyOS" target="_blank" rel="noopener">
+        GitHub
+      </a>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Left Sidebar (collapsible & resizable) -->
+    <aside class="sidebar" id="sidebar">
+      <section class="card">
+        <div class="card-head">
+          <h2 data-i18n="conn.title">1. 设备连接</h2>
+          <div class="seg-tabs">
+            <button class="seg-btn active" data-mode="serial" id="tabSerial" data-i18n="conn.tabSerial">真机 COM</button>
+            <button class="seg-btn" data-mode="tcp" id="tabTcp" data-i18n="conn.tabTcp">本地 QEMU</button>
+          </div>
+        </div>
+
+        <div id="paneSerial" class="pane">
+          <label class="field-label" data-i18n="conn.portLabel">串口号（Windows COM）</label>
+          <div class="row">
+            <select id="portSelect" class="input grow"></select>
+            <button class="btn btn-icon" id="btnRefreshPorts" data-i18n-title="conn.refreshPortsTitle" title="重新扫描 COM 串口">↻</button>
+          </div>
+          <div class="port-hint" id="portHint" data-i18n="conn.portHintInit">请用 USB-C 线插入 XIAO ESP32-C3，然后点击 ↻ 刷新</div>
+
+          <div class="row mt-8">
+            <div class="grow">
+              <label class="field-label" data-i18n="conn.baudLabel">波特率</label>
+              <select id="baudSelect" class="input">
+                <option value="115200" selected data-i18n="conn.baudDefault">115200（默认）</option>
+                <option value="460800">460800</option>
+                <option value="921600">921600</option>
+                <option value="9600">9600</option>
+              </select>
+            </div>
+            <label class="check-label mt-18" data-i18n-title="conn.autoReconnectTitle" title="板子执行 reboot 重启时自动等待并重连串口">
+              <input type="checkbox" id="chkAutoReconnect" checked />
+              <span data-i18n="conn.autoReconnect">断线自动重连</span>
+            </label>
+          </div>
+
+          <div class="row mt-10">
+            <button class="btn btn-primary grow" id="btnConnectSerial" data-i18n="conn.connect">连接串口</button>
+            <button class="btn btn-secondary" id="btnHwReset" data-i18n="conn.hwReset" data-i18n-title="conn.hwResetTitle" title="通过 RTS 脉冲触发硬件复位" disabled>硬件复位</button>
+          </div>
+        </div>
+
+        <div id="paneTcp" class="pane hidden">
+          <div class="row">
+            <div class="grow">
+              <label class="field-label" data-i18n="conn.hostLabel">主机地址</label>
+              <input type="text" id="tcpHost" class="input" value="127.0.0.1" />
+            </div>
+            <div style="width: 96px">
+              <label class="field-label" data-i18n="conn.tcpPortLabel">端口</label>
+              <input type="number" id="tcpPort" class="input" value="4320" />
+            </div>
+          </div>
+          <div class="port-hint" id="qemuStatusHint" data-i18n="qemu.stoppedHint">QEMU 仿真器：未运行</div>
+          <div class="row mt-10">
+            <button class="btn btn-primary grow" id="btnStartAndConnectQemu" data-i18n="qemu.startAndConnect">一键启动并连接 QEMU</button>
+            <button class="btn btn-secondary" id="btnConnectTcp" data-i18n="qemu.connectOnly">仅连接</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 data-i18n="flash.title">2. 内核固件烧录</h2>
+          <button class="btn btn-ghost btn-xs" id="btnRefreshFw" data-i18n="common.refresh">刷新</button>
+        </div>
+
+        <label class="field-label" data-i18n="flash.fwLabel">选择内核镜像（日常开发直接用下方 MolyFS 上传即可）</label>
+        <select id="fwSelect" class="input"></select>
+        <div class="port-hint" id="fwMeta">—</div>
+
+        <div class="row mt-8">
+          <div class="grow">
+            <label class="field-label" data-i18n="flash.baudLabel">烧录波特率</label>
+            <select id="flashBaud" class="input">
+              <option value="460800" selected data-i18n="flash.baudFast">460800（高速推荐）</option>
+              <option value="115200" data-i18n="flash.baudSafe">115200（稳定保底）</option>
+              <option value="921600" data-i18n="flash.baudTurbo">921600（极速）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="check-row mt-8">
+          <label class="check-label">
+            <input type="checkbox" id="chkPostConnect" checked />
+            <span data-i18n="flash.postConnect">烧录后自动连串口</span>
+          </label>
+          <label class="check-label" data-i18n-title="flash.eraseTitle" title="烧录前清空整片 Flash（会同时清除 KV 与 MolyFS 文件）">
+            <input type="checkbox" id="chkEraseFlash" />
+            <span data-i18n="flash.erase">全片擦除</span>
+          </label>
+        </div>
+
+        <button class="btn btn-amber full mt-10" id="btnFlash" data-i18n="flash.btn">
+          ⚡ 一键烧录到 ESP32-C3
+        </button>
+
+        <div class="progress-wrap hidden" id="flashProgressWrap">
+          <div class="progress-bar"><div class="progress-fill" id="flashProgressFill"></div></div>
+          <div class="progress-label" id="flashProgressText">0%</div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 data-i18n="gh.title">3. GitHub 版本更新</h2>
+          <span class="pill pill-muted" id="ghBadge" data-i18n="gh.unchecked">未检查</span>
+        </div>
+
+        <label class="field-label" data-i18n="gh.repoLabel">GitHub 仓库（owner/repo）</label>
+        <div class="row">
+          <input type="text" id="ghRepo" class="input grow" value="kaimi-xing/MolyOS" />
+          <button class="btn btn-secondary" id="btnCheckGithub" data-i18n="gh.check">检查更新</button>
+        </div>
+        <div class="gh-box mt-8" id="ghResult" data-i18n-html="gh.intro">
+          点击<b>检查更新</b>拉取 GitHub Releases 最新版本，并可一键下载官方 <code>.bin</code> 固件直接烧录。
+        </div>
+      </section>
+
+      <section class="card card-log">
+        <div class="card-head">
+          <h2 data-i18n="log.title">编译 / 烧录日志</h2>
+          <button class="btn btn-ghost btn-xs" id="btnClearTaskLog" data-i18n="common.clear">清空</button>
+        </div>
+        <pre class="task-log" id="taskLog" data-i18n="log.ready">就绪。编译固件或烧录过程日志将实时显示在这里。</pre>
+      </section>
+    </aside>
+
+    <!-- Splitter #1: Sidebar <-> Main Panel -->
+    <div class="splitter splitter-v" id="splitSidebar" data-i18n-title="split.sidebar" title="拖拽调整侧边栏宽度（双击重置）"></div>
+
+    <!-- Main Panel: Terminal (Top) + Files/Tasks/Editor Workbench (Bottom) -->
+    <section class="main-panel" id="mainPanel">
+      <div class="top-pane" id="topPane">
+        <div class="toolbar">
+          <div class="quick-cmds">
+            <span class="toolbar-label" data-i18n="term.quickCmds">快捷指令：</span>
+            <button class="chip" data-cmd="ls">ls</button>
+            <button class="chip" data-cmd="info">info</button>
+            <button class="chip" data-cmd="ps">ps</button>
+            <button class="chip" data-cmd="mem test">mem test</button>
+            <button class="chip" data-cmd="gpio status">gpio status</button>
+            <button class="chip" data-cmd="kv list">kv list</button>
+            <button class="chip" data-cmd="color on">color on</button>
+            <button class="chip chip-purple" data-cmd="repl">repl</button>
+            <button class="chip" data-cmd="exit">exit</button>
+            <button class="chip chip-warn" data-cmd="reboot">reboot</button>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn btn-danger btn-sm" id="btnCtrlC" data-i18n-title="term.ctrlCTitle" title="发送 Ctrl+C (0x03) 立即打断前台死循环">
+              Ctrl+C
+            </button>
+            <label class="check-label compact">
+              <input type="checkbox" id="chkHexView" />
+              <span>HEX</span>
+            </label>
+            <label class="check-label compact">
+              <input type="checkbox" id="chkAutoScroll" checked />
+              <span data-i18n="term.autoScroll">自动滚屏</span>
+            </label>
+            <button class="btn btn-ghost btn-sm" id="btnClearTerm" data-i18n="term.clear">清屏</button>
+            <button class="btn btn-ghost btn-sm" id="btnSaveLog" data-i18n="term.exportLog">导出日志</button>
+          </div>
+        </div>
+
+        <div class="terminal-wrap">
+          <div class="terminal" id="terminal" tabindex="0"></div>
+        </div>
+
+        <div class="cmd-bar">
+          <select id="sendMode" class="input cmd-mode">
+            <option value="text" selected data-i18n="term.modeText">文本</option>
+            <option value="hex">HEX</option>
+          </select>
+          <input
+            type="text"
+            id="cmdInput"
+            class="input cmd-input"
+            data-i18n-placeholder="term.cmdPlaceholder"
+            placeholder="输入命令或直接粘贴多行指令（支持自动分行顺序执行），回车发送，↑/↓ 历史..."
+            autocomplete="off"
+          />
+          <button class="btn btn-primary" id="btnSendCmd" data-i18n="term.send">发送</button>
+        </div>
+      </div>
+
+      <!-- Splitter #2: Terminal <-> Bottom Workbench -->
+      <div class="splitter splitter-h" id="splitVertical" data-i18n-title="split.vertical" title="上下拖拽调整终端与编辑器高度（双击重置）"></div>
+
+      <!-- Bottom Workbench: Explorer (Files / Tasks) + .moly Code Editor -->
+      <div class="fs-workbench" id="bottomPane">
+        <div class="fs-pane" id="explorerPane">
+          <div class="fs-pane-head">
+            <div class="seg-tabs explorer-tabs">
+              <button class="seg-btn active" id="tabFiles" data-i18n="fs.tabFiles">板载文件</button>
+              <button class="seg-btn" id="tabTasks"><span data-i18n="fs.tabTasks">运行任务</span> <span class="tab-count" id="taskCountBadge">0</span></button>
+            </div>
+            <div class="row" style="gap:4px">
+              <button class="btn btn-ghost btn-xs" id="btnFsNew" data-i18n="fs.newBtn" data-i18n-title="fs.newTitle" title="新建空白 .moly 文件">+ 新建</button>
+              <button class="btn btn-ghost btn-xs" id="btnFsRefresh" data-i18n-title="fs.refreshTitle" title="同步板载文件与任务状态">↻</button>
+            </div>
+          </div>
+
+          <div class="explorer-body" id="viewFiles">
+            <div class="explorer-subbar">
+              <span class="subbar-text" id="fsUsageBadge">0/32 · 0.0 KiB</span>
+              <span class="subbar-hint" data-i18n="fs.clickToEdit">点击文件名编辑</span>
+            </div>
+            <div class="fs-list" id="fsList">
+              <div class="fs-empty" data-i18n="fs.emptyDisconnected">连接设备后点击 ↻ 查看板载 Flash 文件</div>
+            </div>
+          </div>
+
+          <div class="explorer-body hidden" id="viewTasks">
+            <div class="explorer-subbar">
+              <span class="subbar-text" id="taskSummaryText" data-i18n="tasks.summaryIdle">实时任务控制</span>
+              <button class="btn btn-danger btn-xs" id="btnStopAllTasks" data-i18n="tasks.stopAll" data-i18n-title="tasks.stopAllTitle" title="停止全部用户程序（不影响系统内核任务）">■ 全部停止</button>
+            </div>
+            <div class="fs-list" id="taskList">
+              <div class="fs-empty" data-i18n="tasks.emptyDisconnected">连接设备后查看正在运行的任务</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Splitter #3: Explorer <-> Editor -->
+        <div class="splitter splitter-v" id="splitExplorer" data-i18n-title="split.explorer" title="左右拖拽调整文件栏宽度（双击重置）"></div>
+
+        <div class="editor-pane">
+          <div class="editor-head">
+            <div class="row editor-meta" style="gap:6px">
+              <input
+                type="text"
+                id="fileNameInput"
+                class="input filename-input"
+                value="full_house.moly"
+                data-i18n-placeholder="ed.filePlaceholder"
+                placeholder="文件名，如 app.moly"
+              />
+              <label class="check-label compact" data-i18n-title="ed.autorunTitle" title="勾选后通电开机自动在后台并发启动此程序">
+                <input type="checkbox" id="chkFileAutorun" />
+                <span data-i18n="ed.autorun">开机自启</span>
+              </label>
+              <select id="presetSelect" class="input preset-select">
+                <option value="" data-i18n="tpl.choose">— 载入 .moly 模板 —</option>
+                <option value="full_house" data-i18n="tpl.full_house">full_house.moly（8 外设全家桶联动）</option>
+                <option value="led_blink" data-i18n="tpl.led_blink">led_blink.moly（红/绿/黄灯并发）</option>
+                <option value="ir_servo" data-i18n="tpl.ir_servo">ir_servo.moly（红外测距控舵机 D0→D3）</option>
+                <option value="dht20_monitor" data-i18n="tpl.dht20_monitor">dht20_monitor.moly（DHT20 温湿度监测）</option>
+                <option value="dht20_logger" data-i18n="tpl.dht20_logger">dht20_logger.moly（防断线记录 CSV 日志）</option>
+                <option value="servo_sweep" data-i18n="tpl.servo_sweep">servo_sweep.moly（SG90 往复扫动 D3）</option>
+                <option value="smart_room" data-i18n="tpl.smart_room">smart_room.moly（综合三合一演示）</option>
+              </select>
+            </div>
+            <div class="row" style="gap:5px; flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" id="btnUploadFile" data-i18n="ed.upload" data-i18n-title="ed.uploadTitle" title="写入板载 Flash（免重烧内核）">
+                ⬆ 上传
+              </button>
+              <button class="btn btn-emerald btn-sm" id="btnUploadAndRun" data-i18n="ed.uploadRun" data-i18n-title="ed.uploadRunTitle" title="写入板载 Flash 并立刻后台运行">
+                ▶ 上传并运行
+              </button>
+              <button class="btn btn-ghost btn-sm" id="btnExportLocal" data-i18n="ed.export" data-i18n-title="ed.exportTitle" title="保存为电脑本地 .moly 文件">
+                导出
+              </button>
+              <button class="btn btn-secondary btn-sm" id="btnSendScript" data-i18n="ed.tempRun" data-i18n-title="ed.tempRunTitle" title="不写入 Flash，自动进入 repl 并逐行临时运行">
+                临时运行
+              </button>
+            </div>
+          </div>
+          <textarea
+            id="scriptArea"
+            class="script-area"
+            spellcheck="false"
+            data-i18n-placeholder="ed.codePlaceholder"
+            placeholder="// Write .moly program (fn / bitwise / hex::byte / try-catch / fs / gpio / pwm / i2c / adc)..."
+          ></textarea>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
