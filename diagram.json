@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "author": "kaimi-xing (Moly OS)",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-c3-devkitm-1",
+      "id": "esp",
+      "top": 0,
+      "left": 0,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_gpio8",
+      "top": -130,
+      "left": 140,
+      "attrs": { "color": "red", "label": "GPIO8 (Auto)" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r8",
+      "top": -30,
+      "left": 135,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_gpio2",
+      "top": -130,
+      "left": 240,
+      "attrs": { "color": "green", "label": "GPIO2" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r2",
+      "top": -30,
+      "left": 235,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_gpio4",
+      "top": -130,
+      "left": 340,
+      "attrs": { "color": "blue", "label": "GPIO4" }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r4",
+      "top": -30,
+      "left": 335,
+      "attrs": { "value": "220" }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn_gpio3",
+      "top": 80,
+      "left": 190,
+      "attrs": { "color": "yellow", "label": "GPIO3 Input" }
+    }
+  ],
+  "connections": [
+    ["esp:TX", "$serialMonitor:RX", "", []],
+    ["esp:RX", "$serialMonitor:TX", "", []],
+    ["esp:8", "r8:1", "red", ["h20"]],
+    ["r8:2", "led_gpio8:A", "red", []],
+    ["led_gpio8:C", "esp:GND.1", "black", ["v0"]],
+    ["esp:2", "r2:1", "green", ["h30"]],
+    ["r2:2", "led_gpio2:A", "green", []],
+    ["led_gpio2:C", "esp:GND.1", "black", ["v0"]],
+    ["esp:4", "r4:1", "blue", ["h40"]],
+    ["r4:2", "led_gpio4:A", "blue", []],
+    ["led_gpio4:C", "esp:GND.1", "black", ["v0"]],
+    ["esp:3", "btn_gpio3:1.l", "orange", ["h20"]],
+    ["btn_gpio3:2.l", "esp:GND.1", "black", ["v0"]]
+  ]
+}

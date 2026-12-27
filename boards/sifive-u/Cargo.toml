@@ -1,0 +1,19 @@
+[package]
+name = "moly-board-sifive-u"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "64-bit SiFive Freedom U540 (HiFive Unleashed / riscv64imac) BSP with SiFive UART0, 16-pin SiFive GPIO0, 1 MHz CLINT & PLIC"
+
+[[bin]]
+name = "moly-sifive-u"
+path = "src/main.rs"
+test = false
+bench = false
+
+[dependencies]
+moly-core = { path = "../../crates/moly-core" }
+moly-arch-riscv64 = { path = "../../crates/moly-arch-riscv64" }
+moly-app = { path = "../../crates/moly-app" }

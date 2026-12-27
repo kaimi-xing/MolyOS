@@ -1,0 +1,156 @@
+# Moly OS
+
+> **A bare-metal, cross-architecture preemptive IoT operating system in pure `no_std` Rust — featuring a 1000 Hz scheduler, native single-chip Wi-Fi / MQTT 3.1.1 / SNTP / BLE 5.0 (zero FreeRTOS / zero ESP-IDF), power-loss-safe `MolyFS`, a live Rust-Lite hardware REPL, a frozen `HAL v1` proven across 3 CPU ISAs & 4 chips, and the trilingual Moly Studio workbench.**
+
+[![CI & Release](https://github.com/kaimi-xing/MolyOS/actions/workflows/release.yml/badge.svg)](https://github.com/kaimi-xing/MolyOS/actions/workflows/release.yml)
+[![Version](https://img.shields.io/badge/version-v1.0.0-blue.svg)](https://github.com/kaimi-xing/MolyOS/releases)
+[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](LICENSE-MIT)
+[![HAL v1](https://img.shields.io/badge/HAL%20v1-RV32%20%7C%20ARM%20Cortex--M3%20%7C%20RV64-emerald.svg)](HAL_PORTING_GUIDE.md)
+[![Moly Studio](https://img.shields.io/badge/Moly%20Studio-EN%20%7C%20中文%20%7C%20日本語-cyan.svg)](tools/moly-studio/)
+
+**Documentation**: [User Guide (EN)](docs/USER_GUIDE_EN.md) · [使用说明文档 (中文)](docs/USER_GUIDE_ZH.md) · [Developer & Porting Guide (EN)](docs/DEVELOPER_GUIDE_EN.md) · [开发与移植文档 (中文)](docs/DEVELOPER_GUIDE_ZH.md) · [Contributing](CONTRIBUTING.md)
+
+---
+
+## Why Moly OS?
+
+IoT microcontroller development usually forces a frustrating trade-off:
+- **Scripting runtimes (MicroPython / CircuitPython)** feel great for quick experiments, but suffer from single-threaded blocking, GC pauses, and weak hard-real-time concurrency.
+- **Traditional bare-metal C / RTOS firmware** is fast and deterministic, but forces a slow edit → compile → flash → reboot cycle just to toggle a pin, tune a servo angle, or test an MQTT payload.
+
+**Moly OS v1.0.0 aims to combine both worlds cleanly in `no_std` Rust:**
+
+1. **Deterministic 1000 Hz Preemptive Kernel**: 5 priority levels + 5 ms round-robin slicing, coalescing dynamic heap, zero GC pauses, stack high-water-mark tracking, and verified **0-byte leak** cooperative task teardown.
+2. **Native Single-Chip Wireless — Zero FreeRTOS, Zero ESP-IDF**: On ESP32-C3, Moly OS's own scheduler directly drives 2.4 GHz Wi-Fi (WPA2/WPA3), `smoltcp` IPv4/DHCP/DNS/UDP/HTTP/1.1, SNTP, pure-Rust MQTT 3.1.1, and BLE 5.0 scanning via our reusable 109-line `moly-osal` shim. Total full-featured image: **~755 KiB (18.3% of 4 MiB Flash)** with **~221 KiB free heap** remaining even after Wi-Fi + cloud round-trips!
+3. **Interactive Stream Debug (`repl>`) + Zero-Reflash `MolyFS` + Cable-Free LAN OTA**: Test peripherals live over serial with `spawn` background tasks & millisecond `Ctrl+C` abort; upload `.moly` programs to power-loss-safe Copy-on-Write `MolyFS` in **~76 ms**, or push updates cable-free over Wi-Fi via `fs::fetch` / **📡 LAN OTA**.
+4. **Frozen Cross-Architecture `HAL v1`**: Zero chip dependencies in `moly-core`, `moly-net`, and `moly-osal` (statically enforced by `check-arch.sh`). Proven unmodified across **3 CPU architectures and 4 distinct chips**.
+
+---
+
+## Verified Cross-Chip Matrix (`v1.0.0`)
+
+| Target Board | CPU ISA | Peripherals & Capabilities | Verification |
+| :--- | :--- | :--- | :---: |
+| **Espressif ESP32-C3** *(Real XIAO Silicon + QEMU)* | 32-bit RISC-V (`riscv32imc`, 160 MHz) | All 9 `HAL v1` sub-tables: Wi-Fi, MQTT 3.1.1, SNTP, BLE 5.0, GPIO+EXTI, SPI2, I2C0, LEDC PWM, zero-calibrated ADC1, UART1, TIMG0 WDT, Flash KV, `MolyFS` | **47/47 QEMU + Real Silicon** |
+| **QEMU RISC-V 32 `virt`** | 32-bit RISC-V (`riscv32imc`) | Core 13 hooks (NS16550A + 10 MHz CLINT + PLIC) | **23/23 CI** |
+| **ARM V2M-MPS2 AN385** | 32-bit ARM Cortex-M3 (`thumbv7m`, 25 MHz) | Core 13 hooks (CMSDK UART0 + 25 MHz SysTick + NVIC/PendSV) | **23/23 CI** |
+| **SiFive Freedom U540** | 64-bit RISC-V (`riscv64imac`, 1 GHz) | Core 13 hooks + **real 16-pin SiFive GPIO0** (SiFive UART0 + 1 MHz CLINT + PLIC) | **25/25 CI** |
+
+---
+
+## Real-Silicon Benchmarks (Seeed Studio XIAO ESP32-C3)
+
+- **Cold Wi-Fi RF Calibration + WPA2 + DHCPv4 Lease**: `4.76 s` (`wifi save` + 0-arg `wifi connect` reconnects straight from Flash KV)
+- **SNTP Network Time Sync (`pool.ntp.org`)**: `0.24 s`
+- **Public DNS + TCP + HTTP/1.1 GET**: `0.34 s – 0.76 s`
+- **Cable-Free LAN HTTP OTA (`fs::fetch` + CRC32 Flash commit)**: `0.23 s – 1.2 s`
+- **Bidirectional MQTT 3.1.1 Cloud Control** (cloud JSON → real LED + SG90 servo → ACK): `0.43 s`
+- **Native BLE 5.0 Active Scan (2.5–3.0 s)**: 14–19 real devices discovered with automatic Wi-Fi ↔ BLE radio handoff
+- **Heap After Full Wireless Cloud Loop**: `~221 KiB` free out of `249 KiB` (0-byte leak)
+
+---
+
+## Layered Architecture
+
+```text
+MolyOS/
+├── crates/
+│   ├── moly-core/           # 100% chip-agnostic kernel (1000 Hz scheduler, heap, IPC, MolyFS, KV, JSON, evt, Shell, Rust-Lite REPL)
+│   ├── moly-net/            # 100% chip-agnostic network stack (smoltcp TCP/IP, DHCPv4, DNS, UDP, HTTP/1.1, SNTP, MQTT 3.1.1 via 4-fn LinkOps)
+│   ├── moly-osal/           # 100% chip-agnostic C-RTOS OSAL (C heap, semaphores, recursive mutexes, queues, sw-timers, C tasks)
+│   ├── moly-arch-riscv32/   # 32-bit RISC-V (RV32IMC) M-mode trap vector & context switch
+│   ├── moly-arch-riscv64/   # 64-bit RISC-V (RV64IMAC) M-mode 64-bit trap vector & context switch
+│   ├── moly-arch-arm-cm/    # ARM Cortex-M3/M4 (Thumb-2) MSP/PSP split, SysTick & PendSV context switch
+│   └── moly-app/            # Built-in diagnostic workloads (beacon, stress, pipe)
+├── boards/
+│   ├── esp32c3/             # Full IoT BSP (all 9 HAL v1 sub-tables + 109-line radio/compat.rs)
+│   ├── qemu-virt/           # Minimal 13-hook RISC-V 32 reference BSP (~318 lines)
+│   ├── mps2-an385/          # Minimal 13-hook ARM Cortex-M3 reference BSP (~293 lines)
+│   └── sifive-u/            # 64-bit RISC-V + hardware 16-pin GPIO0 reference BSP (~450 lines)
+├── tools/moly-studio/       # Zero-build trilingual (EN/中文/日本語) FastAPI + HTML5 Workbench
+├── docs/                    # Complete bilingual User Guides & Developer/Porting Guides
+├── check-arch.sh            # 20-check static architecture & hygiene guard
+└── test*.sh                 # Automated QEMU regression suites across all 4 boards
+```
+
+---
+
+## Quick Start
+
+### Option A: Flash Pre-Built ESP32-C3 Firmware with Moly Studio (No Rust Required)
+
+Requires **Python 3.10+**:
+
+```bash
+pip install -r tools/moly-studio/requirements.txt
+python tools/moly-studio/server.py
+# Open http://127.0.0.1:8765 (Windows users can also double-click moly-studio.bat)
+```
+
+1. Open **3. GitHub Updates** → click **Check** → **Download** the latest `moly-esp32c3-flash.bin` from [GitHub Releases](https://github.com/kaimi-xing/MolyOS/releases).
+2. Plug in your ESP32-C3 over USB-C, pick the starred **`ESP32-C3 Native USB-JTAG`** COM port, and click **⚡ Flash to ESP32-C3**.
+3. Explore **Files**, **Tasks**, **Wireless** (masked Wi-Fi provisioning + one-click **Use KV** + NTP + BLE 5.0 radar + MQTT 3.1.1), **📡 LAN OTA**, and the live HTML5 Canvas **Chart**!
+
+### Option B: Build & Simulate All 4 Architectures from Source (Linux / macOS / WSL2)
+
+```bash
+# 1. Install cross-compilation targets
+rustup target add riscv32imc-unknown-none-elf riscv64imac-unknown-none-elf thumbv7m-none-eabi
+
+# 2. Run static architecture guard (20 checks)
+bash check-arch.sh
+
+# 3. Build & run automated QEMU test suites
+bash test-virt.sh        # QEMU RISC-V 32 virt (23/23)
+bash test-arm-cm3.sh     # ARM Cortex-M3 MPS2-AN385 (23/23)
+bash test-sifive-u.sh    # 64-bit SiFive FU540 (25/25)
+bash test.sh             # ESP32-C3 full suite (47/47, requires espflash + Espressif QEMU)
+```
+
+---
+
+## Live Taste: What `.moly` & `repl>` Feel Like
+
+```rust
+// Auto-boot Wi-Fi + NTP + live JSONL telemetry (plotted automatically in Moly Studio)
+wifi::connect()                      // 0-arg auto-loads saved Flash KV credentials!
+time::sync()                         // Sync real Unix epoch via SNTP
+
+i2c::on(6, 7, 100000)
+loop {
+    try {
+        i2c::write(0x38, "AC 33 00")
+        time::sleep(85)
+        let raw = i2c::read(0x38, 7)
+        let b1 = hex::byte(raw, 1); let b2 = hex::byte(raw, 2)
+        let b3 = hex::byte(raw, 3); let b4 = hex::byte(raw, 4); let b5 = hex::byte(raw, 5)
+        let rh10 = (((b1 << 12) | (b2 << 4) | (b3 >> 4)) * 1000) / 1048576
+        let t10  = ((((b3 & 0x0F) << 16) | (b4 << 8) | b5) * 2000) / 1048576 - 500
+        evt::kv("dht20", "temp_c", str(t10/10) + "." + str(t10%10), "rh_pct", str(rh10/10) + "." + str(rh10%10))
+    } catch e {
+        print("[dht20] retry:", e)
+    }
+    time::sleep(2000)
+}
+```
+
+---
+
+## Port Moly OS to Your Favorite Chip!
+
+Porting Moly OS to a new MCU or SoC takes **~250–450 lines of Rust** without touching `crates/moly-core`. Check out:
+- [Developer & Porting Guide (English)](docs/DEVELOPER_GUIDE_EN.md) / [开发与移植文档 (中文)](docs/DEVELOPER_GUIDE_ZH.md)
+- [Quick HAL v1 Porting Blueprint](HAL_PORTING_GUIDE.md)
+- [Contributing Guidelines](CONTRIBUTING.md)
+
+Ideas for community board ports: **STM32F4 / STM32H7**, **RP2040 / RP2350 (Pico W)**, **ESP32-C6 / ESP32-S3**, **CH32V307**, **nRF52840**, **Kendryte K210 / Sophgo SG2000** — open a **[Board Port]** issue or PR anytime!
+
+---
+
+## License
+
+Dual-licensed under either of:
+- **MIT License** ([LICENSE-MIT](LICENSE-MIT))
+- **Apache License, Version 2.0** ([LICENSE-APACHE](LICENSE-APACHE))
+
+at your option.

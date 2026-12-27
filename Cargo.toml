@@ -1,0 +1,33 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/moly-core",
+    "crates/moly-arch-riscv32",
+    "crates/moly-arch-riscv64",
+    "crates/moly-arch-arm-cm",
+    "crates/moly-net",
+    "crates/moly-osal",
+    "crates/moly-app",
+    "boards/esp32c3",
+    "boards/qemu-virt",
+    "boards/mps2-an385",
+    "boards/sifive-u",
+]
+default-members = ["boards/esp32c3"]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+authors = ["kaimi-xing"]
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/kaimi-xing/MolyOS"
+
+[profile.dev]
+panic = "abort"
+opt-level = 1
+
+[profile.release]
+panic = "abort"
+opt-level = "s"
+lto = true
+codegen-units = 1

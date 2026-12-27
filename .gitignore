@@ -1,0 +1,24 @@
+# Rust build output
+/target/
+**/*.rs.bk
+
+# Compiled firmware images & downloaded releases (distributed via GitHub Releases)
+/build/
+/release-dist/
+*.elf
+*.bin
+
+# Python / Moly Studio caches
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+.vscode/
+.idea/

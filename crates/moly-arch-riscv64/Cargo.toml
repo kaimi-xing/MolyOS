@@ -1,0 +1,11 @@
+[package]
+name = "moly-arch-riscv64"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "64-bit RISC-V (RV64IMAC/RV64GC) Machine-Mode trap vector and preemptive context switch layer for Moly OS"
+
+[dependencies]
+moly-core = { path = "../moly-core" }

@@ -1,0 +1,23 @@
+[package]
+name = "moly-board-esp32c3"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "ESP32-C3 (RISC-V 32-bit) Board Support Package for Moly OS"
+
+[[bin]]
+name = "moly-esp32c3"
+path = "src/main.rs"
+test = false
+bench = false
+
+[dependencies]
+moly-core = { path = "../../crates/moly-core" }
+moly-arch-riscv32 = { path = "../../crates/moly-arch-riscv32" }
+moly-net = { path = "../../crates/moly-net" }
+moly-osal = { path = "../../crates/moly-osal" }
+moly-app = { path = "../../crates/moly-app" }
+esp32c3 = "0.35"
+esp-wifi-sys = { version = "0.7.1", features = ["esp32c3"] }

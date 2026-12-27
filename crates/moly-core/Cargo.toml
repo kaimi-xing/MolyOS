@@ -1,0 +1,11 @@
+[package]
+name = "moly-core"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Zero-dependency no_std+alloc preemptive IoT OS kernel for Moly OS"
+
+# 100% zero external dependencies! Pure Rust core + alloc.
+[dependencies]

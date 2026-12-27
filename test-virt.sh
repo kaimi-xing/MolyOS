@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export PATH="$HOME/.cargo/bin:$PATH"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/moly-os-target}"
+ELF="$CARGO_TARGET_DIR/riscv32imc-unknown-none-elf/release/moly-qemu-virt"
+
+echo "=== [1/2] Building Moly OS v1.0.0 for Generic RISC-V 32 QEMU virt ==="
+cd "$PROJECT_DIR"
+cargo build --release -p moly-board-qemu-virt
+
+echo "=== [2/2] Running Cross-Chip Portability Suite on qemu-system-riscv32 (-machine virt) ==="
+python3 - "$ELF" <<'PYEOF'
+import os, pty, re, select, subprocess, sys, time
+
+elf = sys.argv[1]
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+def strip(s): return ANSI.sub("", s)
+
+master, slave = pty.openpty()
+proc = subprocess.Popen(
+    [
+        "qemu-system-riscv32",
+        "-machine", "virt",
+        "-nographic",
+        "-bios", "none",
+        "-kernel", elf,
+    ],
+    stdin=slave, stdout=slave, stderr=slave, close_fds=True,
+)
+os.close(slave)
+
+def drain(wait=0.12):
+    out = ""
+    end = time.time() + wait
+    while time.time() < end:
+        r, _, _ = select.select([master], [], [], 0.03)
+        if r:
+            try:
+                data = os.read(master, 4096)
+                if not data:
+                    break
+                out += data.decode("utf-8", errors="replace")
+            except OSError:
+                break
+    return strip(out)
+
+def read_until(pat, timeout=8.0):
+    buf = ""
+    end = time.time() + timeout
+    while time.time() < end:
+        if pat in strip(buf):
+            return True, strip(buf)
+        r, _, _ = select.select([master], [], [], 0.04)
+        if r:
+            try:
+                data = os.read(master, 4096)
+                if not data:
+                    break
+                buf += data.decode("utf-8", errors="replace")
+            except OSError:
+                break
+    return pat in strip(buf), strip(buf)
+
+def send_cmd(cmd, wait_pat="moly> ", timeout=6.0):
+    drain(0.06)
+    os.write(master, (cmd + "\r").encode())
+    return read_until(wait_pat, timeout=timeout)
+
+passed = 0
+failed = 0
+def check(name, cond, detail=""):
+    global passed, failed
+    if cond:
+        passed += 1
+        print(f"  [PASS] {name}")
+    else:
+        failed += 1
+        print(f"  [FAIL] {name} :: {detail}")
+
+try:
+    ok, boot_txt = read_until("moly> ", timeout=8.0)
+    check("V1-Boot-Banner", ok and "Moly OS v1.0.0" in boot_txt and "QEMU RISC-V 32 virt" in boot_txt, boot_txt[-300:])
+    check("V1-CoreOnly-Caps", "Core-Only (UART0/Timer/Heap)" in boot_txt and "MolyFS: disabled" in boot_txt, boot_txt[-300:])
+
+    ok, out = send_cmd("info")
+    check("V2-Info-HALv1", ok and "HAL ABI     : v1.0" in out and "GPIOs: none" in out and "1000 Hz tick" in out, out)
+
+    ok, out = send_cmd("mem test")
+    check("V3-MemTest-ZeroLeak", ok and "PASS: zero leak & complete coalescing!" in out, out)
+
+    ok1, out1 = send_cmd("run beacon 150 2; run stress")
+    bg_out = drain(0.85)
+    ok3, out3 = send_cmd("ps")
+    combined = out1 + bg_out + out3
+    check(
+        "V4-CLINT-Preemptive-Tasks",
+        ok1 and ok3
+        and "[beacon #01]" in combined
+        and "[beacon #02]" in combined
+        and "idle" in out3
+        and "shell" in out3
+        and "preemptive context switches" in out3,
+        combined,
+    )
+
+    # Wait for cpu_stress to finish cleanly before testing REPL
+    drain(1.5)
+
+    # REPL + JSON + EVT + concurrent spawn/kill on second non-Espressif board
+    ok, out = send_cmd("repl", wait_pat="repl> ")
+    check("V5-REPL-Enter", ok, out)
+
+    ok, out = send_cmd('let j = "{\\"board\\":\\"qemu-virt\\",\\"ok\\":true}"; json::get(j, "board")', wait_pat="repl> ")
+    check("V5-REPL-JSON", ok and "qemu-virt" in out, out)
+
+    ok, out = send_cmd('evt::kv("sys", "board", "virt")', wait_pat="repl> ")
+    check("V5-REPL-EVT-JSONL", ok and '"topic":"sys"' in out and '"board":"virt"' in out, out)
+
+    ok, out = send_cmd('spawn("virt_bg", { loop { time::sleep(80) } })', wait_pat="repl> ")
+    m = re.search(r"task #(\d+)", out)
+    tid = m.group(1) if m else None
+    check("V5-REPL-Spawn-BG", ok and tid is not None, out)
+
+    ok, out = send_cmd("task::ps()", wait_pat="repl> ")
+    check("V5-REPL-PS-Shows-BG", ok and "virt_bg" in out, out)
+
+    if tid:
+        ok, out = send_cmd(f"task::kill({tid})", wait_pat="repl> ")
+        check("V5-REPL-Kill-BG", ok and f"Killed #{tid}" in out, out)
+
+    ok, out = send_cmd("exit", wait_pat="moly> ")
+    check("V5-REPL-Exit", ok, out)
+
+    # Verify graceful degradation on all 9 omitted HAL v1 optional sub-tables!
+    degrade_cases = [
+        ("V6-Degrade-GPIO", "gpio mode 1 out", "unsupported on this board"),
+        ("V6-Degrade-WiFi", "wifi on", "unsupported on this board"),
+        ("V6-Degrade-BLE", "ble scan 1000", "unsupported on this board"),
+        ("V6-Degrade-SPI", "spi on 1 2 3", "unsupported on this board"),
+        ("V6-Degrade-I2C", "i2c on 1 2", "unsupported on this board"),
+        ("V6-Degrade-PWM", "pwm setup 0 1 1000", "unsupported on this board"),
+        ("V6-Degrade-ADC", "adc 0", "unsupported on this board"),
+        ("V6-Degrade-KV", "kv set foo bar", "unsupported on this board"),
+        ("V6-Degrade-MolyFS", "write hi.txt hello", "unsupported on this board"),
+        ("V6-Degrade-WDT", "wdt on 5000", "unsupported on this board"),
+    ]
+    for name, cmd, expected in degrade_cases:
+        ok, out = send_cmd(cmd)
+        check(name, ok and expected in out and "PANIC" not in out, out)
+
+    ok, out = send_cmd("rand")
+    check("V7-PRNG", ok and "0x" in out, out)
+
+    print(f"\n=== QEMU-VIRT RESULT: {passed}/{passed + failed} PASSED ===")
+    sys.exit(0 if failed == 0 else 1)
+finally:
+    proc.terminate()
+    try:
+        proc.wait(timeout=2)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+    os.close(master)
+PYEOF

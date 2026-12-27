@@ -1,0 +1,4 @@
+[wokwi]
+version = 1
+firmware = "build/moly-esp32c3-flash.bin"
+elf = "build/moly-esp32c3.elf"

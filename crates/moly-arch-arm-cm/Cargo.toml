@@ -1,0 +1,11 @@
+[package]
+name = "moly-arch-arm-cm"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "ARM Cortex-M3/M4 (ARMv7-M Thumb-2) NVIC, SysTick & PendSV preemptive architecture layer for Moly OS"
+
+[dependencies]
+moly-core = { path = "../moly-core" }

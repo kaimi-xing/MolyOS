@@ -1,0 +1,184 @@
+name: CI & Release Moly OS
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  arch-guard-and-studio:
+    name: Architecture Guard & Moly Studio Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run static architecture & hygiene guard (20 checks)
+        run: bash check-arch.sh
+
+      - name: Verify Moly Studio Python syntax
+        run: python3 -m py_compile tools/moly-studio/server.py
+
+  multi-arch-qemu:
+    name: Cross-ISA QEMU Suites (RV32 / ARM Cortex-M3 / RV64)
+    runs-on: ubuntu-latest
+    needs: arch-guard-and-studio
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust cross-compilation targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: riscv32imc-unknown-none-elf,riscv64imac-unknown-none-elf,thumbv7m-none-eabi
+
+      - name: Install QEMU (RISC-V 32/64 & ARM)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-misc qemu-system-arm
+          sudo apt-get install -y --no-install-recommends qemu-system-riscv || true
+          rustup target list --installed
+          which qemu-system-riscv32 qemu-system-riscv64 qemu-system-arm
+          qemu-system-riscv32 --version
+          qemu-system-arm --version
+
+      - name: Cache Cargo registry & cross-arch builds
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            ~/.cache/moly-os-target
+          key: ${{ runner.os }}-multiarch-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-multiarch-
+
+      - name: Gate 3 — QEMU RISC-V 32 virt (23 tests)
+        run: |
+          set -o pipefail
+          if ! bash test-virt.sh 2>&1 | tee /tmp/gate3.log; then
+            echo "### Gate 3 Failure Tail" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 60 /tmp/gate3.log >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: Gate 4 — ARM Cortex-M3 V2M-MPS2 AN385 (23 tests)
+        run: |
+          set -o pipefail
+          if ! bash test-arm-cm3.sh 2>&1 | tee /tmp/gate4.log; then
+            echo "### Gate 4 Failure Tail" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 60 /tmp/gate4.log >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+      - name: Gate 5 — 64-bit SiFive Freedom U540 (25 tests)
+        run: |
+          set -o pipefail
+          if ! bash test-sifive-u.sh 2>&1 | tee /tmp/gate5.log; then
+            echo "### Gate 5 Failure Tail" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -n 60 /tmp/gate5.log >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+
+  build-esp32c3:
+    name: Build & Release ESP32-C3 Firmware (riscv32imc)
+    runs-on: ubuntu-latest
+    needs: arch-guard-and-studio
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (riscv32imc)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: riscv32imc-unknown-none-elf
+
+      - name: Cache Cargo registry & ESP32-C3 build
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-esp32c3-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-esp32c3-
+
+      - name: Install espflash v4.7.0
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL https://github.com/esp-rs/espflash/releases/download/v4.7.0/espflash-x86_64-unknown-linux-musl.zip -o /tmp/espflash.zip
+          unzip -o /tmp/espflash.zip -d "$HOME/.local/bin"
+          chmod +x "$HOME/.local/bin/espflash"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/espflash" --version
+
+      - name: Build Moly OS ESP32-C3 kernel (release)
+        run: cargo build -p moly-board-esp32c3 --release
+
+      - name: Package 4 MiB ESP32-C3 Flash image
+        run: |
+          mkdir -p release-dist
+          ELF="target/riscv32imc-unknown-none-elf/release/moly-esp32c3"
+          cp "$ELF" release-dist/moly-esp32c3.elf
+          espflash save-image --chip esp32c3 --flash-size 4mb --merge "$ELF" release-dist/moly-esp32c3-flash.bin
+          (cd release-dist && sha256sum moly-esp32c3-flash.bin moly-esp32c3.elf > SHA256SUMS.txt)
+          ls -lh release-dist
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: moly-os-esp32c3-${{ github.ref_name }}
+          path: release-dist/
+
+      - name: Publish GitHub Release (on v* tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          cat > release-dist/RELEASE_NOTES.md <<'EOF'
+          ## Moly OS v1.0.0 — Open-Source Cross-Architecture Bare-Metal Rust IoT OS
+
+          Pre-built 4 MiB merged Flash image for **Seeed Studio XIAO ESP32-C3**, ESP32-C3 DevKitM-1, Wokwi, and Espressif QEMU.
+
+          ### Highlights
+          - **Pure `no_std` Rust 1000 Hz Preemptive Kernel**: 5-level priority + 5 ms RR scheduler, coalescing heap, zero-leak task teardown, copy-on-write CRC32 `MolyFS` (512 KiB), persistent Flash KV (24 KiB), and Rust-Lite hardware REPL.
+          - **Native Single-Chip Wireless (Zero FreeRTOS / Zero ESP-IDF)**: 2.4 GHz Wi-Fi (WPA2/WPA3) + `smoltcp` TCP/IP/DHCP/DNS/UDP/HTTP/1.1 + SNTP + pure-Rust MQTT 3.1.1 + BLE 5.0 scanning via reusable `moly-net` & `moly-osal`, plus 0-arg Flash KV Wi-Fi auto-reconnect (`wifi save` / `wifi connect`).
+          - **Frozen `HAL v1` ABI Proven Across 3 CPU ISAs & 4 Chips**: ESP32-C3 (`RV32IMC`), QEMU RISC-V 32 `virt` (`RV32IMC`), ARM V2M-MPS2 AN385 (`Cortex-M3 / Thumb-2`), and 64-bit SiFive Freedom U540 (`RV64IMAC` with hardware GPIO).
+          - **Moly Studio v1.0.0 Trilingual Workbench (`EN / 中文 / 日本語`)**: 1-click flashing, 4-board QEMU hot-switching, live MolyFS & Task control, masked Wi-Fi provisioning & one-click KV reconnect, BLE 5.0 radar, MQTT console, cable-free LAN HTTP OTA, and real-time HTML5 Canvas JSONL telemetry chart.
+          - **Dual-Licensed `MIT OR Apache-2.0`** with complete bilingual User & Developer Guides.
+
+          ### One-Click Flash via Moly Studio
+          Run `python tools/moly-studio/server.py` (or `moly-studio.bat`) → **GitHub Updates** → **Check** → **Download** `moly-esp32c3-flash.bin` → **Flash to ESP32-C3**.
+          EOF
+          if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
+            gh release upload "${GITHUB_REF_NAME}" \
+              release-dist/moly-esp32c3-flash.bin \
+              release-dist/moly-esp32c3.elf \
+              release-dist/SHA256SUMS.txt \
+              --clobber
+            gh release edit "${GITHUB_REF_NAME}" \
+              --title "Moly OS ${GITHUB_REF_NAME}" \
+              --notes-file release-dist/RELEASE_NOTES.md \
+              --latest
+          else
+            gh release create "${GITHUB_REF_NAME}" \
+              release-dist/moly-esp32c3-flash.bin \
+              release-dist/moly-esp32c3.elf \
+              release-dist/SHA256SUMS.txt \
+              --title "Moly OS ${GITHUB_REF_NAME}" \
+              --notes-file release-dist/RELEASE_NOTES.md \
+              --latest
+          fi

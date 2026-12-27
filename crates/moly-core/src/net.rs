@@ -1,0 +1,173 @@
+//! Platform-independent Wireless & Network subsystem (`wifi`, `net`, `ble`).
+//!
+//! All chip-specific RF PHY / 802.11 / BTDM / TCP-IP drivers reside inside the target
+//! board crate (`boards/<mcu>/src/radio/`); `moly-core` interacts solely through `hal::BoardOps`.
+
+use alloc::format;
+use alloc::string::String;
+use alloc::vec::Vec;
+
+pub use crate::hal::{BleDevice, HttpResponse, MqttStatus, WifiApInfo, WifiStatus};
+use crate::{fs, hal};
+
+pub fn format_mac(m: [u8; 6]) -> String {
+    format!(
+        "{:02X}:{:02X}:{:02X}:{:02X}:{:02X}:{:02X}",
+        m[0], m[1], m[2], m[3], m[4], m[5]
+    )
+}
+
+pub fn format_ip(ip: [u8; 4]) -> String {
+    format!("{}.{}.{}.{}", ip[0], ip[1], ip[2], ip[3])
+}
+
+pub fn parse_ipv4(s: &str) -> Result<[u8; 4], &'static str> {
+    let mut parts = s.trim().split('.');
+    let mut out = [0u8; 4];
+    for slot in &mut out {
+        let seg = parts.next().ok_or("invalid IPv4 address (expected a.b.c.d)")?;
+        *slot = seg
+            .parse::<u8>()
+            .map_err(|_| "invalid IPv4 octet (expected 0..255)")?;
+    }
+    if parts.next().is_some() {
+        return Err("invalid IPv4 address (too many octets)");
+    }
+    Ok(out)
+}
+
+pub fn wifi_on() -> Result<[u8; 6], &'static str> {
+    hal::wifi_on()
+}
+
+pub fn wifi_off() -> Result<(), &'static str> {
+    hal::wifi_off()
+}
+
+pub fn wifi_scan() -> Result<Vec<WifiApInfo>, &'static str> {
+    hal::wifi_scan()
+}
+
+pub fn wifi_connect(ssid: &str, password: &str, timeout_ms: u32) -> Result<WifiStatus, &'static str> {
+    if ssid.is_empty() || ssid.len() > 32 {
+        return Err("SSID must be 1..32 characters");
+    }
+    if password.len() > 63 {
+        return Err("password must be 0..63 characters");
+    }
+    hal::wifi_connect(ssid, password, timeout_ms)
+}
+
+pub fn wifi_disconnect() -> Result<(), &'static str> {
+    hal::wifi_disconnect()
+}
+
+pub fn wifi_status() -> WifiStatus {
+    hal::wifi_status()
+}
+
+pub fn udp_send(ip_str: &str, port: u16, payload: &[u8]) -> Result<usize, &'static str> {
+    if port == 0 {
+        return Err("UDP port must be 1..65535");
+    }
+    if payload.len() > 1400 {
+        return Err("UDP payload exceeds 1400 bytes");
+    }
+    let ip = parse_ipv4(ip_str)?;
+    hal::net_udp_send(ip, port, payload)
+}
+
+pub fn http_get(url: &str, timeout_ms: u32) -> Result<HttpResponse, &'static str> {
+    validate_http_url(url)?;
+    hal::net_http_request("GET", url, None, timeout_ms)
+}
+
+pub fn http_post(url: &str, body: &str, timeout_ms: u32) -> Result<HttpResponse, &'static str> {
+    validate_http_url(url)?;
+    hal::net_http_request("POST", url, Some(body), timeout_ms)
+}
+
+fn validate_http_url(url: &str) -> Result<(), &'static str> {
+    if url.starts_with("https://") {
+        return Err("HTTPS/TLS not yet enabled in v1.0.0 (use http:// URL)");
+    }
+    if !url.starts_with("http://") || url.len() <= 7 {
+        return Err("invalid URL (expected http://host[:port]/path)");
+    }
+    Ok(())
+}
+
+pub fn ble_scan(duration_ms: u32) -> Result<Vec<BleDevice>, &'static str> {
+    let clamped = duration_ms.clamp(500, 15_000);
+    hal::ble_scan(clamped)
+}
+
+pub fn ntp_sync(server: &str, timeout_ms: u32) -> Result<u64, &'static str> {
+    let host = if server.trim().is_empty() {
+        "pool.ntp.org"
+    } else {
+        server.trim()
+    };
+    hal::net_ntp_sync(host, timeout_ms.clamp(2_000, 15_000))
+}
+
+pub fn mqtt_connect(
+    host: &str,
+    port: u16,
+    client_id: &str,
+    user: Option<&str>,
+    pass: Option<&str>,
+    timeout_ms: u32,
+) -> Result<(), &'static str> {
+    if host.is_empty() {
+        return Err("MQTT broker host cannot be empty");
+    }
+    if port == 0 {
+        return Err("MQTT port must be 1..65535");
+    }
+    hal::mqtt_connect(host, port, client_id, user, pass, timeout_ms.clamp(3_000, 20_000))
+}
+
+pub fn mqtt_publish(topic: &str, payload: &[u8], retain: bool) -> Result<(), &'static str> {
+    if topic.is_empty() {
+        return Err("MQTT topic cannot be empty");
+    }
+    if payload.len() > 1400 {
+        return Err("MQTT payload exceeds 1400 bytes");
+    }
+    hal::mqtt_publish(topic, payload, retain)
+}
+
+pub fn mqtt_subscribe(topic: &str) -> Result<(), &'static str> {
+    if topic.is_empty() {
+        return Err("MQTT topic cannot be empty");
+    }
+    hal::mqtt_subscribe(topic)
+}
+
+pub fn mqtt_recv(timeout_ms: u32) -> Result<Option<(String, String)>, &'static str> {
+    hal::mqtt_recv(timeout_ms.min(60_000))
+}
+
+pub fn mqtt_close() -> Result<(), &'static str> {
+    hal::mqtt_close()
+}
+
+pub fn mqtt_status() -> MqttStatus {
+    hal::mqtt_status()
+}
+
+/// Over-the-air script/file pull: downloads `url` over HTTP and writes atomically to `MolyFS`.
+pub fn fetch_to_fs(url: &str, filename: &str) -> Result<fs::FileEntry, &'static str> {
+    fs::validate_name(filename)?;
+    let resp = http_get(url, 15_000)?;
+    if resp.status != 200 {
+        return Err("HTTP fetch returned non-200 status");
+    }
+    let bytes = resp.body.as_bytes();
+    if bytes.len() > fs::MAX_FILE_SIZE {
+        return Err("downloaded file exceeds 16256 B MolyFS limit");
+    }
+    let flags = fs::get_entry(filename).map(|e| e.flags).unwrap_or(0);
+    fs::write(filename, bytes, flags)
+}

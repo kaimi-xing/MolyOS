@@ -1,0 +1,19 @@
+[package]
+name = "moly-board-mps2-an385"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "ARM Cortex-M3 (V2M-MPS2 AN385 / thumbv7m-none-eabi) Board Support Package proving cross-ISA HAL v1 portability"
+
+[[bin]]
+name = "moly-mps2-an385"
+path = "src/main.rs"
+test = false
+bench = false
+
+[dependencies]
+moly-core = { path = "../../crates/moly-core" }
+moly-arch-arm-cm = { path = "../../crates/moly-arch-arm-cm" }
+moly-app = { path = "../../crates/moly-app" }

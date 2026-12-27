@@ -1,0 +1,176 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+export PATH="$HOME/.cargo/bin:$PATH"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/moly-os-target}"
+ELF="$CARGO_TARGET_DIR/riscv64imac-unknown-none-elf/release/moly-sifive-u"
+
+echo "=== [1/2] Building Moly OS v1.0.0 for 64-bit SiFive Freedom U540 (riscv64imac) ==="
+cd "$PROJECT_DIR"
+cargo build --release --target riscv64imac-unknown-none-elf -p moly-board-sifive-u
+
+echo "=== [2/2] Running 64-bit Cross-Chip Portability Suite on qemu-system-riscv64 (-machine sifive_u) ==="
+python3 -u - "$ELF" <<'PYEOF'
+import os, pty, re, select, subprocess, sys, time
+
+elf = sys.argv[1]
+ANSI = re.compile(r"\x1b\[[0-9;?]*[A-Za-z]")
+def strip(s): return ANSI.sub("", s)
+
+master, slave = pty.openpty()
+proc = subprocess.Popen(
+    [
+        "qemu-system-riscv64",
+        "-machine", "sifive_u",
+        "-nographic",
+        "-bios", "none",
+        "-kernel", elf,
+    ],
+    stdin=slave, stdout=slave, stderr=slave, close_fds=True,
+)
+os.close(slave)
+
+def drain(wait=0.12):
+    out = ""
+    end = time.time() + wait
+    while time.time() < end:
+        r, _, _ = select.select([master], [], [], 0.03)
+        if r:
+            try:
+                data = os.read(master, 4096)
+                if not data:
+                    break
+                out += data.decode("utf-8", errors="replace")
+            except OSError:
+                break
+    return strip(out)
+
+def read_until(pat, timeout=8.0):
+    buf = ""
+    end = time.time() + timeout
+    while time.time() < end:
+        if pat in strip(buf):
+            return True, strip(buf)
+        r, _, _ = select.select([master], [], [], 0.04)
+        if r:
+            try:
+                data = os.read(master, 4096)
+                if not data:
+                    break
+                buf += data.decode("utf-8", errors="replace")
+            except OSError:
+                break
+    return pat in strip(buf), strip(buf)
+
+def send_cmd(cmd, wait_pat="moly> ", timeout=6.0):
+    drain(0.06)
+    os.write(master, (cmd + "\r").encode())
+    return read_until(wait_pat, timeout=timeout)
+
+passed = 0
+failed = 0
+def check(name, cond, detail=""):
+    global passed, failed
+    if cond:
+        passed += 1
+        print(f"  [PASS] {name}")
+    else:
+        failed += 1
+        print(f"  [FAIL] {name} :: {detail}")
+
+try:
+    ok, boot_txt = read_until("moly> ", timeout=8.0)
+    check("S1-Boot-Banner", ok and "Moly OS v1.0.0" in boot_txt and "SiFive Freedom U540 (HiFive Unleashed)" in boot_txt, boot_txt[-300:])
+    check("S1-GPIO-Caps", "GPIO 0..15" in boot_txt and "MolyFS: disabled" in boot_txt, boot_txt[-300:])
+
+    ok, out = send_cmd("info")
+    check("S2-Info-HALv1-64bit", ok and "HAL ABI     : v1.0" in out and "riscv64imac (64-bit M-Mode)" in out and "GPIOs: 0..15" in out and "1000 Hz tick" in out, out)
+
+    ok, out = send_cmd("mem test")
+    check("S3-MemTest-ZeroLeak", ok and "PASS: zero leak & complete coalescing!" in out, out)
+
+    ok1, out1 = send_cmd("run beacon 150 2; run stress")
+    bg_out = drain(0.85)
+    ok3, out3 = send_cmd("ps")
+    combined = out1 + bg_out + out3
+    check(
+        "S4-CLINT-1MHz-Preemption",
+        ok1 and ok3
+        and "[beacon #01]" in combined
+        and "[beacon #02]" in combined
+        and "idle" in out3
+        and "shell" in out3
+        and "preemptive context switches" in out3,
+        combined,
+    )
+
+    drain(1.5)
+
+    # Real SiFive GPIO0 hardware peripheral sub-table (`Some(&SIFIVE_U_GPIO)`)!
+    ok, _ = send_cmd("gpio mode 5 out; gpio set 5 1")
+    ok_g1, g1 = send_cmd("gpio get 5")
+    ok_tg, _ = send_cmd("gpio toggle 5")
+    ok_g0, g0 = send_cmd("gpio get 5")
+    check("S5-SiFive-GPIO-SetGetToggle", ok and ok_g1 and ok_tg and ok_g0 and "HIGH (1)" in g1 and "LOW (0)" in g0, g1 + g0)
+
+    ok, gguard = send_cmd("gpio mode 16 out")
+    check("S5-SiFive-GPIO-RangeGuard", ok and "0..15" in gguard, gguard)
+
+    # Rust-Lite REPL + JSON + EVT + GPIO + Background task on 64-bit RV64
+    ok, out = send_cmd("repl", wait_pat="repl> ")
+    check("S6-REPL-Enter", ok, out)
+
+    ok, out = send_cmd('let j = "{\\"soc\\":\\"fu540\\",\\"bits\\":64}"; json::get(j, "bits")', wait_pat="repl> ")
+    check("S6-REPL-JSON", ok and "64" in out, out)
+
+    ok, out = send_cmd('evt::kv("soc", "arch", "rv64")', wait_pat="repl> ")
+    check("S6-REPL-EVT-JSONL", ok and '"topic":"soc"' in out and '"arch":"rv64"' in out, out)
+
+    ok, out = send_cmd("gpio::mode(3, out); gpio::set(3, 1); gpio::get(3)", wait_pat="repl> ")
+    check("S6-REPL-SiFive-GPIO", ok and "=> 1" in out, out)
+
+    ok, out = send_cmd('spawn("rv64_bg", { loop { time::sleep(80) } })', wait_pat="repl> ")
+    m = re.search(r"task #(\d+)", out)
+    tid = m.group(1) if m else None
+    check("S6-REPL-Spawn-BG", ok and tid is not None, out)
+
+    ok, out = send_cmd("task::ps()", wait_pat="repl> ")
+    check("S6-REPL-PS-Shows-BG", ok and "rv64_bg" in out, out)
+
+    if tid:
+        ok, out = send_cmd(f"task::kill({tid})", wait_pat="repl> ")
+        check("S6-REPL-Kill-BG", ok and f"Killed #{tid}" in out, out)
+
+    ok, out = send_cmd("exit", wait_pat="moly> ")
+    check("S6-REPL-Exit", ok, out)
+
+    # All 8 omitted HAL v1 optional sub-tables must degrade gracefully
+    degrade_cases = [
+        ("S7-Degrade-WiFi", "wifi on", "unsupported on this board"),
+        ("S7-Degrade-BLE", "ble scan 1000", "unsupported on this board"),
+        ("S7-Degrade-SPI", "spi on 1 2 3", "unsupported on this board"),
+        ("S7-Degrade-I2C", "i2c on 1 2", "unsupported on this board"),
+        ("S7-Degrade-PWM", "pwm setup 0 1 1000", "unsupported on this board"),
+        ("S7-Degrade-ADC", "adc 0", "unsupported on this board"),
+        ("S7-Degrade-KV", "kv set foo bar", "unsupported on this board"),
+        ("S7-Degrade-MolyFS", "write hi.txt hello", "unsupported on this board"),
+        ("S7-Degrade-WDT", "wdt on 5000", "unsupported on this board"),
+    ]
+    for name, cmd, expected in degrade_cases:
+        ok, out = send_cmd(cmd)
+        check(name, ok and expected in out and "PANIC" not in out and "FATAL" not in out, out)
+
+    ok, out = send_cmd("rand")
+    check("S8-PRNG", ok and "0x" in out, out)
+
+    print(f"\n=== 64-BIT SIFIVE FU540 (SIFIVE_U) RESULT: {passed}/{passed + failed} PASSED ===")
+    sys.exit(0 if failed == 0 else 1)
+finally:
+    proc.terminate()
+    try:
+        proc.wait(timeout=2)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+    os.close(master)
+PYEOF

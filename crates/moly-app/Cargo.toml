@@ -1,0 +1,11 @@
+[package]
+name = "moly-app"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Board-agnostic Rust IoT applications running on Moly OS"
+
+[dependencies]
+moly-core = { path = "../moly-core" }

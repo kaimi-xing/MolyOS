@@ -1,0 +1,23 @@
+[package]
+name = "moly-net"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Chip-agnostic TCP/IP, DHCPv4, DNS, UDP, HTTP/1.1, SNTP, and MQTT 3.1.1 stack for Moly OS"
+
+[dependencies]
+moly-core = { path = "../moly-core" }
+smoltcp = { version = "0.12.0", default-features = false, features = [
+    "alloc",
+    "medium-ethernet",
+    "proto-ipv4",
+    "proto-dhcpv4",
+    "proto-dns",
+    "socket-dhcpv4",
+    "socket-dns",
+    "socket-udp",
+    "socket-tcp",
+    "socket-icmp",
+] }
