@@ -12,6 +12,14 @@
 
 ---
 
+## 90-Second Real-Silicon & Cross-Architecture Demo
+
+*One-click ESP32-C3 flashing → 1000 Hz preemption → live Rust-Lite REPL servo/LED control → native Wi-Fi (zero FreeRTOS) + live ADC/DHT20 waveform chart → 204 ms cable-free LAN OTA → BLE 5.0 radar → ARM Cortex-M3 & 64-bit SiFive U540 hot-switch:*
+
+https://github.com/user-attachments/assets/21610b41-a161-41ea-9694-bf820c041090
+
+---
+
 ## Why Moly OS?
 
 IoT microcontroller development usually forces a frustrating trade-off:
