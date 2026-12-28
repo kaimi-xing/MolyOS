@@ -22,5 +22,6 @@ keywords:
 # Primary SPDX identifier as a single string (required by Zenodo's InvenioRDM CFF parser);
 # repository is dual-licensed MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
 license: MIT
+doi: "10.5281/zenodo.25716295"
 version: "1.3.2"
 date-released: "2026-12-28"
