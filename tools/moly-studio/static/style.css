@@ -144,6 +144,31 @@ body {
   border: 1px solid rgba(34, 211, 238, 0.35);
 }
 
+.pumpkin-charm {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 5px;
+  opacity: 0.72;
+  transition: transform 0.18s ease, opacity 0.18s ease, background 0.25s ease, box-shadow 0.25s ease;
+}
+
+.pumpkin-charm:hover {
+  opacity: 1;
+  transform: scale(1.14) rotate(-6deg);
+}
+
+.pumpkin-charm.blush {
+  opacity: 1;
+  background: rgba(244, 114, 182, 0.2);
+  border-color: rgba(244, 114, 182, 0.5);
+  box-shadow: 0 0 10px rgba(244, 114, 182, 0.45);
+  transform: scale(1.18);
+}
+
 .pill-muted {
   background: #1e293b;
   color: var(--muted);

@@ -2325,6 +2325,23 @@
     }
   } catch (_) {}
 
+  // Subtle Moly pumpkin charm easter egg
+  const btnMolyCharm = $('btnMolyCharm');
+  if (btnMolyCharm) {
+    let blushTimer = null;
+    btnMolyCharm.onclick = () => {
+      btnMolyCharm.classList.add('blush');
+      if (blushTimer) clearTimeout(blushTimer);
+      blushTimer = setTimeout(() => btnMolyCharm.classList.remove('blush'), 1200);
+      const msgs = {
+        zh: '[Moly 🎃] ……南瓜派烤好了。（可爱 · 自由 · 强大）',
+        ja: '[Moly 🎃] ……かぼちゃパイ、焼けたよ。（Cute · Free · Powerful）',
+        en: '[Moly 🎃] ...pumpkin pie is ready. (Cute · Free · Powerful)',
+      };
+      appendSysLine(msgs[currentLang] || msgs.en, 'term-ok');
+    };
+  }
+
   // Expose clean extension hook for iot_v1.js (Wireless / MQTT / LAN OTA / Telemetry / Multi-Board)
   window.MolyStudio = {
     isConnected: () => Boolean(connState.connected),
