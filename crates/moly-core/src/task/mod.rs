@@ -334,6 +334,10 @@ fn spawn_internal(
     // Reap any previously terminated tasks before allocating a new stack
     reap_terminated();
 
+    // On 64-bit targets (e.g. RV64), TrapFrame (288 B) and Rust call frames are ~2x wider
+    #[cfg(target_pointer_width = "64")]
+    let stack_size = stack_size.saturating_mul(2);
+
     let aligned_size = ((stack_size.max(2048) + 15) & !15) as usize;
     let layout = Layout::from_size_align(aligned_size, 16).map_err(|_| "invalid stack layout")?;
     let stack_ptr = unsafe { alloc(layout) };

@@ -1,4 +1,4 @@
-//! `moly-core` — Zero-dependency preemptive IoT OS kernel for Moly OS v1.0.0.
+//! `moly-core` — Zero-dependency preemptive IoT OS kernel for Moly OS v1.1.0.
 //!
 //! Completely decoupled from specific chips or CPU ISAs:
 //! - Hardware BSPs register a `hal::BoardOps` table and call `moly_core::start()`.
@@ -55,7 +55,7 @@ fn print_banner(kv_loaded: usize, fs_stats: fs::FsStats, autorun_count: usize) {
     println!(r#"                 |___/               "#);
     print!("\x1b[0m");
     println!(
-        "\x1b[1mMoly OS v1.0.0\x1b[0m — Preemptive IoT Kernel on \x1b[33m{}\x1b[0m ({})",
+        "\x1b[1mMoly OS v1.1.0\x1b[0m — Preemptive IoT Kernel on \x1b[33m{}\x1b[0m ({})",
         b.board_name, b.arch_name
     );
     let caps_str = hal::caps().format_summary();

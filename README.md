@@ -3,7 +3,7 @@
 > **A bare-metal, cross-architecture preemptive IoT operating system in pure `no_std` Rust — featuring a 1000 Hz scheduler, native single-chip Wi-Fi / MQTT 3.1.1 / SNTP / BLE 5.0 (zero FreeRTOS / zero ESP-IDF), power-loss-safe `MolyFS`, a live Rust-Lite hardware REPL, a frozen `HAL v1` proven across 3 CPU ISAs & 4 chips, and the trilingual Moly Studio workbench.**
 
 [![CI & Release](https://github.com/kaimi-xing/MolyOS/actions/workflows/release.yml/badge.svg)](https://github.com/kaimi-xing/MolyOS/actions/workflows/release.yml)
-[![Version](https://img.shields.io/badge/version-v1.0.0-blue.svg)](https://github.com/kaimi-xing/MolyOS/releases)
+[![Version](https://img.shields.io/badge/version-v1.1.0-blue.svg)](https://github.com/kaimi-xing/MolyOS/releases)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](LICENSE-MIT)
 [![HAL v1](https://img.shields.io/badge/HAL%20v1-RV32%20%7C%20ARM%20Cortex--M3%20%7C%20RV64-emerald.svg)](HAL_PORTING_GUIDE.md)
 [![Moly Studio](https://img.shields.io/badge/Moly%20Studio-EN%20%7C%20中文%20%7C%20日本語-cyan.svg)](tools/moly-studio/)
@@ -26,23 +26,35 @@ IoT microcontroller development usually forces a frustrating trade-off:
 - **Scripting runtimes (MicroPython / CircuitPython)** feel great for quick experiments, but suffer from single-threaded blocking, GC pauses, and weak hard-real-time concurrency.
 - **Traditional bare-metal C / RTOS firmware** is fast and deterministic, but forces a slow edit → compile → flash → reboot cycle just to toggle a pin, tune a servo angle, or test an MQTT payload.
 
-**Moly OS v1.0.0 aims to combine both worlds cleanly in `no_std` Rust:**
+**Moly OS v1.1.0 aims to combine both worlds cleanly in `no_std` Rust:**
 
 1. **Deterministic 1000 Hz Preemptive Kernel**: 5 priority levels + 5 ms round-robin slicing, coalescing dynamic heap, zero GC pauses, stack high-water-mark tracking, and verified **0-byte leak** cooperative task teardown.
-2. **Native Single-Chip Wireless — Zero FreeRTOS, Zero ESP-IDF**: On ESP32-C3, Moly OS's own scheduler directly drives 2.4 GHz Wi-Fi (WPA2/WPA3), `smoltcp` IPv4/DHCP/DNS/UDP/HTTP/1.1, SNTP, pure-Rust MQTT 3.1.1, and BLE 5.0 scanning via our reusable 109-line `moly-osal` shim. Total full-featured image: **~755 KiB (18.3% of 4 MiB Flash)** with **~221 KiB free heap** remaining even after Wi-Fi + cloud round-trips!
-3. **Interactive Stream Debug (`repl>`) + Zero-Reflash `MolyFS` + Cable-Free LAN OTA**: Test peripherals live over serial with `spawn` background tasks & millisecond `Ctrl+C` abort; upload `.moly` programs to power-loss-safe Copy-on-Write `MolyFS` in **~76 ms**, or push updates cable-free over Wi-Fi via `fs::fetch` / **📡 LAN OTA**.
-4. **Frozen Cross-Architecture `HAL v1`**: Zero chip dependencies in `moly-core`, `moly-net`, and `moly-osal` (statically enforced by `check-arch.sh`). Proven unmodified across **3 CPU architectures and 4 distinct chips**.
+2. **Native Single-Chip Wireless — Zero FreeRTOS, Zero ESP-IDF**: On ESP32-C3, Moly OS's own scheduler directly drives 2.4 GHz Wi-Fi (WPA2/WPA3), `smoltcp` IPv4/DHCP/DNS/UDP/HTTP/1.1, SNTP, pure-Rust MQTT 3.1.1, and **BLE 5.0 scanning + beacon advertising (`ble::adv_start`)** via our reusable 109-line `moly-osal` shim.
+3. **Interactive Stream Debug (`repl>`) + Zero-Reflash `MolyFS` + Cable-Free LAN OTA**: Test peripherals live over serial with `spawn` background tasks, `line N:` syntax diagnostics, `+=`/`-=` & `let mut`, and millisecond `Ctrl+C` abort; upload `.moly` programs to power-loss-safe Copy-on-Write `MolyFS` in **~76 ms**, or push updates cable-free over Wi-Fi via `fs::fetch` / **📡 LAN OTA**.
+4. **Frozen Cross-Architecture `HAL v1` (13 Core + 10 Optional Slots)**: Zero chip dependencies in `moly-core`, `moly-net`, and `moly-osal` (statically enforced by `check-arch.sh`), including hardware power management (`PowerOps`: clock-scaled WFI light sleep + RTC timer deep sleep). Proven unmodified across **3 CPU architectures and 4 distinct chips**.
 
 ---
 
-## Verified Cross-Chip Matrix (`v1.0.0`)
+## Choose Your Workflow in 30 Seconds (L1 → L2 → L3)
+
+New to Moly OS? Start at whichever tier matches your task — no lock-in:
+
+| Tier | Best For | Language | Needs Rust Installed? | Deployment |
+| :--- | :--- | :--- | :---: | :--- |
+| **L1: Plug & Probe** | Instant pin toggling, I2C scanning, Wi-Fi/BLE/power checks | `moly>` / `repl>` | No | Type live over USB serial |
+| **L2: Zero-Reflash Glue** | 10–100 line sensor loggers, autorun IoT loops, BLE→Wi-Fi batching | `.moly` *(lightweight Rust-Lite, like MCU `bash`)* | No | 76 ms serial upload or 200 ms LAN OTA |
+| **L3: Native Rust Apps** | Heavy protocols, high-rate IMU/RFID drivers, `crates.io` libraries | Standard `no_std` Rust | Yes (`cargo`) | Built-in `crates/moly-app` today; dynamic `.mapp` hot-loading coming in `v1.2`! |
+
+---
+
+## Verified Cross-Chip Matrix (`v1.1.0`)
 
 | Target Board | CPU ISA | Peripherals & Capabilities | Verification |
 | :--- | :--- | :--- | :---: |
-| **Espressif ESP32-C3** *(Real XIAO Silicon + QEMU)* | 32-bit RISC-V (`riscv32imc`, 160 MHz) | All 9 `HAL v1` sub-tables: Wi-Fi, MQTT 3.1.1, SNTP, BLE 5.0, GPIO+EXTI, SPI2, I2C0, LEDC PWM, zero-calibrated ADC1, UART1, TIMG0 WDT, Flash KV, `MolyFS` | **47/47 QEMU + Real Silicon** |
-| **QEMU RISC-V 32 `virt`** | 32-bit RISC-V (`riscv32imc`) | Core 13 hooks (NS16550A + 10 MHz CLINT + PLIC) | **23/23 CI** |
-| **ARM V2M-MPS2 AN385** | 32-bit ARM Cortex-M3 (`thumbv7m`, 25 MHz) | Core 13 hooks (CMSDK UART0 + 25 MHz SysTick + NVIC/PendSV) | **23/23 CI** |
-| **SiFive Freedom U540** | 64-bit RISC-V (`riscv64imac`, 1 GHz) | Core 13 hooks + **real 16-pin SiFive GPIO0** (SiFive UART0 + 1 MHz CLINT + PLIC) | **25/25 CI** |
+| **Espressif ESP32-C3** *(Real XIAO Silicon + QEMU)* | 32-bit RISC-V (`riscv32imc`, 160 MHz) | All 10 `HAL v1` sub-tables: Wi-Fi, MQTT 3.1.1, SNTP, BLE 5.0 (Scan + Beacon Adv), Power (Light/Deep Sleep), GPIO+EXTI, SPI2, I2C0, LEDC PWM, zero-calibrated ADC1, UART1, TIMG0 WDT, Flash KV, `MolyFS` | **50/50 QEMU + Real Silicon** |
+| **QEMU RISC-V 32 `virt`** | 32-bit RISC-V (`riscv32imc`) | Core 13 hooks (NS16550A + 10 MHz CLINT + PLIC) | **24/24 CI** |
+| **ARM V2M-MPS2 AN385** | 32-bit ARM Cortex-M3 (`thumbv7m`, 25 MHz) | Core 13 hooks (CMSDK UART0 + 25 MHz SysTick + NVIC/PendSV) | **24/24 CI** |
+| **SiFive Freedom U540** | 64-bit RISC-V (`riscv64imac`, 1 GHz) | Core 13 hooks + **real 16-pin SiFive GPIO0** (SiFive UART0 + 1 MHz CLINT + PLIC) | **26/26 CI** |
 
 ---
 
@@ -111,10 +123,10 @@ rustup target add riscv32imc-unknown-none-elf riscv64imac-unknown-none-elf thumb
 bash check-arch.sh
 
 # 3. Build & run automated QEMU test suites
-bash test-virt.sh        # QEMU RISC-V 32 virt (23/23)
-bash test-arm-cm3.sh     # ARM Cortex-M3 MPS2-AN385 (23/23)
-bash test-sifive-u.sh    # 64-bit SiFive FU540 (25/25)
-bash test.sh             # ESP32-C3 full suite (47/47, requires espflash + Espressif QEMU)
+bash test-virt.sh        # QEMU RISC-V 32 virt (24/24)
+bash test-arm-cm3.sh     # ARM Cortex-M3 MPS2-AN385 (24/24)
+bash test-sifive-u.sh    # 64-bit SiFive FU540 (26/26)
+bash test.sh             # ESP32-C3 full suite (50/50, requires espflash + Espressif QEMU)
 ```
 
 ---

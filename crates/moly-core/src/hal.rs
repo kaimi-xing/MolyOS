@@ -4,7 +4,7 @@
 //! registers a single static `BoardOps` table (stamped with `MOLY_HAL_ABI_V1`)
 //! during early boot:
 //! - 13 mandatory core hooks (CPU arch, timer, RNG, console UART0, reboot)
-//! - 9 optional peripheral sub-tables (`Option<&'static ...Ops>`) so minimal
+//! - 10 optional peripheral sub-tables (`Option<&'static ...Ops>`) so minimal
 //!   boards (like `qemu-virt` or non-wireless MCUs) implement ONLY what their
 //!   hardware actually has, while `moly-core` degrades gracefully with clean
 //!   `"unsupported on this board"` diagnostics.
@@ -36,6 +36,7 @@ impl BoardCaps {
     pub const NET: u32 = 1 << 11;
     pub const MQTT: u32 = 1 << 12;
     pub const BLE: u32 = 1 << 13;
+    pub const POWER: u32 = 1 << 14;
 
     #[inline]
     pub const fn contains(self, flag: u32) -> bool {
@@ -55,6 +56,7 @@ impl BoardCaps {
         if self.contains(Self::ADC) { parts.push("ADC"); }
         if self.contains(Self::UART1) { parts.push("UART1"); }
         if self.contains(Self::WDT) { parts.push("WDT"); }
+        if self.contains(Self::POWER) { parts.push("Power"); }
         if self.contains(Self::FLASH_FS) { parts.push("MolyFS"); }
         if parts.is_empty() {
             String::from("Core-Only (UART0/Timer/Heap)")
@@ -185,6 +187,28 @@ pub struct BleDevice {
     pub name: String,
 }
 
+/// Live status of BLE 5.0 beacon advertising.
+#[derive(Debug, Clone, Default)]
+pub struct BleAdvStatus {
+    pub active: bool,
+    pub mac: [u8; 6],
+    pub name: String,
+    pub interval_ms: u16,
+    pub mfg_len: usize,
+}
+
+/// Live status of hardware power management, reset cause, and sleep counters.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct PowerStatus {
+    pub cpu_freq_mhz: u32,
+    pub reset_cause_code: u8,
+    pub reset_cause: &'static str,
+    pub light_sleep_supported: bool,
+    pub deep_sleep_supported: bool,
+    pub light_sleep_count: u32,
+    pub light_sleep_total_ms: u64,
+}
+
 /// Live status of the built-in MQTT 3.1.1 client session.
 #[derive(Debug, Clone, Default)]
 pub struct MqttStatus {
@@ -305,6 +329,15 @@ pub struct WirelessOps {
     pub mqtt_close: fn() -> Result<(), &'static str>,
     pub mqtt_status: fn() -> MqttStatus,
     pub ble_scan: fn(duration_ms: u32) -> Result<Vec<BleDevice>, &'static str>,
+    pub ble_adv_start: fn(name: &str, interval_ms: u16, mfg_data: &[u8]) -> Result<BleAdvStatus, &'static str>,
+    pub ble_adv_stop: fn() -> Result<(), &'static str>,
+    pub ble_adv_status: fn() -> BleAdvStatus,
+}
+
+pub struct PowerOps {
+    pub status: fn() -> PowerStatus,
+    pub light_sleep_ms: fn(duration_ms: u32) -> Result<u64, &'static str>,
+    pub deep_sleep_ms: fn(duration_ms: u32) -> Result<(), &'static str>,
 }
 
 /// Top-level HAL v1 vtable implemented by every board support package (BSP).
@@ -337,7 +370,7 @@ pub struct BoardOps {
     // Power / reset control
     pub reboot: fn() -> !,
 
-    // --- 9 Optional Peripheral Sub-Tables ---
+    // --- 10 Optional Peripheral Sub-Tables ---
     pub gpio: Option<&'static GpioOps>,
     pub uart1: Option<&'static Uart1Ops>,
     pub spi: Option<&'static SpiOps>,
@@ -347,6 +380,7 @@ pub struct BoardOps {
     pub flash: Option<&'static FlashOps>,
     pub wdt: Option<&'static WdtOps>,
     pub wireless: Option<&'static WirelessOps>,
+    pub power: Option<&'static PowerOps>,
 }
 
 static BOARD_PTR: AtomicPtr<BoardOps> = AtomicPtr::new(core::ptr::null_mut());
@@ -744,6 +778,30 @@ pub fn ble_scan(duration_ms: u32) -> Result<Vec<BleDevice>, &'static str> {
 }
 
 #[inline(always)]
+pub fn ble_adv_start(
+    name: &str,
+    interval_ms: u16,
+    mfg_data: &[u8],
+) -> Result<BleAdvStatus, &'static str> {
+    let ops = board().wireless.ok_or("BLE unsupported on this board")?;
+    (ops.ble_adv_start)(name, interval_ms, mfg_data)
+}
+
+#[inline(always)]
+pub fn ble_adv_stop() -> Result<(), &'static str> {
+    let ops = board().wireless.ok_or("BLE unsupported on this board")?;
+    (ops.ble_adv_stop)()
+}
+
+#[inline(always)]
+pub fn ble_adv_status() -> BleAdvStatus {
+    board()
+        .wireless
+        .map(|ops| (ops.ble_adv_status)())
+        .unwrap_or_default()
+}
+
+#[inline(always)]
 pub fn wdt_enable(timeout_ms: u32) -> Result<WdtStatus, &'static str> {
     let ops = board().wdt.ok_or("Hardware WDT unsupported on this board")?;
     (ops.enable)(timeout_ms)
@@ -762,4 +820,25 @@ pub fn wdt_disable() {
 #[inline(always)]
 pub fn wdt_status() -> WdtStatus {
     board().wdt.map(|ops| (ops.status)()).unwrap_or_default()
+}
+
+#[inline(always)]
+pub fn power_status() -> Option<PowerStatus> {
+    board().power.map(|ops| (ops.status)())
+}
+
+#[inline(always)]
+pub fn power_light_sleep_ms(duration_ms: u32) -> Result<u64, &'static str> {
+    let ops = board()
+        .power
+        .ok_or("Hardware power management unsupported on this board")?;
+    (ops.light_sleep_ms)(duration_ms)
+}
+
+#[inline(always)]
+pub fn power_deep_sleep_ms(duration_ms: u32) -> Result<(), &'static str> {
+    let ops = board()
+        .power
+        .ok_or("Hardware power management unsupported on this board")?;
+    (ops.deep_sleep_ms)(duration_ms)
 }

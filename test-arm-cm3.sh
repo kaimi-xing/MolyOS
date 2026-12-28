@@ -6,7 +6,7 @@ export PATH="$HOME/.cargo/bin:$PATH"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/moly-os-target}"
 ELF="$CARGO_TARGET_DIR/thumbv7m-none-eabi/release/moly-mps2-an385"
 
-echo "=== [1/2] Building Moly OS v1.0.0 for ARM Cortex-M3 (V2M-MPS2 AN385 / thumbv7m-none-eabi) ==="
+echo "=== [1/2] Building Moly OS v1.1.0 for ARM Cortex-M3 (V2M-MPS2 AN385 / thumbv7m-none-eabi) ==="
 cd "$PROJECT_DIR"
 cargo build --release --target thumbv7m-none-eabi -p moly-board-mps2-an385
 
@@ -80,7 +80,7 @@ def check(name, cond, detail=""):
 
 try:
     ok, boot_txt = read_until("moly> ", timeout=8.0)
-    check("A1-Boot-Banner", ok and "Moly OS v1.0.0" in boot_txt and "ARM V2M-MPS2 AN385 (Cortex-M3)" in boot_txt, boot_txt[-300:])
+    check("A1-Boot-Banner", ok and "Moly OS v1.1.0" in boot_txt and "ARM V2M-MPS2 AN385 (Cortex-M3)" in boot_txt, boot_txt[-300:])
     check("A1-CoreOnly-Caps", "Core-Only (UART0/Timer/Heap)" in boot_txt and "MolyFS: disabled" in boot_txt, boot_txt[-300:])
 
     ok, out = send_cmd("info")
@@ -141,6 +141,7 @@ try:
         ("A6-Degrade-KV", "kv set foo bar", "unsupported on this board"),
         ("A6-Degrade-MolyFS", "write hi.txt hello", "unsupported on this board"),
         ("A6-Degrade-WDT", "wdt on 5000", "unsupported on this board"),
+        ("A6-Degrade-Power", "power status", "unsupported on this board"),
     ]
     for name, cmd, expected in degrade_cases:
         ok, out = send_cmd(cmd)

@@ -41,7 +41,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-STUDIO_VERSION = "1.0.0"
+STUDIO_VERSION = "1.1.0"
 STUDIO_DIR = Path(__file__).resolve().parent
 STATIC_DIR = STUDIO_DIR / "static"
 PROJECT_ROOT = STUDIO_DIR.parent.parent
@@ -431,7 +431,7 @@ class TerminalBridge:
         if not match or "MFS_LS_END" not in match:
             raise HTTPException(
                 status_code=504,
-                detail="MolyFS did not respond (verify Moly OS v1.0.0 firmware and moly> prompt)",
+                detail="MolyFS did not respond (verify Moly OS v1.1.0 firmware and moly> prompt)",
             )
 
         files: list[dict[str, Any]] = []
@@ -905,6 +905,33 @@ class TerminalBridge:
         self.broadcast({"type": "sys", "level": "info", "msg": f"BLE scan found {len(devs)} device(s)"})
         return {"devices": devs}
 
+    def ble_adv_start(self, name: str = "MolyBeacon", interval_ms: int = 200, mfg_hex: str = "") -> dict[str, Any]:
+        clean_name = re.sub(r"\s+", "_", (name or "MolyBeacon").strip())[:24] or "MolyBeacon"
+        iv = max(20, min(10240, int(interval_ms)))
+        mfg = re.sub(r"[^0-9A-Fa-f]", "", mfg_hex or "")
+        st = self.wireless_status()
+        if st["wifi"].get("radio_on"):
+            self.broadcast({"type": "sys", "level": "info", "msg": "Switching 2.4 GHz radio: Wi-Fi OFF -> BLE 5.0 beacon"})
+            self._rpc_run_until_prompt("wifi off", timeout=6.0)
+        cmd = f"ble adv start {clean_name} {iv}" + (f" {mfg}" if mfg else "")
+        lines = self._rpc_run_until_prompt(cmd, timeout=10.0)
+        for ln in lines:
+            low = ln.lower()
+            if "error:" in low or "unsupported on this board" in low:
+                raise HTTPException(status_code=400, detail=ln)
+        detail = next((ln for ln in lines if "Beacon ON" in ln), " ".join(lines[-2:]))
+        self.broadcast({"type": "sys", "level": "info", "msg": detail})
+        return {"ok": True, "detail": detail, "wireless": self.wireless_status()}
+
+    def ble_adv_stop(self) -> dict[str, Any]:
+        lines = self._rpc_run_until_prompt("ble adv stop", timeout=6.0)
+        for ln in lines:
+            low = ln.lower()
+            if "error:" in low or "unsupported on this board" in low:
+                raise HTTPException(status_code=400, detail=ln)
+        self.broadcast({"type": "sys", "level": "info", "msg": "BLE 5.0 beacon stopped (radio released)"})
+        return {"ok": True, "wireless": self.wireless_status()}
+
     def ntp_sync(self, server: str = "pool.ntp.org") -> dict[str, Any]:
         srv = server.strip() or "pool.ntp.org"
         lines = self._rpc_run_until_prompt(f"time sync {srv}", timeout=14.0)
@@ -1360,6 +1387,22 @@ class BleScanReq(BaseModel):
 @app.post("/api/wireless/ble/scan")
 async def api_ble_scan(req: BleScanReq) -> dict[str, Any]:
     return await asyncio.to_thread(bridge.ble_scan, req.duration_ms)
+
+
+class BleAdvStartReq(BaseModel):
+    name: str = "MolyBeacon"
+    interval_ms: int = 200
+    mfg_hex: str = ""
+
+
+@app.post("/api/wireless/ble/adv/start")
+async def api_ble_adv_start(req: BleAdvStartReq) -> dict[str, Any]:
+    return await asyncio.to_thread(bridge.ble_adv_start, req.name, req.interval_ms, req.mfg_hex)
+
+
+@app.post("/api/wireless/ble/adv/stop")
+async def api_ble_adv_stop() -> dict[str, Any]:
+    return await asyncio.to_thread(bridge.ble_adv_stop)
 
 
 class NtpSyncReq(BaseModel):

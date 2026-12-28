@@ -580,7 +580,13 @@ pub fn wifi_on() -> Result<[u8; 6], &'static str> {
     }
     match radio::mode() {
         RadioMode::Wifi => return Ok(radio::read_mac(0)),
-        RadioMode::Ble => return Err("BLE radio active; stop BLE before enabling Wi-Fi"),
+        RadioMode::Ble => {
+            if radio::ble::is_adv_active() {
+                let _ = radio::ble::ble_adv_stop();
+            } else {
+                return Err("BLE radio active; stop BLE before enabling Wi-Fi");
+            }
+        }
         RadioMode::Off => {}
     }
 

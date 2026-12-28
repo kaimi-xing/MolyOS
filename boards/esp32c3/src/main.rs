@@ -1,4 +1,4 @@
-//! ESP32-C3 Board Support Package (BSP) entry point for Moly OS v1.0.0.
+//! ESP32-C3 Board Support Package (BSP) entry point for Moly OS v1.1.0.
 //!
 //! Connects ESP32-C3 real hardware peripherals (`esp32c3` PAC), `moly-arch-riscv32`,
 //! `moly-net`, and `moly-osal` into the hardware-agnostic `moly-core` HAL v1 kernel.
@@ -13,6 +13,7 @@ mod flash;
 mod gpio;
 mod i2c;
 mod intr;
+mod power;
 mod pwm;
 mod radio;
 mod rng;
@@ -27,8 +28,8 @@ use core::arch::global_asm;
 use core::panic::PanicInfo;
 
 use moly_core::hal::{
-    self, AdcOps, BoardCaps, BoardInfo, BoardOps, FlashOps, GpioOps, I2cOps, PwmOps, SpiOps,
-    Uart1Ops, WdtOps, WirelessOps, MOLY_HAL_ABI_V1,
+    self, AdcOps, BoardCaps, BoardInfo, BoardOps, FlashOps, GpioOps, I2cOps, PowerOps, PwmOps,
+    SpiOps, Uart1Ops, WdtOps, WirelessOps, MOLY_HAL_ABI_V1,
 };
 use moly_core::println;
 
@@ -76,10 +77,10 @@ static ESP_APP_DESC: EspAppDesc = EspAppDesc {
     magic_word: 0xABCD_5432,
     secure_version: 0,
     reserv1: [0; 2],
-    version: fixed_str("1.0.0"),
+    version: fixed_str("1.1.0"),
     project_name: fixed_str("Moly OS"),
     time: fixed_str("00:00:00"),
-    date: fixed_str("2026-12-27"),
+    date: fixed_str("2026-12-28"),
     idf_ver: fixed_str("moly-bare-metal"),
     app_elf_sha256: [0; 32],
     min_efuse_blk_rev_full: 0,
@@ -213,6 +214,15 @@ static ESP32C3_WIRELESS: WirelessOps = WirelessOps {
     mqtt_close: radio::net::mqtt_close,
     mqtt_status: radio::net::mqtt_status,
     ble_scan: radio::ble::ble_scan,
+    ble_adv_start: radio::ble::ble_adv_start,
+    ble_adv_stop: radio::ble::ble_adv_stop,
+    ble_adv_status: radio::ble::ble_adv_status,
+};
+
+static ESP32C3_POWER: PowerOps = PowerOps {
+    status: power::status,
+    light_sleep_ms: power::light_sleep_ms,
+    deep_sleep_ms: power::deep_sleep_ms,
 };
 
 static ESP32C3_BOARD: BoardOps = BoardOps {
@@ -231,7 +241,8 @@ static ESP32C3_BOARD: BoardOps = BoardOps {
             | BoardCaps::WIFI
             | BoardCaps::NET
             | BoardCaps::MQTT
-            | BoardCaps::BLE,
+            | BoardCaps::BLE
+            | BoardCaps::POWER,
     ),
     info: board_info,
     heap_region,
@@ -255,12 +266,14 @@ static ESP32C3_BOARD: BoardOps = BoardOps {
     flash: Some(&ESP32C3_FLASH),
     wdt: Some(&ESP32C3_WDT),
     wireless: Some(&ESP32C3_WIRELESS),
+    power: Some(&ESP32C3_POWER),
 };
 
 #[no_mangle]
 pub extern "C" fn esp32c3_boot() -> ! {
     // 1. Disarm ROM-enabled hardware watchdogs immediately
     wdt::disable_all();
+    power::init();
 
     // 2. Initialize real ESP32-C3 peripherals (dual UART0 + native USB-Serial/JTAG console)
     uart::init();

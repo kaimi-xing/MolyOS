@@ -9,9 +9,9 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::repl::ast::{BinOp, Expr, Stmt, UnOp};
-use crate::repl::lexer::Token;
+use crate::repl::lexer::{ParseError, SpannedToken, Token};
 
-pub fn parse(tokens: &[Token]) -> Result<Vec<Stmt>, &'static str> {
+pub fn parse(tokens: &[SpannedToken]) -> Result<Vec<Stmt>, ParseError> {
     let mut p = Parser { tokens, pos: 0 };
     let mut stmts = Vec::new();
     while !p.is_eof() {
@@ -26,7 +26,7 @@ pub fn parse(tokens: &[Token]) -> Result<Vec<Stmt>, &'static str> {
 }
 
 struct Parser<'a> {
-    tokens: &'a [Token],
+    tokens: &'a [SpannedToken],
     pos: usize,
 }
 
@@ -35,16 +35,28 @@ impl<'a> Parser<'a> {
         self.pos >= self.tokens.len()
     }
 
+    fn current_line(&self) -> u16 {
+        self.tokens
+            .get(self.pos)
+            .or_else(|| self.tokens.last())
+            .map(|t| t.line)
+            .unwrap_or(1)
+    }
+
+    fn err(&self, msg: &'static str) -> ParseError {
+        ParseError::new(self.current_line(), msg)
+    }
+
     fn peek(&self) -> Option<&Token> {
-        self.tokens.get(self.pos)
+        self.tokens.get(self.pos).map(|t| &t.token)
     }
 
     fn peek_at(&self, offset: usize) -> Option<&Token> {
-        self.tokens.get(self.pos + offset)
+        self.tokens.get(self.pos + offset).map(|t| &t.token)
     }
 
     fn advance(&mut self) -> Option<Token> {
-        let tok = self.tokens.get(self.pos).cloned();
+        let tok = self.tokens.get(self.pos).map(|t| t.token.clone());
         if tok.is_some() {
             self.pos += 1;
         }
@@ -57,23 +69,24 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn expect(&mut self, expected: &Token, msg: &'static str) -> Result<(), &'static str> {
+    fn expect(&mut self, expected: &Token, msg: &'static str) -> Result<(), ParseError> {
         if self.peek() == Some(expected) {
             self.pos += 1;
             Ok(())
         } else {
-            Err(msg)
+            Err(self.err(msg))
         }
     }
 
-    fn expect_ident(&mut self, msg: &'static str) -> Result<String, &'static str> {
+    fn expect_ident(&mut self, msg: &'static str) -> Result<String, ParseError> {
+        let line = self.current_line();
         match self.advance() {
             Some(Token::Ident(s)) => Ok(s),
-            _ => Err(msg),
+            _ => Err(ParseError::new(line, msg)),
         }
     }
 
-    fn parse_block(&mut self) -> Result<Vec<Stmt>, &'static str> {
+    fn parse_block(&mut self) -> Result<Vec<Stmt>, ParseError> {
         self.expect(&Token::LBrace, "expected '{'")?;
         let mut stmts = Vec::new();
         while !self.is_eof() && !matches!(self.peek(), Some(Token::RBrace)) {
@@ -88,7 +101,7 @@ impl<'a> Parser<'a> {
         Ok(stmts)
     }
 
-    fn parse_stmt(&mut self) -> Result<Stmt, &'static str> {
+    fn parse_stmt(&mut self) -> Result<Stmt, ParseError> {
         match self.peek() {
             Some(Token::Let) => {
                 self.pos += 1;
@@ -180,17 +193,35 @@ impl<'a> Parser<'a> {
                 self.expect(&Token::RParen, "expected ')' after spawn block")?;
                 Ok(Stmt::Spawn { name, body })
             }
-            Some(Token::Ident(_)) if matches!(self.peek_at(1), Some(Token::Eq)) => {
+            Some(Token::Ident(_))
+                if matches!(
+                    self.peek_at(1),
+                    Some(Token::Eq | Token::PlusEq | Token::MinusEq)
+                ) =>
+            {
                 let name = self.expect_ident("expected variable name")?;
-                self.pos += 1; // consume '='
-                let expr = self.parse_expr()?;
+                let op = self.advance();
+                let rhs = self.parse_expr()?;
+                let expr = match op {
+                    Some(Token::PlusEq) => Expr::Binary {
+                        op: BinOp::Add,
+                        lhs: Box::new(Expr::Var(name.clone())),
+                        rhs: Box::new(rhs),
+                    },
+                    Some(Token::MinusEq) => Expr::Binary {
+                        op: BinOp::Sub,
+                        lhs: Box::new(Expr::Var(name.clone())),
+                        rhs: Box::new(rhs),
+                    },
+                    _ => rhs,
+                };
                 Ok(Stmt::Assign { name, expr })
             }
             _ => Ok(Stmt::Expr(self.parse_expr()?)),
         }
     }
 
-    fn parse_if(&mut self) -> Result<Stmt, &'static str> {
+    fn parse_if(&mut self) -> Result<Stmt, ParseError> {
         self.expect(&Token::If, "expected 'if'")?;
         let cond = self.parse_expr()?;
         let then_body = self.parse_block()?;
@@ -211,11 +242,11 @@ impl<'a> Parser<'a> {
         })
     }
 
-    fn parse_expr(&mut self) -> Result<Expr, &'static str> {
+    fn parse_expr(&mut self) -> Result<Expr, ParseError> {
         self.parse_or()
     }
 
-    fn parse_or(&mut self) -> Result<Expr, &'static str> {
+    fn parse_or(&mut self) -> Result<Expr, ParseError> {
         let mut lhs = self.parse_and()?;
         while matches!(self.peek(), Some(Token::OrOr)) {
             self.pos += 1;
@@ -229,7 +260,7 @@ impl<'a> Parser<'a> {
         Ok(lhs)
     }
 
-    fn parse_and(&mut self) -> Result<Expr, &'static str> {
+    fn parse_and(&mut self) -> Result<Expr, ParseError> {
         let mut lhs = self.parse_cmp()?;
         while matches!(self.peek(), Some(Token::AndAnd)) {
             self.pos += 1;
@@ -243,7 +274,7 @@ impl<'a> Parser<'a> {
         Ok(lhs)
     }
 
-    fn parse_cmp(&mut self) -> Result<Expr, &'static str> {
+    fn parse_cmp(&mut self) -> Result<Expr, ParseError> {
         let mut lhs = self.parse_bitor()?;
         loop {
             let op = match self.peek() {
@@ -266,7 +297,7 @@ impl<'a> Parser<'a> {
         Ok(lhs)
     }
 
-    fn parse_bitor(&mut self) -> Result<Expr, &'static str> {
+    fn parse_bitor(&mut self) -> Result<Expr, ParseError> {
         let mut lhs = self.parse_bitxor()?;
         while matches!(self.peek(), Some(Token::Pipe)) {
             self.pos += 1;
@@ -280,7 +311,7 @@ impl<'a> Parser<'a> {
         Ok(lhs)
     }
 
-    fn parse_bitxor(&mut self) -> Result<Expr, &'static str> {
+    fn parse_bitxor(&mut self) -> Result<Expr, ParseError> {
         let mut lhs = self.parse_bitand()?;
         while matches!(self.peek(), Some(Token::Caret)) {
             self.pos += 1;
@@ -294,7 +325,7 @@ impl<'a> Parser<'a> {
         Ok(lhs)
     }
 
-    fn parse_bitand(&mut self) -> Result<Expr, &'static str> {
+    fn parse_bitand(&mut self) -> Result<Expr, ParseError> {
         let mut lhs = self.parse_shift()?;
         while matches!(self.peek(), Some(Token::Amp)) {
             self.pos += 1;
@@ -308,7 +339,7 @@ impl<'a> Parser<'a> {
         Ok(lhs)
     }
 
-    fn parse_shift(&mut self) -> Result<Expr, &'static str> {
+    fn parse_shift(&mut self) -> Result<Expr, ParseError> {
         let mut lhs = self.parse_add()?;
         loop {
             let op = match self.peek() {
@@ -327,7 +358,7 @@ impl<'a> Parser<'a> {
         Ok(lhs)
     }
 
-    fn parse_add(&mut self) -> Result<Expr, &'static str> {
+    fn parse_add(&mut self) -> Result<Expr, ParseError> {
         let mut lhs = self.parse_mul()?;
         loop {
             let op = match self.peek() {
@@ -346,7 +377,7 @@ impl<'a> Parser<'a> {
         Ok(lhs)
     }
 
-    fn parse_mul(&mut self) -> Result<Expr, &'static str> {
+    fn parse_mul(&mut self) -> Result<Expr, ParseError> {
         let mut lhs = self.parse_unary()?;
         loop {
             let op = match self.peek() {
@@ -366,7 +397,7 @@ impl<'a> Parser<'a> {
         Ok(lhs)
     }
 
-    fn parse_unary(&mut self) -> Result<Expr, &'static str> {
+    fn parse_unary(&mut self) -> Result<Expr, ParseError> {
         match self.peek() {
             Some(Token::Minus) => {
                 self.pos += 1;
@@ -393,7 +424,7 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn parse_call_args(&mut self) -> Result<Vec<Expr>, &'static str> {
+    fn parse_call_args(&mut self) -> Result<Vec<Expr>, ParseError> {
         self.expect(&Token::LParen, "expected '('")?;
         let mut args = Vec::new();
         while !self.is_eof() && !matches!(self.peek(), Some(Token::RParen)) {
@@ -414,7 +445,8 @@ impl<'a> Parser<'a> {
         Ok(args)
     }
 
-    fn parse_primary(&mut self) -> Result<Expr, &'static str> {
+    fn parse_primary(&mut self) -> Result<Expr, ParseError> {
+        let line = self.current_line();
         match self.advance() {
             Some(Token::Int(n)) => Ok(Expr::Int(n)),
             Some(Token::True) => Ok(Expr::Bool(true)),
@@ -446,7 +478,7 @@ impl<'a> Parser<'a> {
                     Ok(Expr::Var(name))
                 }
             }
-            _ => Err("expected expression"),
+            _ => Err(ParseError::new(line, "expected expression")),
         }
     }
 }

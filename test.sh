@@ -107,7 +107,7 @@ def check(suite, desc, cond, detail=""):
 boot_raw = read_for(1.5)
 boot_moly = boot_raw.split(b"Loaded app from partition at offset 0x10000")[-1]
 boot_txt = boot_moly.decode("utf-8", errors="replace")
-check("T1-Boot", "ESP32-C3 ROM -> 2nd-stage -> Moly OS v1.0.0 booted", "Moly OS v1.0.0" in boot_txt and "moly>" in boot_txt, boot_txt[-200:])
+check("T1-Boot", "ESP32-C3 ROM -> 2nd-stage -> Moly OS v1.1.0 booted", "Moly OS v1.1.0" in boot_txt and "moly>" in boot_txt, boot_txt[-200:])
 check("T1-Boot", "Default plain-text mode emits 0 ANSI ESC bytes", b"\x1b" not in boot_moly)
 info_txt = cmd("info", 0.3).decode("utf-8", errors="replace")
 check("T1-Boot", "`info` reports ESP32-C3 160MHz / 400KiB / 1000Hz / HAL ABI v1.0", "ESP32-C3" in info_txt and "160 MHz" in info_txt and "1000 Hz" in info_txt and "HAL ABI     : v1.0" in info_txt)
@@ -460,6 +460,34 @@ check("T28-CloudOps", "`mqtt`, `time sync`, and `fs fetch` validate & fail grace
       "DISCONNECTED" in mq_st and "not emulated in QEMU" in mq_co and "not emulated in QEMU" in tm_sy and "not emulated in QEMU" in fs_ft,
       mq_st + mq_co + tm_sy + fs_ft)
 
+# T29: HAL v1 10th Optional Slot (`PowerOps`: reset cause, clock-scaled light sleep, deep sleep guard)
+pw_st = cmd("power status", 0.25).decode("utf-8", errors="replace")
+pw_sl = cmd("power sleep 140", 0.45).decode("utf-8", errors="replace")
+pw_st2 = cmd("power status", 0.25).decode("utf-8", errors="replace")
+pw_dp = cmd("power deep 1000", 0.25).decode("utf-8", errors="replace")
+check("T29-Power", "`power status` & clock-scaled `power sleep` work, `power deep` guards QEMU",
+      "Reset Cause :" in pw_st and "Woke from light sleep after" in pw_sl and "1 cycles" in pw_st2 and "real ESP32-C3 silicon" in pw_dp,
+      pw_st + pw_sl + pw_st2 + pw_dp)
+
+# T30: BLE 5.0 Beacon Advertiser (`ble status`, `ble adv start/stop` QEMU guards)
+bl_st = cmd("ble status", 0.25).decode("utf-8", errors="replace")
+bl_ad = cmd("ble adv start MolyBeacon 200", 0.25).decode("utf-8", errors="replace")
+bl_sp = cmd("ble adv stop", 0.25).decode("utf-8", errors="replace")
+check("T30-BleAdv", "`ble status` / `ble adv start` / `ble adv stop` validate & guard cleanly in QEMU",
+      "IDLE" in bl_st and "not emulated in QEMU" in bl_ad and "Beacon OFF" in bl_sp,
+      bl_st + bl_ad + bl_sp)
+
+# T31: v1.1 REPL ergonomics (`let mut`, `+=`/`-=`, line-numbered parse errors, `power::sleep`)
+cmd("repl", 0.2)
+r_ops = cmd("let mut v = 10; v += 7; v -= 5; v", 0.3).decode("utf-8", errors="replace")
+r_pw = cmd("power::sleep(80)", 0.35).decode("utf-8", errors="replace")
+os.write(master, b"if true {\r\nlet a = 1\r\nlet = 2\r\n}\r\n")
+r_err = read_for(0.45).decode("utf-8", errors="replace")
+cmd("exit", 0.2)
+check("T31-ReplV11", "`let mut`, `+=`/`-=`, `power::sleep()`, and `line N:` syntax errors work",
+      "=> 12" in r_ops and "=>" in r_pw and "line 3:" in r_err,
+      r_ops + r_pw + r_err)
+
 stop_flag = True
 proc.terminate()
 try:
@@ -471,7 +499,7 @@ srv.close()
 
 passed = sum(1 for r in results if r[1] == "PASS")
 total = len(results)
-print(f"\n=== MOLY OS v1.0.0 REGRESSION SUITE: {passed}/{total} PASSED ===")
+print(f"\n=== MOLY OS v1.1.0 REGRESSION SUITE: {passed}/{total} PASSED ===")
 sys.exit(0 if passed == total else 1)
 PY
 rm -f "$TEST_FLASH"

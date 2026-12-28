@@ -423,8 +423,14 @@ fn eval_expr(
                     if entry.is_binary() {
                         return Err("cannot import binary file");
                     }
-                    let tokens = crate::repl::lexer::tokenize(&src)?;
-                    let stmts = crate::repl::parser::parse(&tokens)?;
+                    let tokens = crate::repl::lexer::tokenize(&src).map_err(|e| {
+                        println!("\x1b[31m[syntax '{}']\x1b[0m {}", fname, e);
+                        e.msg
+                    })?;
+                    let stmts = crate::repl::parser::parse(&tokens).map_err(|e| {
+                        println!("\x1b[31m[parse '{}']\x1b[0m {}", fname, e);
+                        e.msg
+                    })?;
                     env.import_depth += 1;
                     let res = eval_stmts(&stmts, env, cancel);
                     env.import_depth -= 1;
@@ -1196,6 +1202,86 @@ fn call_builtin(
             let devs = net::ble_scan(ms)?;
             crate::shell::commands::print_ble_devices(&devs);
             Ok(Val::Int(devs.len() as i64))
+        }
+        (Some("ble"), "scan_csv") => {
+            let ms = args
+                .first()
+                .map(|v| v.as_i64())
+                .transpose()?
+                .unwrap_or(3000)
+                .clamp(500, 15_000) as u32;
+            let devs = net::ble_scan(ms)?;
+            let ts = time::epoch_s();
+            let mut csv = String::new();
+            for d in &devs {
+                let mac = net::format_mac(d.addr);
+                let name = if d.name.is_empty() { "-" } else { &d.name };
+                let clean = name.replace(',', " ");
+                csv.push_str(&format!("{},{},{},{}\n", ts, mac, d.rssi, clean));
+            }
+            Ok(Val::Str(csv))
+        }
+        (Some("ble"), "adv_start") => {
+            let name = args
+                .first()
+                .ok_or("usage: ble::adv_start(\"MolyBeacon\"[, interval_ms, \"mfg_hex\"])")?
+                .as_str()?;
+            let interval = args
+                .get(1)
+                .map(|v| v.as_i64())
+                .transpose()?
+                .unwrap_or(200)
+                .clamp(20, 10_240) as u16;
+            let mfg = match args.get(2) {
+                Some(v) => uart1::parse_hex_bytes(v.as_str()?)?,
+                None => Vec::new(),
+            };
+            let st = net::ble_adv_start(name, interval, &mfg)?;
+            Ok(Val::Str(net::format_mac(st.mac)))
+        }
+        (Some("ble"), "adv_stop") => {
+            net::ble_adv_stop()?;
+            Ok(Val::Bool(true))
+        }
+        (Some("ble"), "adv_active") => Ok(Val::Bool(net::ble_adv_status().active)),
+
+        // --- Hardware Power Management (`HAL v1` PowerOps) ---
+        (Some("power"), "status") => {
+            let st = sys::power_status()
+                .ok_or("Hardware power management unsupported on this board")?;
+            println!(
+                "[power] CPU={} MHz | Reset={} (0x{:02x}) | LightSleep={}x ({} ms) | DeepSleep={}",
+                st.cpu_freq_mhz,
+                st.reset_cause,
+                st.reset_cause_code,
+                st.light_sleep_count,
+                st.light_sleep_total_ms,
+                if st.deep_sleep_supported { "yes" } else { "no" }
+            );
+            Ok(Val::Int(st.cpu_freq_mhz as i64))
+        }
+        (Some("power"), "reset_cause") => {
+            let st = sys::power_status()
+                .ok_or("Hardware power management unsupported on this board")?;
+            Ok(Val::Str(String::from(st.reset_cause)))
+        }
+        (Some("power"), "sleep") => {
+            let ms = args
+                .first()
+                .ok_or("usage: power::sleep(duration_ms)")?
+                .as_i64()?
+                .clamp(10, 3_600_000) as u32;
+            let elapsed = sys::light_sleep_ms(ms)?;
+            Ok(Val::Int(elapsed as i64))
+        }
+        (Some("power"), "deep") => {
+            let ms = args
+                .first()
+                .ok_or("usage: power::deep(duration_ms)")?
+                .as_i64()?
+                .clamp(100, 86_400_000) as u32;
+            sys::deep_sleep_ms(ms)?;
+            Ok(Val::Unit)
         }
 
         // --- Native MQTT 3.1.1 client ---

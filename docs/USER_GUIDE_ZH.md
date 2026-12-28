@@ -1,8 +1,8 @@
-# Moly OS v1.0.0 使用说明文档（用户手册）
+# Moly OS v1.1.0 使用说明文档（用户手册）
 
-> **跨架构裸机抢占式物联网操作系统 · Rust-Lite 硬件交互引擎 · Moly Studio v1.0.0 三语工作台**
+> **跨架构裸机抢占式物联网操作系统 · Rust-Lite 硬件交互引擎 · Moly Studio v1.1.0 三语工作台**
 >
-> **版本**：`v1.0.0` ｜ **作者**：`kaimi-xing` ｜ **文档语言**：中文 / [English](USER_GUIDE_EN.md) ｜ **开发与移植**：[开发者文档（中文）](DEVELOPER_GUIDE_ZH.md) / [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md)
+> **版本**：`v1.1.0` ｜ **作者**：`kaimi-xing` ｜ **文档语言**：中文 / [English](USER_GUIDE_EN.md) ｜ **开发与移植**：[开发者文档（中文）](DEVELOPER_GUIDE_ZH.md) / [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md)
 
 ---
 
@@ -176,6 +176,7 @@ ps
 | `mem` / `mem test` | 查看堆使用情况 / 运行多块分配、碎片化与完整合并零泄漏自检 | `mem test` |
 | `time` / `time sync [ntp_host]` | 查看系统运行时间与当前 Unix 时间 / 通过 SNTP 对时（默认 `pool.ntp.org`） | `time sync` |
 | `wdt status\|on <ms>\|feed\|off` | 硬件看门狗管理（`1000..60000 ms`，超时自动硬件复位） | `wdt on 10000` |
+| `power status\|sleep <ms>\|deep <ms>` | 硬件电源管理：复位原因查询、80 MHz WFI 轻度休眠（不掉 USB）、RTC 深度休眠 | `power sleep 2000` |
 | `color on\|off` | 开启或关闭 ANSI 彩色终端输出（默认关闭，保证纯文本串口兼容） | `color on` |
 | `clear` / `echo <text>` / `calc <expr>` | 清屏 / 回显 / 定点高精度计算器 | `calc (0.1+0.2)*100-5` |
 | `rand` / `reboot` | 输出真硬件 32 位随机数 / 触发硬件系统复位 | `reboot` |
@@ -215,6 +216,8 @@ ps
 | `mqtt pub <topic> <payload>` / `mqtt sub <topic>` | 发布消息 / 订阅主题 | `mqtt pub moly/temp 23.4` |
 | `mqtt recv [timeout_ms]` / `mqtt status` / `mqtt close` | 阻塞拉取订阅消息 / 查看状态 / 断开连接 | `mqtt recv 5000` |
 | `ble scan [duration_ms]` | 主动扫描 BLE 5.0 周边广播（需先 `wifi off`，Studio 会自动切换） | `ble scan 3000` |
+| `ble adv start <name> [ms] [mfg_hex]` | 启动 BLE 5.0 广播信标（手机蓝牙/专业扫描器双可见，支持自定义厂商字节） | `ble adv start MolyBeacon 200` |
+| `ble adv stop` / `ble status` | 停止 BLE 广播并释放 2.4 GHz 射频 / 查询蓝牙状态 | `ble adv stop` |
 | `json <path> <json_str>` | 提取 JSON 嵌套字段或数组元素 | `json a.b[0] {"a":{"b":[42]}}` |
 | `evt <topic> <val>` | 输出带微秒与 Unix 时间戳的 JSONL 事件（Studio 图表自动捕获） | `evt temp 23.5` |
 
@@ -402,7 +405,7 @@ loop {
 | :--- | :--- | :--- |
 | `0x0000_0000` | `64 KiB` | Bootloader + 分区表 |
 | `0x0000_9000` | `24 KiB` | **Flash KV**（NVS 持久化键值存储，CRC32 校验） |
-| `0x0001_0000` | `~3 MiB` | **Moly OS 内核固件**（当前 `v1.0.0` 仅占 `~755 KiB`） |
+| `0x0001_0000` | `~3 MiB` | **Moly OS 内核固件**（当前 `v1.1.0` 仅占 `~768 KiB`） |
 | `0x0031_0000` | `512 KiB` | **`MolyFS` 片上文件系统**（32 × 16 KiB 写时复制安全槽位） |
 
 ### 8.3 常见问题排查（FAQ）

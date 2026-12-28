@@ -294,6 +294,54 @@
     }
   };
 
+  const btnBleAdvStart = $('btnBleAdvStart');
+  if (btnBleAdvStart) {
+    btnBleAdvStart.onclick = async () => {
+      if (!hook.isConnected()) return hook.sysLine(hook.t('msg.needConnect'), 'term-warn');
+      btnBleAdvStart.disabled = true;
+      try {
+        const name = ($('bleBeaconNameInput')?.value || 'MolyBeacon').trim();
+        const interval_ms = parseInt($('bleBeaconIntervalInput')?.value || '200', 10) || 200;
+        const res = await fetch('/api/wireless/ble/adv/start', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, interval_ms }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          hook.sysLine(data.detail || 'BLE beacon start failed', 'term-warn');
+          return;
+        }
+        if (data.wireless) updateWirelessPills(data.wireless);
+      } catch (e) {
+        hook.sysLine(String(e), 'term-warn');
+      } finally {
+        btnBleAdvStart.disabled = false;
+      }
+    };
+  }
+
+  const btnBleAdvStop = $('btnBleAdvStop');
+  if (btnBleAdvStop) {
+    btnBleAdvStop.onclick = async () => {
+      if (!hook.isConnected()) return hook.sysLine(hook.t('msg.needConnect'), 'term-warn');
+      btnBleAdvStop.disabled = true;
+      try {
+        const res = await fetch('/api/wireless/ble/adv/stop', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) {
+          hook.sysLine(data.detail || 'BLE beacon stop failed', 'term-warn');
+          return;
+        }
+        if (data.wireless) updateWirelessPills(data.wireless);
+      } catch (e) {
+        hook.sysLine(String(e), 'term-warn');
+      } finally {
+        btnBleAdvStop.disabled = false;
+      }
+    };
+  }
+
   $('btnMqttConnect').onclick = async () => {
     if (!hook.isConnected()) return hook.sysLine(hook.t('msg.needConnect'), 'term-warn');
     const btn = $('btnMqttConnect');

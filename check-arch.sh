@@ -8,7 +8,7 @@ FAIL=0
 pass() { echo "  [PASS] $1"; }
 fail() { echo "  [FAIL] $1"; FAIL=$((FAIL + 1)); }
 
-echo "=== Moly OS v1.0.0 Static Architecture & Hygiene Guard ==="
+echo "=== Moly OS v1.1.0 Static Architecture & Hygiene Guard ==="
 
 # 1. Shared crates & non-Espressif boards MUST NOT depend on Espressif PAC/radio blobs
 for toml in \

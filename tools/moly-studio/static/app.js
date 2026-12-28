@@ -120,6 +120,8 @@
       'iot.wifiConnect': '安全连接',
       'iot.bleScan': '扫描蓝牙',
       'iot.bleHint': '点击扫描发现周边 BLE 广播设备',
+      'iot.bleAdvStart': '广播',
+      'iot.bleAdvStop': '停播',
       'iot.mqttConnect': '连接',
       'iot.mqttClose': '断开',
       'iot.mqttPub': '发布 Pub',
@@ -131,6 +133,7 @@
       'ed.lanOtaTitle': '通过本机局域网 HTTP 无线推送到板载 Flash（支持拔线更新）',
       'tpl.wifi_dht20_bucket': 'wifi_dht20_bucket.moly（Wi-Fi + NTP + 云端 CSV 上传）',
       'tpl.mqtt_cloud_control': 'mqtt_cloud_control.moly（MQTT 双向云控 LED/舵机）',
+      'tpl.ble_wifi_batch': 'ble_wifi_batch.moly（科研分时采集：BLE RSSI → MolyFS → Wi-Fi 上报）',
       'fs.newBtn': '+ 新建',
       'fs.newTitle': '新建空白 .moly 文件',
       'fs.refreshTitle': '同步板载文件与任务状态',
@@ -307,6 +310,8 @@
       'iot.wifiConnect': '安全接続',
       'iot.bleScan': 'BLE 検索',
       'iot.bleHint': 'スキャンを押して周囲の BLE デバイスを検出',
+      'iot.bleAdvStart': '発信',
+      'iot.bleAdvStop': '停止',
       'iot.mqttConnect': '接続',
       'iot.mqttClose': '切断',
       'iot.mqttPub': '送信 Pub',
@@ -318,6 +323,7 @@
       'ed.lanOtaTitle': 'PC の LAN HTTP 経由で無線 OTA 配信（ケーブルレス更新対応）',
       'tpl.wifi_dht20_bucket': 'wifi_dht20_bucket.moly（Wi-Fi + NTP + クラウド CSV 送信）',
       'tpl.mqtt_cloud_control': 'mqtt_cloud_control.moly（MQTT 双方向クラウド制御）',
+      'tpl.ble_wifi_batch': 'ble_wifi_batch.moly（時分割 BLE RSSI 収集 → MolyFS → Wi-Fi 一括送信）',
       'fs.newBtn': '+ 新規',
       'fs.newTitle': '新規 .moly ファイルを作成',
       'fs.refreshTitle': '本体ファイルとタスク状態を同期',
@@ -494,6 +500,8 @@
       'iot.wifiConnect': 'Connect',
       'iot.bleScan': 'BLE Scan',
       'iot.bleHint': 'Click BLE Scan to discover nearby advertisements',
+      'iot.bleAdvStart': 'Beacon',
+      'iot.bleAdvStop': 'Stop',
       'iot.mqttConnect': 'Connect',
       'iot.mqttClose': 'Close',
       'iot.mqttPub': 'Pub',
@@ -505,6 +513,7 @@
       'ed.lanOtaTitle': 'Push wirelessly over local LAN HTTP via fs fetch (cable-free updates)',
       'tpl.wifi_dht20_bucket': 'wifi_dht20_bucket.moly (Wi-Fi + NTP + Cloud CSV Upload)',
       'tpl.mqtt_cloud_control': 'mqtt_cloud_control.moly (MQTT Bidirectional LED/Servo Control)',
+      'tpl.ble_wifi_batch': 'ble_wifi_batch.moly (Time-Sliced BLE RSSI -> MolyFS -> Wi-Fi Batch)',
       'fs.newBtn': '+ New',
       'fs.newTitle': 'Create new empty .moly file',
       'fs.refreshTitle': 'Sync board files and running tasks',
@@ -949,6 +958,34 @@
         '        mqtt::pub("moly/xiao/ack", "{\\"ok\\":true}")',
         '    }',
         '}',
+      ].join('\n'),
+    },
+
+    ble_wifi_batch: {
+      name: 'ble_wifi_batch.moly',
+      autorun: false,
+      code: [
+        '// Time-Sliced IoT Research Pattern (Single-Antenna 2.4 GHz Sharing):',
+        '// 1) Sync SNTP time over saved KV Wi-Fi -> release Wi-Fi radio',
+        '// 2) Run 3 rounds of BLE 5.0 RSSI scanning into power-loss-safe MolyFS CSV + light sleep',
+        '// 3) Reconnect KV Wi-Fi and batch-report summary via MQTT/HTTP',
+        'let rounds = 3',
+        'wifi::connect()',
+        'try { time::sync() } catch e { print("[ntp warn]", e) }',
+        'wifi::off()',
+        '',
+        'fs::write("ble_rssi.csv", "epoch_s,mac,rssi,name\\n")',
+        'let mut r = 0',
+        'while r < rounds {',
+        '    let csv = ble::scan_csv(3000)',
+        '    if len(csv) > 0 { fs::append("ble_rssi.csv", csv) }',
+        '    evt::kv("ble_batch", "round", r + 1, "bytes", fs::size("ble_rssi.csv"))',
+        '    r += 1',
+        '    if r < rounds { power::sleep(2000) }',
+        '}',
+        '',
+        'wifi::connect()',
+        'print("[batch] Ready to upload ble_rssi.csv:", fs::size("ble_rssi.csv"), "B | IP:", wifi::ip())',
       ].join('\n'),
     },
   };
@@ -2325,20 +2362,19 @@
     }
   } catch (_) {}
 
-  // Subtle Moly pumpkin charm easter egg
+  // Subtle Moly pumpkin charm easter egg: click to send `abayo`
   const btnMolyCharm = $('btnMolyCharm');
   if (btnMolyCharm) {
     let blushTimer = null;
     btnMolyCharm.onclick = () => {
       btnMolyCharm.classList.add('blush');
       if (blushTimer) clearTimeout(blushTimer);
-      blushTimer = setTimeout(() => btnMolyCharm.classList.remove('blush'), 1200);
-      const msgs = {
-        zh: '[Moly 🎃] ……南瓜派烤好了。（可爱 · 自由 · 强大）',
-        ja: '[Moly 🎃] ……かぼちゃパイ、焼けたよ。（Cute · Free · Powerful）',
-        en: '[Moly 🎃] ...pumpkin pie is ready. (Cute · Free · Powerful)',
-      };
-      appendSysLine(msgs[currentLang] || msgs.en, 'term-ok');
+      blushTimer = setTimeout(() => btnMolyCharm.classList.remove('blush'), 900);
+      if (connState.connected) {
+        wsSend({ cmd: 'send', data: 'abayo\r' });
+      } else {
+        appendSysLine('[Moly 🎃] (≧▽≦)y', 'term-ok');
+      }
     };
   }
 

@@ -93,6 +93,7 @@ fn dispatch_single(line: &str) {
         "uptime" => cmd_uptime(),
         "time" => cmd_time(rest),
         "wdt" => cmd_wdt(rest),
+        "power" => cmd_power(rest),
         "mem" => cmd_mem(rest),
         "ps" | "tasks" => cmd_ps(),
         "apps" => cmd_apps(),
@@ -148,18 +149,20 @@ fn dispatch_single(line: &str) {
 }
 
 fn cmd_help() {
-    println!("\x1b[1;36mMoly OS v1.0.0 — Preemptive IoT Shell\x1b[0m");
+    println!("\x1b[1;36mMoly OS v1.1.0 — Preemptive IoT Shell\x1b[0m");
     println!("  \x1b[35mrepl\x1b[0m                           Enter Rust-Lite live hardware stream mode (repl>)");
     println!("  \x1b[33mls\x1b[0m / \x1b[33mcat\x1b[0m / \x1b[33mwrite\x1b[0m / \x1b[33mappend\x1b[0m      MolyFS files: list, print, create/overwrite, append");
     println!("  \x1b[33mmv\x1b[0m / \x1b[33mcp\x1b[0m / \x1b[33mrm\x1b[0m / \x1b[33mfs\x1b[0m fetch|auto   MolyFS files: rename, copy, delete, HTTP OTA fetch");
     println!("  \x1b[33mhelp\x1b[0m / \x1b[33minfo\x1b[0m / \x1b[33mtime\x1b[0m / \x1b[33mmem\x1b[0m       System info, SNTP wall clock, uptime & kernel heap");
     println!("  \x1b[33mps\x1b[0m / \x1b[33mapps\x1b[0m / \x1b[33mrun\x1b[0m <file|app>     Manage tasks & launch MolyFS scripts or built-in apps");
     println!("  \x1b[33mpause\x1b[0m / \x1b[33mresume\x1b[0m / \x1b[33mkill\x1b[0m <id>     Control concurrent tasks without stalling others");
-    println!("  \x1b[33mwifi\x1b[0m on|off|scan|connect|status Native 2.4 GHz Wi-Fi STA + DHCPv4");
+    println!("  \x1b[33mwifi\x1b[0m on|off|scan|connect|save  Native 2.4 GHz Wi-Fi STA + Flash KV + DHCPv4");
     println!("  \x1b[33mnet\x1b[0m  udp|http get|http post    TCP/UDP/DNS/HTTP/1.1 client over Wi-Fi");
     println!("  \x1b[33mmqtt\x1b[0m connect|pub|sub|recv|close Native MQTT 3.1.1 bidirectional IoT client");
-    println!("  \x1b[33mble\x1b[0m  scan [ms] / \x1b[33mjson\x1b[0m <k> <s>  BLE 5.0 scanner / JSON field extractor");
+    println!("  \x1b[33mble\x1b[0m  scan|adv start|adv stop   BLE 5.0 scanner & beacon advertiser");
+    println!("  \x1b[33mpower\x1b[0m status|sleep|deep        Hardware power, reset cause, light/deep sleep");
     println!("  \x1b[33mwdt\x1b[0m  on <ms>|feed|off|status   Hardware watchdog timer (TIMG0 MWDT)");
+    println!("  \x1b[33mjson\x1b[0m <dotted.key> <json>       Lightweight JSON path extractor");
     println!("  \x1b[33mgpio\x1b[0m mode|set|get|irq|wait     Real hardware GPIO & EXTI edge interrupts");
     println!("  \x1b[33mpwm\x1b[0m  setup|duty|servo|off      Hardware LEDC PWM & 50Hz RC servo control");
     println!("  \x1b[33mi2c\x1b[0m  on|scan|off|status        Hardware I2C0 master bus & 7-bit address scanner");
@@ -180,7 +183,7 @@ fn cmd_info() {
 
     let abi = hal::abi_version();
     println!("\x1b[1;36m=== Moly OS System Information ===\x1b[0m");
-    println!("  OS          : Moly OS v1.0.0 (by kaimi-xing)");
+    println!("  OS          : Moly OS v1.1.0 (by kaimi-xing)");
     println!("  HAL ABI     : v{}.{} | Caps: {}", abi >> 16, abi & 0xFFFF, hal::caps().format_summary());
     println!("  Board       : {}", b.board_name);
     println!("  Arch        : {} @ {} MHz", b.arch_name, b.cpu_freq_mhz);
@@ -1572,8 +1575,22 @@ fn cmd_net(rest: &str) {
 
 fn cmd_ble(rest: &str) {
     let mut parts = rest.split_whitespace();
-    let sub = parts.next().unwrap_or("scan");
+    let sub = parts.next().unwrap_or("status");
     match sub {
+        "status" => {
+            let st = net::ble_adv_status();
+            if st.active {
+                println!(
+                    "[ble] ADV ON  name='{}' interval={} ms mfg={} B MAC={}",
+                    st.name,
+                    st.interval_ms,
+                    st.mfg_len,
+                    net::format_mac(st.mac)
+                );
+            } else {
+                println!("[ble] IDLE (MAC={})", net::format_mac(st.mac));
+            }
+        }
         "scan" => {
             let ms: u32 = match parts.next() {
                 Some(s) => match s.parse() {
@@ -1591,7 +1608,109 @@ fn cmd_ble(rest: &str) {
                 Err(e) => println!("\x1b[31m[ble] Error:\x1b[0m {}", e),
             }
         }
-        _ => println!("Usage: ble scan [duration_ms]"),
+        "adv" => {
+            let action = parts.next().unwrap_or("status");
+            match action {
+                "start" | "on" => {
+                    let Some(name) = parts.next() else {
+                        println!("Usage: ble adv start <name> [interval_ms=200] [mfg_hex]");
+                        return;
+                    };
+                    let interval_ms: u16 = match parts.next() {
+                        Some(s) => match s.parse() {
+                            Ok(v) => v,
+                            Err(_) => {
+                                println!("\x1b[31m[ble] Error:\x1b[0m invalid interval_ms (20..10240)");
+                                return;
+                            }
+                        },
+                        None => 200,
+                    };
+                    let mfg_bytes = match parts.next() {
+                        Some(hex_s) => match uart1::parse_hex_bytes(hex_s) {
+                            Ok(b) => b,
+                            Err(e) => {
+                                println!("\x1b[31m[ble] Error:\x1b[0m {}", e);
+                                return;
+                            }
+                        },
+                        None => Vec::new(),
+                    };
+                    match net::ble_adv_start(name, interval_ms, &mfg_bytes) {
+                        Ok(st) => println!(
+                            "\x1b[32m[ble]\x1b[0m Beacon ON: '{}' @ {} ms (MAC {}, mfg {} B)",
+                            st.name,
+                            st.interval_ms,
+                            net::format_mac(st.mac),
+                            st.mfg_len
+                        ),
+                        Err(e) => println!("\x1b[31m[ble] Error:\x1b[0m {}", e),
+                    }
+                }
+                "stop" | "off" => match net::ble_adv_stop() {
+                    Ok(()) => println!("\x1b[33m[ble]\x1b[0m Beacon OFF (2.4 GHz radio released)"),
+                    Err(e) => println!("\x1b[31m[ble] Error:\x1b[0m {}", e),
+                },
+                "status" => cmd_ble("status"),
+                _ => println!("Usage: ble adv start <name> [interval_ms] [mfg_hex] | ble adv stop"),
+            }
+        }
+        _ => println!("Usage: ble scan [ms] | ble adv start <name> [interval_ms] [mfg_hex] | ble adv stop | ble status"),
+    }
+}
+
+fn cmd_power(rest: &str) {
+    let mut parts = rest.split_whitespace();
+    let sub = parts.next().unwrap_or("status");
+    match sub {
+        "" | "status" => match sys::power_status() {
+            Some(st) => {
+                println!("\x1b[1;36m=== Power Management (HAL v1) ===\x1b[0m");
+                println!("  CPU Clock   : {} MHz", st.cpu_freq_mhz);
+                println!("  Reset Cause : {} (0x{:02x})", st.reset_cause, st.reset_cause_code);
+                println!(
+                    "  Light Sleep : {} ({} cycles, {} ms total)",
+                    if st.light_sleep_supported { "supported (clock-scaled WFI)" } else { "unsupported" },
+                    st.light_sleep_count,
+                    st.light_sleep_total_ms
+                );
+                println!(
+                    "  Deep Sleep  : {}",
+                    if st.deep_sleep_supported { "supported (RTC timer wakeup)" } else { "real-silicon only" }
+                );
+            }
+            None => println!("\x1b[31m[power] Error:\x1b[0m Hardware power management unsupported on this board"),
+        },
+        "sleep" | "light" => {
+            let Some(ms_s) = parts.next() else {
+                println!("Usage: power sleep <duration_ms (10..3600000)>");
+                return;
+            };
+            let Ok(ms) = ms_s.parse::<u32>() else {
+                println!("\x1b[31m[power] Error:\x1b[0m invalid duration_ms");
+                return;
+            };
+            println!("[power] Entering light sleep for {} ms (Ctrl+C to wake early)...", ms);
+            match sys::light_sleep_ms(ms) {
+                Ok(elapsed) => println!("\x1b[32m[power]\x1b[0m Woke from light sleep after {} ms", elapsed),
+                Err(e) => println!("\x1b[31m[power] Error:\x1b[0m {}", e),
+            }
+        }
+        "deep" => {
+            let Some(ms_s) = parts.next() else {
+                println!("Usage: power deep <duration_ms (100..86400000)>");
+                return;
+            };
+            let Ok(ms) = ms_s.parse::<u32>() else {
+                println!("\x1b[31m[power] Error:\x1b[0m invalid duration_ms");
+                return;
+            };
+            println!("[power] Entering RTC deep sleep for {} ms (will reboot on wakeup)...", ms);
+            if let Err(e) = sys::deep_sleep_ms(ms) {
+                println!("\x1b[31m[power] Error:\x1b[0m {}", e);
+            }
+        }
+        _ => println!("Usage: power [status] | power sleep <ms> | power deep <ms>"),
     }
 }
 

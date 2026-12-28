@@ -7,7 +7,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-pub use crate::hal::{BleDevice, HttpResponse, MqttStatus, WifiApInfo, WifiStatus};
+pub use crate::hal::{BleAdvStatus, BleDevice, HttpResponse, MqttStatus, WifiApInfo, WifiStatus};
 use crate::{fs, hal};
 
 pub fn format_mac(m: [u8; 6]) -> String {
@@ -89,7 +89,7 @@ pub fn http_post(url: &str, body: &str, timeout_ms: u32) -> Result<HttpResponse,
 
 fn validate_http_url(url: &str) -> Result<(), &'static str> {
     if url.starts_with("https://") {
-        return Err("HTTPS/TLS not yet enabled in v1.0.0 (use http:// URL)");
+        return Err("HTTPS/TLS not yet enabled in v1.1.0 (use http:// URL)");
     }
     if !url.starts_with("http://") || url.len() <= 7 {
         return Err("invalid URL (expected http://host[:port]/path)");
@@ -100,6 +100,29 @@ fn validate_http_url(url: &str) -> Result<(), &'static str> {
 pub fn ble_scan(duration_ms: u32) -> Result<Vec<BleDevice>, &'static str> {
     let clamped = duration_ms.clamp(500, 15_000);
     hal::ble_scan(clamped)
+}
+
+pub fn ble_adv_start(
+    name: &str,
+    interval_ms: u16,
+    mfg_data: &[u8],
+) -> Result<BleAdvStatus, &'static str> {
+    let clean = name.trim();
+    if clean.is_empty() && mfg_data.is_empty() {
+        return Err("BLE beacon requires a non-empty name or manufacturer data");
+    }
+    if mfg_data.len() > 16 {
+        return Err("BLE manufacturer payload exceeds 16 bytes");
+    }
+    hal::ble_adv_start(clean, interval_ms.clamp(20, 10_240), mfg_data)
+}
+
+pub fn ble_adv_stop() -> Result<(), &'static str> {
+    hal::ble_adv_stop()
+}
+
+pub fn ble_adv_status() -> BleAdvStatus {
+    hal::ble_adv_status()
 }
 
 pub fn ntp_sync(server: &str, timeout_ms: u32) -> Result<u64, &'static str> {

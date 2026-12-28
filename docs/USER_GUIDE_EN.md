@@ -1,8 +1,8 @@
-# Moly OS v1.0.0 User Guide
+# Moly OS v1.1.0 User Guide
 
-> **Cross-Architecture Bare-Metal Preemptive IoT OS · Rust-Lite Hardware REPL · Trilingual Moly Studio v1.0.0 Workbench**
+> **Cross-Architecture Bare-Metal Preemptive IoT OS · Rust-Lite Hardware REPL · Trilingual Moly Studio v1.1.0 Workbench**
 >
-> **Version**: `v1.0.0` | **Author**: `kaimi-xing` | **Language**: [中文](USER_GUIDE_ZH.md) / English | **Developer & Porting Docs**: [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md) / [开发者文档（中文）](DEVELOPER_GUIDE_ZH.md)
+> **Version**: `v1.1.0` | **Author**: `kaimi-xing` | **Language**: [中文](USER_GUIDE_ZH.md) / English | **Developer & Porting Docs**: [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md) / [开发者文档（中文）](DEVELOPER_GUIDE_ZH.md)
 
 ---
 
@@ -169,6 +169,7 @@ Under **3. GitHub Updates** (pointing to `kaimi-xing/MolyOS`), click **Check** t
 | `mem` / `mem test` | Show heap stats / run allocation, fragmentation & coalescing zero-leak test | `mem test` |
 | `time` / `time sync [ntp_host]` | Show uptime & Unix epoch / synchronize clock over SNTP (`pool.ntp.org`) | `time sync` |
 | `wdt status\|on <ms>\|feed\|off` | Hardware watchdog control (`1000..60000 ms`) | `wdt on 10000` |
+| `power status\|sleep <ms>\|deep <ms>` | Hardware power management: reset cause, clock-scaled WFI light sleep (USB-safe), RTC deep sleep | `power sleep 2000` |
 | `color on\|off` | Toggle ANSI color escape codes (off by default for clean plain-text logs) | `color on` |
 | `clear` / `echo <text>` / `calc <expr>` | Clear terminal / echo / fixed-point calculator | `calc (0.1+0.2)*100-5` |
 | `rand` / `reboot` | Hardware 32-bit random number / trigger hardware system reset | `reboot` |
@@ -208,6 +209,8 @@ Under **3. GitHub Updates** (pointing to `kaimi-xing/MolyOS`), click **Check** t
 | `mqtt pub <topic> <payload>` / `mqtt sub <topic>` | Publish / subscribe | `mqtt pub moly/temp 23.4` |
 | `mqtt recv [timeout_ms]` / `mqtt status` / `mqtt close` | Receive queued message / inspect status / disconnect | `mqtt recv 5000` |
 | `ble scan [duration_ms]` | Active BLE 5.0 scan (turn Wi-Fi off first; Studio switches automatically) | `ble scan 3000` |
+| `ble adv start <name> [ms] [mfg_hex]` | Start BLE 5.0 discoverable beacon advertising (visible to phones & BLE scanners) | `ble adv start MolyBeacon 200` |
+| `ble adv stop` / `ble status` | Stop BLE advertising and release 2.4 GHz radio / query BLE status | `ble adv stop` |
 | `json <path> <json_str>` | Query nested JSON object or array path | `json a.b[0] {"a":{"b":[42]}}` |
 | `evt <topic> <val>` | Emit microsecond + epoch JSONL telemetry record | `evt temp 23.5` |
 
@@ -392,7 +395,7 @@ loop {
 | :--- | :--- | :--- |
 | `0x0000_0000` | `64 KiB` | Bootloader + partition table |
 | `0x0000_9000` | `24 KiB` | **Flash KV** (CRC32 persistent key-value store) |
-| `0x0001_0000` | `~3 MiB` | **Moly OS Kernel Firmware** (`v1.0.0` occupies `~755 KiB`) |
+| `0x0001_0000` | `~3 MiB` | **Moly OS Kernel Firmware** (`v1.1.0` occupies `~768 KiB`) |
 | `0x0031_0000` | `512 KiB` | **`MolyFS`** (32 × 16 KiB copy-on-write CRC32 slots) |
 
 ### 8.3 Troubleshooting FAQ

@@ -1,7 +1,37 @@
-//! Minimal lexer for Moly OS's Rust-Lite hardware REPL.
+//! Minimal lexer for Moly OS's Rust-Lite hardware REPL (with 1-based line tracking).
 
 use alloc::string::String;
 use alloc::vec::Vec;
+use core::fmt;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ParseError {
+    pub line: u16,
+    pub msg: &'static str,
+}
+
+impl ParseError {
+    #[inline]
+    pub const fn new(line: u16, msg: &'static str) -> Self {
+        Self { line, msg }
+    }
+}
+
+impl fmt::Display for ParseError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if self.line > 0 {
+            write!(f, "line {}: {}", self.line, self.msg)
+        } else {
+            write!(f, "{}", self.msg)
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SpannedToken {
+    pub token: Token,
+    pub line: u16,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Token {
@@ -39,6 +69,8 @@ pub enum Token {
     DotDot,     // ..
 
     Eq,         // =
+    PlusEq,     // +=
+    MinusEq,    // -=
     EqEq,       // ==
     Bang,       // !
     BangEq,     // !=
@@ -61,15 +93,19 @@ pub enum Token {
     Shr,        // >>
 }
 
-pub fn tokenize(input: &str) -> Result<Vec<Token>, &'static str> {
+pub fn tokenize(input: &str) -> Result<Vec<SpannedToken>, ParseError> {
     let bytes = input.as_bytes();
     let mut i = 0usize;
+    let mut line: u16 = 1;
     let mut out = Vec::new();
 
     while i < bytes.len() {
         let c = bytes[i];
 
         if c.is_ascii_whitespace() {
+            if c == b'\n' {
+                line = line.saturating_add(1);
+            }
             i += 1;
             continue;
         }
@@ -81,6 +117,8 @@ pub fn tokenize(input: &str) -> Result<Vec<Token>, &'static str> {
             }
             continue;
         }
+
+        let tok_line = line;
 
         // String literal with \r \n \t \\ \" \xHH escapes (UTF-8 clean)
         if c == b'"' {
@@ -94,10 +132,13 @@ pub fn tokenize(input: &str) -> Result<Vec<Token>, &'static str> {
                     closed = true;
                     break;
                 }
+                if ch == b'\n' {
+                    line = line.saturating_add(1);
+                }
                 if ch == b'\\' {
                     i += 1;
                     if i >= bytes.len() {
-                        return Err("unterminated escape sequence");
+                        return Err(ParseError::new(tok_line, "unterminated escape sequence"));
                     }
                     match bytes[i] {
                         b'n' => {
@@ -122,10 +163,12 @@ pub fn tokenize(input: &str) -> Result<Vec<Token>, &'static str> {
                         }
                         b'x' => {
                             if i + 2 >= bytes.len() {
-                                return Err("invalid \\xHH escape");
+                                return Err(ParseError::new(tok_line, "invalid \\xHH escape"));
                             }
-                            let hi = hex_val(bytes[i + 1]).ok_or("invalid \\xHH escape")?;
-                            let lo = hex_val(bytes[i + 2]).ok_or("invalid \\xHH escape")?;
+                            let hi = hex_val(bytes[i + 1])
+                                .ok_or(ParseError::new(tok_line, "invalid \\xHH escape"))?;
+                            let lo = hex_val(bytes[i + 2])
+                                .ok_or(ParseError::new(tok_line, "invalid \\xHH escape"))?;
                             s.push(((hi << 4) | lo) as char);
                             i += 3;
                         }
@@ -135,7 +178,7 @@ pub fn tokenize(input: &str) -> Result<Vec<Token>, &'static str> {
                                 s.push(esc_ch);
                                 i += esc_ch.len_utf8();
                             } else {
-                                return Err("unterminated escape sequence");
+                                return Err(ParseError::new(tok_line, "unterminated escape sequence"));
                             }
                         }
                     }
@@ -144,15 +187,21 @@ pub fn tokenize(input: &str) -> Result<Vec<Token>, &'static str> {
                     i += 1;
                 } else {
                     // Preserve multi-byte UTF-8 characters (Chinese, Japanese, emoji, etc.)
-                    let utf8_ch = input[i..].chars().next().ok_or("invalid UTF-8 in string")?;
+                    let utf8_ch = input[i..]
+                        .chars()
+                        .next()
+                        .ok_or(ParseError::new(tok_line, "invalid UTF-8 in string"))?;
                     s.push(utf8_ch);
                     i += utf8_ch.len_utf8();
                 }
             }
             if !closed {
-                return Err("unterminated string literal");
+                return Err(ParseError::new(tok_line, "unterminated string literal"));
             }
-            out.push(Token::Str(s));
+            out.push(SpannedToken {
+                token: Token::Str(s),
+                line: tok_line,
+            });
             continue;
         }
 
@@ -196,7 +245,7 @@ pub fn tokenize(input: &str) -> Result<Vec<Token>, &'static str> {
                         val = val
                             .checked_mul(radix)
                             .and_then(|v| v.checked_add(n as i64))
-                            .ok_or("integer literal overflow")?;
+                            .ok_or(ParseError::new(tok_line, "integer literal overflow"))?;
                         digits += 1;
                         i += 1;
                     }
@@ -204,9 +253,12 @@ pub fn tokenize(input: &str) -> Result<Vec<Token>, &'static str> {
                 }
             }
             if digits == 0 {
-                return Err("invalid integer literal");
+                return Err(ParseError::new(tok_line, "invalid integer literal"));
             }
-            out.push(Token::Int(val));
+            out.push(SpannedToken {
+                token: Token::Int(val),
+                line: tok_line,
+            });
             continue;
         }
 
@@ -236,131 +288,54 @@ pub fn tokenize(input: &str) -> Result<Vec<Token>, &'static str> {
                 "false" => Token::False,
                 _ => Token::Ident(String::from(word)),
             };
-            out.push(tok);
+            out.push(SpannedToken {
+                token: tok,
+                line: tok_line,
+            });
             continue;
         }
 
-        // Two-character operators
+        // Two-character & single-character operators
         let next = bytes.get(i + 1).copied();
-        match (c, next) {
-            (b':', Some(b':')) => {
-                out.push(Token::ColonColon);
-                i += 2;
-            }
-            (b'.', Some(b'.')) => {
-                out.push(Token::DotDot);
-                i += 2;
-            }
-            (b'=', Some(b'=')) => {
-                out.push(Token::EqEq);
-                i += 2;
-            }
-            (b'!', Some(b'=')) => {
-                out.push(Token::BangEq);
-                i += 2;
-            }
-            (b'<', Some(b'<')) => {
-                out.push(Token::Shl);
-                i += 2;
-            }
-            (b'>', Some(b'>')) => {
-                out.push(Token::Shr);
-                i += 2;
-            }
-            (b'<', Some(b'=')) => {
-                out.push(Token::Le);
-                i += 2;
-            }
-            (b'>', Some(b'=')) => {
-                out.push(Token::Ge);
-                i += 2;
-            }
-            (b'&', Some(b'&')) => {
-                out.push(Token::AndAnd);
-                i += 2;
-            }
-            (b'|', Some(b'|')) => {
-                out.push(Token::OrOr);
-                i += 2;
-            }
-            (b'&', _) => {
-                out.push(Token::Amp);
-                i += 1;
-            }
-            (b'|', _) => {
-                out.push(Token::Pipe);
-                i += 1;
-            }
-            (b'^', _) => {
-                out.push(Token::Caret);
-                i += 1;
-            }
-            (b'~', _) => {
-                out.push(Token::Tilde);
-                i += 1;
-            }
-            (b'(', _) => {
-                out.push(Token::LParen);
-                i += 1;
-            }
-            (b')', _) => {
-                out.push(Token::RParen);
-                i += 1;
-            }
-            (b'{', _) => {
-                out.push(Token::LBrace);
-                i += 1;
-            }
-            (b'}', _) => {
-                out.push(Token::RBrace);
-                i += 1;
-            }
-            (b',', _) => {
-                out.push(Token::Comma);
-                i += 1;
-            }
-            (b';', _) => {
-                out.push(Token::Semi);
-                i += 1;
-            }
-            (b'=', _) => {
-                out.push(Token::Eq);
-                i += 1;
-            }
-            (b'!', _) => {
-                out.push(Token::Bang);
-                i += 1;
-            }
-            (b'<', _) => {
-                out.push(Token::Lt);
-                i += 1;
-            }
-            (b'>', _) => {
-                out.push(Token::Gt);
-                i += 1;
-            }
-            (b'+', _) => {
-                out.push(Token::Plus);
-                i += 1;
-            }
-            (b'-', _) => {
-                out.push(Token::Minus);
-                i += 1;
-            }
-            (b'*', _) => {
-                out.push(Token::Star);
-                i += 1;
-            }
-            (b'/', _) => {
-                out.push(Token::Slash);
-                i += 1;
-            }
-            (b'%', _) => {
-                out.push(Token::Percent);
-                i += 1;
-            }
-            _ => return Err("unexpected character"),
-        }
+        let (tok, step) = match (c, next) {
+            (b':', Some(b':')) => (Token::ColonColon, 2),
+            (b'.', Some(b'.')) => (Token::DotDot, 2),
+            (b'=', Some(b'=')) => (Token::EqEq, 2),
+            (b'+', Some(b'=')) => (Token::PlusEq, 2),
+            (b'-', Some(b'=')) => (Token::MinusEq, 2),
+            (b'!', Some(b'=')) => (Token::BangEq, 2),
+            (b'<', Some(b'<')) => (Token::Shl, 2),
+            (b'>', Some(b'>')) => (Token::Shr, 2),
+            (b'<', Some(b'=')) => (Token::Le, 2),
+            (b'>', Some(b'=')) => (Token::Ge, 2),
+            (b'&', Some(b'&')) => (Token::AndAnd, 2),
+            (b'|', Some(b'|')) => (Token::OrOr, 2),
+            (b'&', _) => (Token::Amp, 1),
+            (b'|', _) => (Token::Pipe, 1),
+            (b'^', _) => (Token::Caret, 1),
+            (b'~', _) => (Token::Tilde, 1),
+            (b'(', _) => (Token::LParen, 1),
+            (b')', _) => (Token::RParen, 1),
+            (b'{', _) => (Token::LBrace, 1),
+            (b'}', _) => (Token::RBrace, 1),
+            (b',', _) => (Token::Comma, 1),
+            (b';', _) => (Token::Semi, 1),
+            (b'=', _) => (Token::Eq, 1),
+            (b'!', _) => (Token::Bang, 1),
+            (b'<', _) => (Token::Lt, 1),
+            (b'>', _) => (Token::Gt, 1),
+            (b'+', _) => (Token::Plus, 1),
+            (b'-', _) => (Token::Minus, 1),
+            (b'*', _) => (Token::Star, 1),
+            (b'/', _) => (Token::Slash, 1),
+            (b'%', _) => (Token::Percent, 1),
+            _ => return Err(ParseError::new(tok_line, "unexpected character")),
+        };
+        out.push(SpannedToken {
+            token: tok,
+            line: tok_line,
+        });
+        i += step;
     }
 
     Ok(out)

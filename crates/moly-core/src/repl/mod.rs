@@ -32,11 +32,12 @@ enum EscState {
 }
 
 fn print_repl_help() {
-    println!("\x1b[1;35mMoly OS v1.0.0 Rust-Lite Hardware REPL\x1b[0m");
-    println!("  \x1b[33mSyntax\x1b[0m  : let; fn f(a){{return a}}; try{{}} catch e{{}}; import(\"f.moly\"); if/for/while/loop");
+    println!("\x1b[1;35mMoly OS v1.1.0 Rust-Lite Hardware REPL\x1b[0m");
+    println!("  \x1b[33mSyntax\x1b[0m  : let [mut]; += -=; fn f(a){{return a}}; try{{}} catch e{{}}; import(\"f.moly\")");
     println!("  \x1b[33mOps\x1b[0m     : + - * / % | & ^ << >> ~ == != < <= > >= && || !  | str(v) | len(s)");
-    println!("  \x1b[33mwifi\x1b[0m    : wifi::on/off/scan/connect(ssid,pass)/disconnect/status/ip/rssi");
-    println!("  \x1b[33mnet/ble\x1b[0m : net::udp_send | http_get/http_post/http_status | ble::scan([ms])");
+    println!("  \x1b[33mwifi\x1b[0m    : wifi::on/off/scan/connect([ssid,pass])/disconnect/status/ip/rssi");
+    println!("  \x1b[33mnet/ble\x1b[0m : net::udp_send/http_get/http_post | ble::scan/scan_csv/adv_start/adv_stop");
+    println!("  \x1b[33mpower\x1b[0m   : power::status() | power::reset_cause() | power::sleep(ms) | power::deep(ms)");
     println!("  \x1b[33mmqtt\x1b[0m    : mqtt::connect(host[,port,id,u,p]) | pub/sub/recv/last_topic/close");
     println!("  \x1b[33mjson\x1b[0m    : json::get(doc, \"a.b\") | json::has(doc, \"a.b\")");
     println!("  \x1b[33mgpio\x1b[0m    : gpio::mode/set/get/toggle | irq_on/irq_off/irq_count/wait_edge | status()");
@@ -342,8 +343,14 @@ pub fn run_file_bg(name: &str) -> Result<usize, &'static str> {
     if entry.is_binary() {
         return Err("binary .mapp loader not yet installed");
     }
-    let tokens = lexer::tokenize(&src)?;
-    let stmts = parser::parse(&tokens)?;
+    let tokens = lexer::tokenize(&src).map_err(|e| {
+        println!("\x1b[31m[syntax '{}']\x1b[0m {}", name, e);
+        e.msg
+    })?;
+    let stmts = parser::parse(&tokens).map_err(|e| {
+        println!("\x1b[31m[parse '{}']\x1b[0m {}", name, e);
+        e.msg
+    })?;
     let task_name = String::from(name);
 
     crate::task::spawn_cancelable_fn(name, crate::task::PRIO_NORMAL, 5120, move || {
@@ -362,8 +369,14 @@ pub fn run_file_fg(name: &str) -> Result<Val, &'static str> {
     if entry.is_binary() {
         return Err("binary .mapp loader not yet installed");
     }
-    let tokens = lexer::tokenize(&src)?;
-    let stmts = parser::parse(&tokens)?;
+    let tokens = lexer::tokenize(&src).map_err(|e| {
+        println!("\x1b[31m[syntax '{}']\x1b[0m {}", name, e);
+        e.msg
+    })?;
+    let stmts = parser::parse(&tokens).map_err(|e| {
+        println!("\x1b[31m[parse '{}']\x1b[0m {}", name, e);
+        e.msg
+    })?;
     let mut env = Env::new();
     uart::set_foreground_busy(true);
     let res = eval::eval_stmts(&stmts, &mut env, Some(uart::foreground_cancel_flag()));

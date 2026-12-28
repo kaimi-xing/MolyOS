@@ -14,7 +14,7 @@
       <div class="brand-text">
         <div class="brand-title">
           Moly Studio
-          <span class="pill pill-ver" id="osVersionBadge">v1.0.0</span>
+          <span class="pill pill-ver" id="osVersionBadge">v1.1.0</span>
           <button class="pumpkin-charm" id="btnMolyCharm" type="button" title="Moly — Cute · Free · Powerful 🎃" aria-label="Moly charm">🎃</button>
         </div>
         <div class="brand-sub" id="brandSubtitle" data-i18n="brand.sub">跨架构物联网抢占式操作系统工作台</div>
@@ -320,7 +320,15 @@
               <div class="iot-section">
                 <div class="iot-sec-head">
                   <span class="iot-sec-title">BLE 5.0</span>
-                  <button class="btn btn-ghost btn-xs" id="btnBleScan" data-i18n="iot.bleScan">扫描蓝牙</button>
+                  <div class="row" style="gap:4px">
+                    <button class="btn btn-ghost btn-xs" id="btnBleScan" data-i18n="iot.bleScan">扫描蓝牙</button>
+                  </div>
+                </div>
+                <div class="row mt-6" style="gap:4px">
+                  <input type="text" id="bleBeaconNameInput" class="input input-xs grow" value="MolyBeacon" placeholder="Beacon Name" />
+                  <input type="number" id="bleBeaconIntervalInput" class="input input-xs" style="width:62px" value="200" title="Interval ms (20..10240)" />
+                  <button class="btn btn-emerald btn-xs" id="btnBleAdvStart" data-i18n="iot.bleAdvStart">广播</button>
+                  <button class="btn btn-danger btn-xs" id="btnBleAdvStop" data-i18n="iot.bleAdvStop">停播</button>
                 </div>
                 <div class="iot-list" id="bleDevList">
                   <div class="iot-empty" data-i18n="iot.bleHint">点击扫描发现周边 BLE 广播设备</div>
@@ -404,6 +412,7 @@
                 <option value="smart_room" data-i18n="tpl.smart_room">smart_room.moly（综合三合一演示）</option>
                 <option value="wifi_dht20_bucket" data-i18n="tpl.wifi_dht20_bucket">wifi_dht20_bucket.moly（Wi-Fi + NTP + 云端 CSV 上传）</option>
                 <option value="mqtt_cloud_control" data-i18n="tpl.mqtt_cloud_control">mqtt_cloud_control.moly（MQTT 双向云控 LED/舵机）</option>
+                <option value="ble_wifi_batch" data-i18n="tpl.ble_wifi_batch">ble_wifi_batch.moly（科研分时采集：BLE RSSI → MolyFS → Wi-Fi 批量上报）</option>
               </select>
             </div>
             <div class="row" style="gap:5px; flex-wrap:wrap;">
@@ -436,7 +445,7 @@
     </section>
   </main>
 
-  <script src="/static/app.js?v=1.0.2"></script>
-  <script src="/static/iot_v1.js?v=1.0.2"></script>
+  <script src="/static/app.js?v=1.1.1"></script>
+  <script src="/static/iot_v1.js?v=1.1.1"></script>
 </body>
 </html>

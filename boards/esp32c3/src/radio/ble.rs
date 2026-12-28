@@ -1,10 +1,11 @@
-//! Native ESP32-C3 Bluetooth Low Energy (BLE 5.0) HCI Scanner via Espressif BTDM Controller.
+//! Native ESP32-C3 Bluetooth Low Energy (BLE 5.0) HCI Scanner & Beacon Advertiser.
 //!
 //! Runs directly on Moly OS's 1000 Hz preemptive scheduler (`libbtdm_app.a` + `libbtbb.a`)
 //! in mutually exclusive radio mode with Wi-Fi so both share the 2.4 GHz PHY cleanly within
-//! 400 KiB SRAM. Sends raw standard HCI commands over VHCI (`Reset`, `LE Set Event Mask`,
-//! `LE Set Scan Parameters`, `LE Set Scan Enable`) and decodes both legacy (`0x02`) and
-//! extended (`0x0D`) LE Advertising Reports into `(MAC, RSSI, Local Name)`.
+//! 400 KiB SRAM. Sends raw standard HCI commands over VHCI:
+//! - Scanning: `Reset`, `LE Set Event Mask`, `LE Set Scan Parameters`, `LE Set Scan Enable`
+//! - Beacon Advertising: `LE Set Advertising Parameters` (`0x2006`),
+//!   `LE Set Advertising Data` (`0x2008`), `LE Set Advertise Enable` (`0x200A`)
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -13,7 +14,7 @@ use core::sync::atomic::{AtomicBool, Ordering};
 
 use esp_wifi_sys::c_types::{c_char, c_int};
 use esp_wifi_sys::include::esp_bt_controller_config_t;
-use moly_core::hal::BleDevice;
+use moly_core::hal::{BleAdvStatus, BleDevice};
 use moly_core::sync::IrqSpinLock;
 use moly_core::task;
 use moly_core::uart;
@@ -393,7 +394,16 @@ static G_BT_OSI_FUNCS: BtdmOsiFuncs = BtdmOsiFuncs {
 
 static VHCI_TX_READY: AtomicBool = AtomicBool::new(true);
 static BT_ROM_INIT: AtomicBool = AtomicBool::new(false);
+static BTDM_RUNNING: AtomicBool = AtomicBool::new(false);
 static SCAN_RESULTS: IrqSpinLock<Vec<BleDevice>> = IrqSpinLock::new(Vec::new());
+static LAST_HCI_CC: IrqSpinLock<Option<(u16, u8)>> = IrqSpinLock::new(None);
+static ADV_STATE: IrqSpinLock<BleAdvStatus> = IrqSpinLock::new(BleAdvStatus {
+    active: false,
+    mac: [0; 6],
+    name: String::new(),
+    interval_ms: 0,
+    mfg_len: 0,
+});
 const MAX_BLE_DEVICES: usize = 32;
 
 extern "C" fn vhci_notify_send_available() {
@@ -461,6 +471,14 @@ extern "C" fn vhci_notify_recv(data: *mut u8, len: u16) -> c_int {
         return 0;
     }
     let pkt = unsafe { core::slice::from_raw_parts(data, len as usize) };
+    // HCI Event = 0x04, Command Complete = 0x0E: [0x04, 0x0E, plen, num_pkts, op_lo, op_hi, status, ...]
+    if pkt[0] == 0x04 && pkt[1] == 0x0E && pkt.len() >= 7 {
+        let opcode = u16::from_le_bytes([pkt[4], pkt[5]]);
+        let status = pkt[6];
+        *LAST_HCI_CC.lock() = Some((opcode, status));
+        let _ = task::notify_event_from_irq();
+        return 0;
+    }
     // HCI Event packet = 0x04, Event Code = 0x3E (LE Meta Event)
     if pkt[0] == 0x04 && pkt[1] == 0x3E && pkt.len() >= 5 {
         let subevent = pkt[3];
@@ -517,18 +535,54 @@ static VHCI_CB: VhciHostCallbacks = VhciHostCallbacks {
 };
 
 fn send_hci_cmd(cmd: &[u8]) -> Result<(), &'static str> {
+    let expected_opcode = if cmd.len() >= 3 && cmd[0] == 0x01 {
+        Some(u16::from_le_bytes([cmd[1], cmd[2]]))
+    } else {
+        None
+    };
+    if expected_opcode.is_some() {
+        *LAST_HCI_CC.lock() = None;
+    }
+
     let deadline = timer::now_us().saturating_add(1_000_000);
+    let mut sent = false;
     while timer::now_us() < deadline {
         if unsafe { API_vhci_host_check_send_available() } {
             VHCI_TX_READY.store(false, Ordering::Release);
             unsafe {
                 API_vhci_host_send_packet(cmd.as_ptr(), cmd.len() as u16);
             }
-            return Ok(());
+            sent = true;
+            break;
         }
         task::sleep_until_us(timer::now_us().saturating_add(5_000));
     }
-    Err("BLE VHCI send timeout")
+    if !sent {
+        return Err("BLE VHCI send timeout");
+    }
+
+    // Verify controller HCI Command Complete (0x0E) status == 0x00
+    if let Some(op) = expected_opcode {
+        let cc_deadline = timer::now_us().saturating_add(600_000);
+        while timer::now_us() < cc_deadline {
+            if let Some((got_op, status)) = *LAST_HCI_CC.lock() {
+                if got_op == op {
+                    if status == 0 {
+                        return Ok(());
+                    }
+                    moly_core::println!(
+                        "\x1b[33m[ble]\x1b[0m HCI cmd 0x{:04X} rejected (status=0x{:02X})",
+                        op,
+                        status
+                    );
+                    return Err("BLE controller rejected HCI command");
+                }
+            }
+            task::sleep_until_us(timer::now_us().saturating_add(5_000));
+        }
+        return Err("BLE HCI command complete timeout");
+    }
+    Ok(())
 }
 
 fn default_bt_config() -> esp_bt_controller_config_t {
@@ -552,7 +606,7 @@ fn default_bt_config() -> esp_bt_controller_config_t {
         hci_tl_funcs: core::ptr::null_mut(),
         txant_dft: 0,
         rxant_dft: 0,
-        txpwr_dft: 9,
+        txpwr_dft: 11, // ESP_PWR_LVL_P9 (+9 dBm) for crisp phone/gateway discovery
         cfg_mask: 1,
         scan_duplicate_mode: 0,
         scan_duplicate_type: 0,
@@ -574,20 +628,14 @@ fn default_bt_config() -> esp_bt_controller_config_t {
 }
 
 // ---------------------------------------------------------------------------
-// 3. Public `ble_scan(duration_ms)` Entry Point
+// 3. Shared BTDM Controller Lifecycle Helpers
 // ---------------------------------------------------------------------------
 
-pub fn ble_scan(duration_ms: u32) -> Result<Vec<BleDevice>, &'static str> {
-    if radio::is_qemu_env() {
-        return Err("2.4 GHz BLE radio PHY not emulated in QEMU (run on real ESP32-C3 hardware)");
+fn ensure_btdm_up() -> Result<(), &'static str> {
+    if BTDM_RUNNING.load(Ordering::Acquire) {
+        return Ok(());
     }
-    if radio::mode() == RadioMode::Wifi {
-        return Err("Wi-Fi is active; run 'wifi off' before BLE scan (shared 2.4 GHz radio)");
-    }
-
-    SCAN_RESULTS.lock().clear();
     radio::set_mode(RadioMode::Ble);
-
     phy::enable_power_domain();
     phy::phy_enable();
 
@@ -610,58 +658,271 @@ pub fn ble_scan(duration_ms: u32) -> Result<Vec<BleDevice>, &'static str> {
         Ok(())
     })();
 
-    let scan_res: Result<(), &'static str> = match init_res {
-        Ok(()) => (|| {
-            // Give BTDM task 50 ms to finish controller startup
-            task::sleep_until_us(timer::now_us().saturating_add(50_000));
+    if let Err(e) = init_res {
+        teardown_btdm();
+        return Err(e);
+    }
 
-            // 1. HCI Reset (OGF=0x03, OCF=0x0003)
-            send_hci_cmd(&[0x01, 0x03, 0x0C, 0x00])?;
-            task::sleep_until_us(timer::now_us().saturating_add(50_000));
+    BTDM_RUNNING.store(true, Ordering::Release);
 
-            // 2. HCI Set Event Mask (enable LE Meta Event bit 61 -> byte 7 = 0x20)
-            send_hci_cmd(&[0x01, 0x01, 0x0C, 0x08, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x3F])?;
-            task::sleep_until_us(timer::now_us().saturating_add(20_000));
+    // Give BTDM task 50 ms to finish controller startup, then send standard HCI Reset & Masks
+    task::sleep_until_us(timer::now_us().saturating_add(50_000));
+    if let Err(e) = (|| {
+        // 1. HCI Reset (OGF=0x03, OCF=0x0003)
+        send_hci_cmd(&[0x01, 0x03, 0x0C, 0x00])?;
+        task::sleep_until_us(timer::now_us().saturating_add(50_000));
+        // 2. HCI Set Event Mask (enable LE Meta Event bit 61)
+        send_hci_cmd(&[
+            0x01, 0x01, 0x0C, 0x08, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x3F,
+        ])?;
+        task::sleep_until_us(timer::now_us().saturating_add(20_000));
+        // 3. HCI LE Set Event Mask (enable LE Advertising Report)
+        send_hci_cmd(&[
+            0x01, 0x01, 0x20, 0x08, 0xFF, 0x1F, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        ])?;
+        task::sleep_until_us(timer::now_us().saturating_add(20_000));
+        Ok(())
+    })() {
+        teardown_btdm();
+        return Err(e);
+    }
 
-            // 3. HCI LE Set Event Mask (enable LE Advertising Report)
-            send_hci_cmd(&[0x01, 0x01, 0x20, 0x08, 0xFF, 0x1F, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00])?;
-            task::sleep_until_us(timer::now_us().saturating_add(20_000));
+    Ok(())
+}
 
-            // 4. HCI LE Set Scan Parameters: Active (0x01), interval 60ms (0x0060), window 30ms (0x0030)
-            send_hci_cmd(&[0x01, 0x0B, 0x20, 0x07, 0x01, 0x60, 0x00, 0x30, 0x00, 0x00, 0x00])?;
-            task::sleep_until_us(timer::now_us().saturating_add(20_000));
+fn teardown_btdm() {
+    let saved = moly_arch_riscv32::irq_save_disable();
+    let was_running = BTDM_RUNNING.load(Ordering::Relaxed);
+    BTDM_RUNNING.store(false, Ordering::Relaxed);
+    moly_arch_riscv32::irq_restore(saved);
 
-            // 5. HCI LE Set Scan Enable: Enable = 1, Filter Duplicates = 0 (captures Scan Responses!)
-            send_hci_cmd(&[0x01, 0x0C, 0x20, 0x02, 0x01, 0x00])?;
-
-            // Collect advertising reports for `duration_ms` (Ctrl+C abortable)
-            let deadline = timer::now_us().saturating_add((duration_ms as u64) * 1_000);
-            while timer::now_us() < deadline {
-                if uart::take_ctrl_c() {
-                    break;
-                }
-                task::sleep_until_us(timer::now_us().saturating_add(25_000));
-            }
-
-            // 6. HCI LE Set Scan Enable: Disable = 0
-            let _ = send_hci_cmd(&[0x01, 0x0C, 0x20, 0x02, 0x00, 0x00]);
-            task::sleep_until_us(timer::now_us().saturating_add(30_000));
-            Ok(())
-        })(),
-        Err(e) => Err(e),
-    };
-
-    // Always cleanly tear down BTDM controller & release 2.4 GHz PHY for Wi-Fi reuse
-    unsafe {
-        btdm_controller_disable();
-        btdm_controller_deinit();
+    if was_running {
+        unsafe {
+            btdm_controller_disable();
+            btdm_controller_deinit();
+        }
     }
     intr::disable_cpu_irq(intr::CPU_IRQ_BT_MAC);
     intr::disable_cpu_irq(intr::CPU_IRQ_BT_BB);
     intr::disable_cpu_irq(intr::CPU_IRQ_BLE);
     phy::phy_disable();
     radio::set_mode(RadioMode::Off);
+    let mut st = ADV_STATE.lock();
+    st.active = false;
+    st.name.clear();
+    st.interval_ms = 0;
+    st.mfg_len = 0;
+}
 
+pub fn is_adv_active() -> bool {
+    ADV_STATE.lock().active
+}
+
+pub fn ble_adv_status() -> BleAdvStatus {
+    let mut st = ADV_STATE.lock().clone();
+    st.mac = radio::read_mac(2);
+    st
+}
+
+// ---------------------------------------------------------------------------
+// 4. Public `ble_adv_start` / `ble_adv_stop` — BLE 5.0 Beacon Advertiser
+// ---------------------------------------------------------------------------
+
+pub fn ble_adv_start(
+    name: &str,
+    interval_ms: u16,
+    mfg_data: &[u8],
+) -> Result<BleAdvStatus, &'static str> {
+    if radio::is_qemu_env() {
+        return Err("2.4 GHz BLE radio PHY not emulated in QEMU (run on real ESP32-C3 hardware)");
+    }
+    if radio::mode() == RadioMode::Wifi {
+        return Err("Wi-Fi is active; run 'wifi off' before BLE advertising (shared 2.4 GHz radio)");
+    }
+
+    ensure_btdm_up()?;
+
+    // If already advertising, pause before updating params/payload
+    if is_adv_active() {
+        let _ = send_hci_cmd(&[0x01, 0x0A, 0x20, 0x01, 0x00]);
+        task::sleep_until_us(timer::now_us().saturating_add(20_000));
+    }
+
+    // Bluetooth Core Spec: advertising interval in 0.625 ms units (0x0020..=0x4000 => 20..10240 ms)
+    let clamped_ms = interval_ms.clamp(20, 10_240);
+    let units = (((clamped_ms as u32) * 1600) / 1000).clamp(0x0020, 0x4000) as u16;
+    let [u_lo, u_hi] = units.to_le_bytes();
+
+    // Build standard 31-byte BLE AD payload: Flags + optional Manufacturer Data + Local Name
+    let mut ad = [0u8; 31];
+
+    // 1) Flags: LE General Discoverable (0x02) | BR/EDR Not Supported (0x04)
+    ad[0] = 0x02;
+    ad[1] = 0x01;
+    ad[2] = 0x06;
+    let mut pos: usize = 3;
+
+    // 2) Optional Manufacturer Specific Data (AD Type 0xFF, up to 16 bytes)
+    let mfg_slice = &mfg_data[..mfg_data.len().min(16)];
+    if !mfg_slice.is_empty() && pos + 2 + mfg_slice.len() <= 31 {
+        ad[pos] = (1 + mfg_slice.len()) as u8;
+        ad[pos + 1] = 0xFF;
+        ad[pos + 2..pos + 2 + mfg_slice.len()].copy_from_slice(mfg_slice);
+        pos += 2 + mfg_slice.len();
+    }
+
+    // 3) Local Name (AD Type 0x09 Complete, or 0x08 Shortened if truncated to fit 31 bytes)
+    let name_bytes = name.as_bytes();
+    let mut stored_name = String::new();
+    if !name_bytes.is_empty() && pos + 3 <= 31 {
+        let max_name = 31 - pos - 2;
+        let truncated = name_bytes.len() > max_name;
+        let take = name_bytes.len().min(max_name);
+        // Avoid splitting a multi-byte UTF-8 sequence
+        let mut valid_len = take;
+        while valid_len > 0 && core::str::from_utf8(&name_bytes[..valid_len]).is_err() {
+            valid_len -= 1;
+        }
+        if valid_len > 0 {
+            ad[pos] = (1 + valid_len) as u8;
+            ad[pos + 1] = if truncated { 0x08 } else { 0x09 };
+            ad[pos + 2..pos + 2 + valid_len].copy_from_slice(&name_bytes[..valid_len]);
+            pos += 2 + valid_len;
+            if let Ok(s) = core::str::from_utf8(&name_bytes[..valid_len]) {
+                stored_name.push_str(s);
+            }
+        }
+    }
+
+    let adv_res: Result<(), &'static str> = (|| {
+        // HCI LE Set Advertising Parameters (OGF=0x08, OCF=0x0006):
+        // ADV_IND (0x00, Connectable Undirected) ensures visibility in BOTH standard
+        // Android/iOS Bluetooth Settings AND dedicated BLE scanners (nRF Connect / ESP32)
+        let params_cmd = [
+            0x01, 0x06, 0x20, 0x0F,
+            u_lo, u_hi, // Advertising_Interval_Min
+            u_lo, u_hi, // Advertising_Interval_Max
+            0x00,       // Advertising_Type = ADV_IND (discoverable by phones + BLE scanners)
+            0x00,       // Own_Address_Type = Public BT MAC
+            0x00,       // Peer_Address_Type
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, // Peer_Address
+            0x07,       // Advertising_Channel_Map (Ch 37 | 38 | 39)
+            0x00,       // Advertising_Filter_Policy
+        ];
+        send_hci_cmd(&params_cmd)?;
+
+        // HCI LE Set Advertising Data (OGF=0x08, OCF=0x0008): 1B len + 31B padded payload
+        let mut data_cmd = [0u8; 36];
+        data_cmd[0] = 0x01;
+        data_cmd[1] = 0x08;
+        data_cmd[2] = 0x20;
+        data_cmd[3] = 0x20; // param_len = 32
+        data_cmd[4] = pos as u8;
+        data_cmd[5..36].copy_from_slice(&ad);
+        send_hci_cmd(&data_cmd)?;
+
+        // HCI LE Set Scan Response Data (OGF=0x08, OCF=0x0009): mirror Complete Local Name
+        // so phones performing active scanning always display the device name reliably
+        let mut rsp_ad = [0u8; 31];
+        let mut rsp_pos = 0usize;
+        if !stored_name.is_empty() {
+            let nb = stored_name.as_bytes();
+            let take = nb.len().min(29);
+            rsp_ad[0] = (1 + take) as u8;
+            rsp_ad[1] = 0x09; // Complete Local Name
+            rsp_ad[2..2 + take].copy_from_slice(&nb[..take]);
+            rsp_pos = 2 + take;
+        }
+        let mut rsp_cmd = [0u8; 36];
+        rsp_cmd[0] = 0x01;
+        rsp_cmd[1] = 0x09;
+        rsp_cmd[2] = 0x20;
+        rsp_cmd[3] = 0x20;
+        rsp_cmd[4] = rsp_pos as u8;
+        rsp_cmd[5..36].copy_from_slice(&rsp_ad);
+        send_hci_cmd(&rsp_cmd)?;
+
+        // HCI LE Set Advertise Enable (OGF=0x08, OCF=0x000A): Enable = 1
+        send_hci_cmd(&[0x01, 0x0A, 0x20, 0x01, 0x01])?;
+        Ok(())
+    })();
+
+    if let Err(e) = adv_res {
+        teardown_btdm();
+        return Err(e);
+    }
+
+    let mac = radio::read_mac(2);
+    let snap = BleAdvStatus {
+        active: true,
+        mac,
+        name: stored_name,
+        interval_ms: clamped_ms,
+        mfg_len: mfg_slice.len(),
+    };
+    *ADV_STATE.lock() = snap.clone();
+    Ok(snap)
+}
+
+pub fn ble_adv_stop() -> Result<(), &'static str> {
+    if !BTDM_RUNNING.load(Ordering::Acquire) {
+        let mut st = ADV_STATE.lock();
+        st.active = false;
+        return Ok(());
+    }
+    if is_adv_active() {
+        let _ = send_hci_cmd(&[0x01, 0x0A, 0x20, 0x01, 0x00]);
+        task::sleep_until_us(timer::now_us().saturating_add(25_000));
+    }
+    teardown_btdm();
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// 5. Public `ble_scan(duration_ms)` Entry Point
+// ---------------------------------------------------------------------------
+
+pub fn ble_scan(duration_ms: u32) -> Result<Vec<BleDevice>, &'static str> {
+    if radio::is_qemu_env() {
+        return Err("2.4 GHz BLE radio PHY not emulated in QEMU (run on real ESP32-C3 hardware)");
+    }
+    if radio::mode() == RadioMode::Wifi {
+        return Err("Wi-Fi is active; run 'wifi off' before BLE scan (shared 2.4 GHz radio)");
+    }
+
+    // If a BLE beacon was active, cleanly stop it before switching to active scanning
+    if is_adv_active() {
+        let _ = ble_adv_stop();
+    }
+
+    SCAN_RESULTS.lock().clear();
+    ensure_btdm_up()?;
+
+    let scan_res: Result<(), &'static str> = (|| {
+        // HCI LE Set Scan Parameters: Active (0x01), interval 60ms (0x0060), window 30ms (0x0030)
+        send_hci_cmd(&[0x01, 0x0B, 0x20, 0x07, 0x01, 0x60, 0x00, 0x30, 0x00, 0x00, 0x00])?;
+        task::sleep_until_us(timer::now_us().saturating_add(20_000));
+
+        // HCI LE Set Scan Enable: Enable = 1, Filter Duplicates = 0 (captures Scan Responses!)
+        send_hci_cmd(&[0x01, 0x0C, 0x20, 0x02, 0x01, 0x00])?;
+
+        // Collect advertising reports for `duration_ms` (Ctrl+C abortable)
+        let deadline = timer::now_us().saturating_add((duration_ms as u64) * 1_000);
+        while timer::now_us() < deadline {
+            if uart::take_ctrl_c() {
+                break;
+            }
+            task::sleep_until_us(timer::now_us().saturating_add(25_000));
+        }
+
+        // HCI LE Set Scan Enable: Disable = 0
+        let _ = send_hci_cmd(&[0x01, 0x0C, 0x20, 0x02, 0x00, 0x00]);
+        task::sleep_until_us(timer::now_us().saturating_add(30_000));
+        Ok(())
+    })();
+
+    // Always cleanly tear down BTDM controller & release 2.4 GHz PHY for Wi-Fi reuse
+    teardown_btdm();
     scan_res?;
 
     let mut out = SCAN_RESULTS.lock().clone();

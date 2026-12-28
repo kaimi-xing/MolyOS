@@ -271,6 +271,7 @@ static MPS2_AN385_BOARD: BoardOps = BoardOps {
     flash: None,
     wdt: None,
     wireless: None,
+    power: None,
 };
 
 fn mps2_boot() -> ! {
