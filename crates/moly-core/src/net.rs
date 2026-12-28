@@ -89,7 +89,7 @@ pub fn http_post(url: &str, body: &str, timeout_ms: u32) -> Result<HttpResponse,
 
 fn validate_http_url(url: &str) -> Result<(), &'static str> {
     if url.starts_with("https://") {
-        return Err("HTTPS/TLS not yet enabled in v1.1.0 (use http:// URL)");
+        return Err("HTTPS/TLS not yet enabled in v1.2.0 (use http:// URL)");
     }
     if !url.starts_with("http://") || url.len() <= 7 {
         return Err("invalid URL (expected http://host[:port]/path)");
@@ -180,17 +180,34 @@ pub fn mqtt_status() -> MqttStatus {
     hal::mqtt_status()
 }
 
-/// Over-the-air script/file pull: downloads `url` over HTTP and writes atomically to `MolyFS`.
+/// Over-the-air script or binary `.mapp` pull: downloads `url` over HTTP and writes atomically to `MolyFS`.
+///
+/// Supports plain UTF-8 scripts as well as Base64-wrapped binary `.mapp` payloads prefixed with `"MAPP_B64:"`.
 pub fn fetch_to_fs(url: &str, filename: &str) -> Result<fs::FileEntry, &'static str> {
     fs::validate_name(filename)?;
     let resp = http_get(url, 15_000)?;
     if resp.status != 200 {
         return Err("HTTP fetch returned non-200 status");
     }
-    let bytes = resp.body.as_bytes();
-    if bytes.len() > fs::MAX_FILE_SIZE {
+    let mut decoded: Vec<u8> = Vec::new();
+    let (payload, is_bin): (&[u8], bool) = if let Some(b64) = resp.body.strip_prefix("MAPP_B64:") {
+        fs::b64_decode_into(b64, &mut decoded)?;
+        (&decoded, true)
+    } else {
+        let raw = resp.body.as_bytes();
+        let bin = crate::mapp::is_wasm_binary(raw)
+            || filename.ends_with(".mapp")
+            || filename.ends_with(".wasm");
+        (raw, bin)
+    };
+    if payload.len() > fs::MAX_FILE_SIZE {
         return Err("downloaded file exceeds 16256 B MolyFS limit");
     }
-    let flags = fs::get_entry(filename).map(|e| e.flags).unwrap_or(0);
-    fs::write(filename, bytes, flags)
+    let mut flags = fs::get_entry(filename).map(|e| e.flags).unwrap_or(0);
+    if is_bin {
+        flags |= fs::FLAG_BINARY;
+    } else {
+        flags &= !fs::FLAG_BINARY;
+    }
+    fs::write(filename, payload, flags)
 }

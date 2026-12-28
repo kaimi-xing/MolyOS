@@ -926,6 +926,13 @@ pub fn ble_scan(duration_ms: u32) -> Result<Vec<BleDevice>, &'static str> {
     scan_res?;
 
     let mut out = SCAN_RESULTS.lock().clone();
-    out.sort_by(|a, b| b.rssi.cmp(&a.rssi));
+    // Strongest signal first (in-place insertion sort avoids driftsort's 4 KiB stack scratch!)
+    for i in 1..out.len() {
+        let mut j = i;
+        while j > 0 && out[j].rssi > out[j - 1].rssi {
+            out.swap(j, j - 1);
+            j -= 1;
+        }
+    }
     Ok(out)
 }

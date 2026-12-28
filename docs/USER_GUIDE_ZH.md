@@ -1,8 +1,8 @@
-# Moly OS v1.1.0 使用说明文档（用户手册）
+# Moly OS v1.2.0 使用说明文档（用户手册）
 
-> **跨架构裸机抢占式物联网操作系统 · Rust-Lite 硬件交互引擎 · Moly Studio v1.1.0 三语工作台**
+> **跨架构裸机抢占式物联网操作系统 · 标准 Rust Wasm32 沙箱 (`.mapp`) · Moly Studio v1.2.0 三语工作台**
 >
-> **版本**：`v1.1.0` ｜ **作者**：`kaimi-xing` ｜ **文档语言**：中文 / [English](USER_GUIDE_EN.md) ｜ **开发与移植**：[开发者文档（中文）](DEVELOPER_GUIDE_ZH.md) / [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md)
+> **版本**：`v1.2.0` ｜ **作者**：`kaimi-xing` ｜ **文档语言**：中文 / [English](USER_GUIDE_EN.md) ｜ **开发与移植**：[开发者文档（中文）](DEVELOPER_GUIDE_ZH.md) / [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md)
 
 ---
 
@@ -298,7 +298,8 @@ let tid = spawn("blink", {
 | **`wifi::`** | `on()`、`off()`、`scan()`、`connect()`（**无参自动读 KV！**）、`connect(ssid, pass[, timeout_ms])`、`disconnect()`、`status()`、`ip()`、`rssi()` |
 | **`net::`** | `udp_send(ip, port, msg)`、`http_get(url[, timeout_ms])`、`http_post(url, body[, timeout_ms])`、`http_status()` |
 | **`mqtt::`** | `connect(host[, port, client_id, user, pass])`、`pub(topic, payload[, retain])`、`sub(topic)`、`recv([timeout_ms])`、`last_topic()`、`connected()`、`close()` |
-| **`ble::`** | `scan([duration_ms])` |
+| **`ble::`** | `scan([duration_ms])`、`scan_csv([ms])`、`adv_start(name[, interval_ms, mfg_hex])`、`adv_stop()`、`adv_status()` |
+| **`power::`** | `status()`、`sleep(ms)`、`deep_sleep(ms)` |
 | **`json::`** | `get(doc, path)`、`has(doc, path)` |
 | **`evt::`** | `emit(topic, val)`、`kv(topic, k1, v1[, k2, v2, ...])` |
 | **`fs::`** | `ls()`、`exists(name)`、`size(name)`、`read(name)`、`write(name, text)`、`append(name, text)`、`cp(src, dst)`、`mv(old, new)`、`rm(name)`、`auto(name, bool)`、`run(name)`、`fetch(url, name[, auto])` |
@@ -390,6 +391,22 @@ loop {
 
 ---
 
+## 7.5 🦀 标准 Rust 沙箱应用（`.mapp` / `moly-sdk`，`v1.2.0` 新特性）
+
+从 `v1.2.0` 起，Moly OS 内置零依赖纯 `no_std` Rust **Wasm32 沙箱引擎**（`crates/moly-core/src/mapp/`）：用标准 Rust (`rustc --target wasm32-unknown-unknown`) + `moly-sdk` 编写的 `2~5 KiB` `.mapp` 字节码，**无需重新编译内核**即可在 **ESP32-C3 / ARM Cortex-M3 / RISC-V 32 / RISC-V 64** 四种架构的板子上**同一份二进制直接运行**，且拥有内存越界与 `panic!()` 隔离（App 崩溃时沙箱安全捕获，内核 0 字节泄漏继续运行）。
+
+### 一键开发（Moly Studio）
+1. 在编辑器模板下拉框选择 **`🦀 Rust 沙箱：标准 Rust Hello (.mapp)`** 或 **`🦀 Rust 沙箱：DHT20 温湿度遥测 (.mapp)`**。
+2. 点击工具栏 **`🦀 编译运行 .mapp`**：Studio 自动调用本地/WSL2 `cargo` 在 ~300 ms 内编出 `.mapp`，有 Flash 的板子自动写入 `MolyFS` 并运行，无 Flash 的板子（如 ARM Cortex-M3 / RV64）自动通过 `mapp stream` 流式推入 RAM 执行！
+3. 点击 **`📡 无线推送`** 时若当前文件是 `.rs`，也会自动编译成 `.mapp` 并经 Wi-Fi LAN OTA 推送到真机执行。
+
+### 常用 `mapp` Shell 命令
+- `mapp info <file.mapp>`：查看 Wasm32 模块导入/导出/段信息
+- `mapp exec <file.mapp>` / `mapp run <file.mapp>`：前台 / 后台运行（也可直接 `run <file.mapp>` 或 `fs auto <file.mapp> on` 开机自启）
+- `mapp stream <name.mapp> [bg]`：纯 RAM 流式接收并执行（适配无 Flash 单片机）
+
+---
+
 ## 8. 硬件安全保护、Flash 分区与常见问题排查
 
 ### 8.1 ESP32-C3 内置引脚安全守卫
@@ -405,7 +422,7 @@ loop {
 | :--- | :--- | :--- |
 | `0x0000_0000` | `64 KiB` | Bootloader + 分区表 |
 | `0x0000_9000` | `24 KiB` | **Flash KV**（NVS 持久化键值存储，CRC32 校验） |
-| `0x0001_0000` | `~3 MiB` | **Moly OS 内核固件**（当前 `v1.1.0` 仅占 `~768 KiB`） |
+| `0x0001_0000` | `~3 MiB` | **Moly OS 内核固件**（当前 `v1.2.0` 含纯 Rust Wasm32 沙箱仅占 `~790 KiB`） |
 | `0x0031_0000` | `512 KiB` | **`MolyFS` 片上文件系统**（32 × 16 KiB 写时复制安全槽位） |
 
 ### 8.3 常见问题排查（FAQ）

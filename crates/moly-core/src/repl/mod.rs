@@ -32,7 +32,7 @@ enum EscState {
 }
 
 fn print_repl_help() {
-    println!("\x1b[1;35mMoly OS v1.1.0 Rust-Lite Hardware REPL\x1b[0m");
+    println!("\x1b[1;35mMoly OS v1.2.0 Rust-Lite Hardware REPL\x1b[0m");
     println!("  \x1b[33mSyntax\x1b[0m  : let [mut]; += -=; fn f(a){{return a}}; try{{}} catch e{{}}; import(\"f.moly\")");
     println!("  \x1b[33mOps\x1b[0m     : + - * / % | & ^ << >> ~ == != < <= > >= && || !  | str(v) | len(s)");
     println!("  \x1b[33mwifi\x1b[0m    : wifi::on/off/scan/connect([ssid,pass])/disconnect/status/ip/rssi");
@@ -337,12 +337,13 @@ fn execute_source(src: &str, env: &mut Env) {
     }
 }
 
-/// Parse & launch a `.moly` script stored in `MolyFS` as a concurrent cooperative-cancelable OS task.
+/// Parse & launch a `.moly` script or `.mapp` Wasm32 binary stored in `MolyFS` as a background task.
 pub fn run_file_bg(name: &str) -> Result<usize, &'static str> {
-    let (entry, src) = crate::fs::read_text(name)?;
-    if entry.is_binary() {
-        return Err("binary .mapp loader not yet installed");
+    let (entry, raw) = crate::fs::read(name)?;
+    if entry.is_binary() || crate::mapp::is_wasm_binary(&raw) {
+        return crate::mapp::run_bytes_bg(name, raw);
     }
+    let src = String::from_utf8(raw).map_err(|_| "file is binary (not valid UTF-8)")?;
     let tokens = lexer::tokenize(&src).map_err(|e| {
         println!("\x1b[31m[syntax '{}']\x1b[0m {}", name, e);
         e.msg
@@ -353,7 +354,7 @@ pub fn run_file_bg(name: &str) -> Result<usize, &'static str> {
     })?;
     let task_name = String::from(name);
 
-    crate::task::spawn_cancelable_fn(name, crate::task::PRIO_NORMAL, 5120, move || {
+    crate::task::spawn_cancelable_fn(name, crate::task::PRIO_NORMAL, 6144, move || {
         let mut env = Env::new();
         if let Err(err) = eval::eval_stmts(&stmts, &mut env, None) {
             if !crate::task::is_current_cancelled() {
@@ -363,12 +364,19 @@ pub fn run_file_bg(name: &str) -> Result<usize, &'static str> {
     })
 }
 
-/// Parse & run a `.moly` script stored in `MolyFS` synchronously in foreground (`Ctrl+C` abortable).
+/// Parse & run a `.moly` script or `.mapp` Wasm32 binary stored in `MolyFS` synchronously (`Ctrl+C` abortable).
 pub fn run_file_fg(name: &str) -> Result<Val, &'static str> {
-    let (entry, src) = crate::fs::read_text(name)?;
-    if entry.is_binary() {
-        return Err("binary .mapp loader not yet installed");
+    let (entry, raw) = crate::fs::read(name)?;
+    if entry.is_binary() || crate::mapp::is_wasm_binary(&raw) {
+        return match crate::mapp::run_bytes_fg(name, &raw) {
+            Ok((code, _ram)) => Ok(Val::Int(code as i64)),
+            Err(e) => {
+                println!("\x1b[31m[mapp '{}'] Trapped:\x1b[0m {}", name, e);
+                Err("mapp execution trapped")
+            }
+        };
     }
+    let src = String::from_utf8(raw).map_err(|_| "file is binary (not valid UTF-8)")?;
     let tokens = lexer::tokenize(&src).map_err(|e| {
         println!("\x1b[31m[syntax '{}']\x1b[0m {}", name, e);
         e.msg

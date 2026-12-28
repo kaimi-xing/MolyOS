@@ -1,0 +1,11 @@
+[package]
+name = "moly-sdk"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Safe no_std Rust SDK for writing zero-reflash cross-architecture .mapp apps on Moly OS"
+
+[lib]
+path = "src/lib.rs"

@@ -44,33 +44,106 @@ const ADC_SAR1_ENCAL_GND_ADDR: u8 = 0x7;
 const ADC_SAR1_ENCAL_GND_MSB: u8 = 5;
 const ADC_SAR1_ENCAL_GND_LSB: u8 = 5;
 
-/// Analog I2C SAR bus power control registers (`soc/regi2c_defs.h`).
+/// Internal Analog I2C Master (`I2C_ANA_MST0`) direct MMIO registers (`esp32c3` silicon).
+///
+/// We drive `I2C_ANA_MST0` directly instead of calling ROM `rom_i2c_writeReg_Mask` (`0x4000_1960`),
+/// because the ROM wrapper dereferences a `g_phyFuns` pointer in DRAM `0x3FCD_F5B8` that is
+/// uninitialized on bare-metal cold boot before Wi-Fi/BLE PHY initialization!
+const I2C_ANA_MST0_CTRL: *mut u32 = 0x6000_E000 as *mut u32;
+const I2C_MST_BUSY_BIT: u32 = 1 << 25;
+const I2C_MST_CMD_READ: u32 = 0x0400_0000;
+const I2C_MST_CMD_WRITE: u32 = 0x0500_0000;
+
+/// Analog I2C SAR bus power & host-routing control registers (`soc/regi2c_defs.h`).
 const ANA_CONFIG_REG: *mut u32 = 0x6000_E044 as *mut u32;
 const ANA_I2C_SAR_FORCE_PD: u32 = 1 << 18;
 const ANA_CONFIG2_REG: *mut u32 = 0x6000_E048 as *mut u32;
 const ANA_I2C_SAR_FORCE_PU: u32 = 1 << 16;
 
-/// ESP32-C3 ROM `rom_i2c_writeReg_Mask` entry point (`esp32c3.rom.ld`).
-const ROM_I2C_WRITE_REG_MASK_ADDR: usize = 0x4000_1960;
-
-type RomI2cWriteRegMask = unsafe extern "C" fn(u32, u32, u32, u32, u32, u32);
+/// Clock bits present at hardware reset (`0xFFFC_E030`) that radio PHY init/teardown clears
+/// (`i2c_clk_en` bit 5 + common analog/modem clock bits 19..22).
+const REGI2C_CLK_RESTORE_MASK: u32 = 0x0078_0020;
 
 static CALIBRATED: AtomicBool = AtomicBool::new(false);
 static CAL_INIT_CODE: AtomicU16 = AtomicU16::new(0);
 
 #[inline(always)]
-unsafe fn regi2c_write_mask(block: u8, host_id: u8, reg_add: u8, msb: u8, lsb: u8, data: u8) {
+unsafe fn ensure_sar_i2c_power() {
+    let rtc = esp32c3::RTC_CNTL::steal();
+    rtc.sensor_ctrl()
+        .modify(|_, w| w.force_xpd_sar().bits(3).sar2_pwdet_cct().bits(4));
+    rtc.ana_conf().modify(|_, w| w.sar_i2c_pu().set_bit());
+
+    let ana_cfg = core::ptr::read_volatile(ANA_CONFIG_REG);
+    core::ptr::write_volatile(ANA_CONFIG_REG, ana_cfg & !ANA_I2C_SAR_FORCE_PD);
+    let ana_cfg2 = core::ptr::read_volatile(ANA_CONFIG2_REG);
+    core::ptr::write_volatile(ANA_CONFIG2_REG, ana_cfg2 | ANA_I2C_SAR_FORCE_PU);
+}
+
+#[inline(always)]
+unsafe fn wait_i2c_mst0_idle() -> Result<(), &'static str> {
+    let deadline = timer::now_us().saturating_add(2_000);
+    while (core::ptr::read_volatile(I2C_ANA_MST0_CTRL) & I2C_MST_BUSY_BIT) != 0 {
+        if timer::now_us() >= deadline {
+            return Err("REGI2C master busy timeout");
+        }
+        core::hint::spin_loop();
+    }
+    Ok(())
+}
+
+/// Direct hardware MMIO read-modify-write on `I2C_SAR_ADC` (`block = 0x69`, `host_id = 0`).
+/// Zero ROM function-pointer table dependencies; strictly bounded by 2 ms hardware timeouts.
+unsafe fn regi2c_write_mask(
+    block: u8,
+    _host_id: u8,
+    reg_add: u8,
+    msb: u8,
+    lsb: u8,
+    data: u8,
+) -> Result<(), &'static str> {
     let irq = moly_arch_riscv32::irq_save_disable();
-    let f: RomI2cWriteRegMask = core::mem::transmute(ROM_I2C_WRITE_REG_MASK_ADDR);
-    f(
-        block as u32,
-        host_id as u32,
-        reg_add as u32,
-        msb as u32,
-        lsb as u32,
-        data as u32,
-    );
+
+    // Ensure REGI2C master clocks (active at reset, cleared by Wi-Fi/BLE PHY teardown) are live
+    let apb = esp32c3::APB_CTRL::steal();
+    let prev_wifi_clk = apb.wifi_clk_en().read().bits();
+    let need_clk = (prev_wifi_clk & REGI2C_CLK_RESTORE_MASK) != REGI2C_CLK_RESTORE_MASK;
+    if need_clk {
+        apb.wifi_clk_en()
+            .write(|w| w.bits(prev_wifi_clk | REGI2C_CLK_RESTORE_MASK));
+    }
+
+    let res: Result<(), &'static str> = (|| {
+        wait_i2c_mst0_idle()?;
+
+        // 1. Read existing 8-bit analog register value via I2C_ANA_MST0
+        let read_cmd = I2C_MST_CMD_READ | ((reg_add as u32) << 8) | (block as u32);
+        core::ptr::write_volatile(I2C_ANA_MST0_CTRL, read_cmd);
+        wait_i2c_mst0_idle()?;
+        let old_val = ((core::ptr::read_volatile(I2C_ANA_MST0_CTRL) >> 16) & 0xFF) as u8;
+
+        // 2. Apply bitfield mask [msb..=lsb]
+        let width = msb.saturating_sub(lsb).saturating_add(1).min(8);
+        let field_mask: u8 = if width >= 8 {
+            0xFF
+        } else {
+            ((1u8 << width) - 1) << lsb
+        };
+        let new_val = (old_val & !field_mask) | ((data << lsb) & field_mask);
+
+        // 3. Write updated 8-bit analog register value via I2C_ANA_MST0
+        let write_cmd =
+            I2C_MST_CMD_WRITE | ((new_val as u32) << 16) | ((reg_add as u32) << 8) | (block as u32);
+        core::ptr::write_volatile(I2C_ANA_MST0_CTRL, write_cmd);
+        wait_i2c_mst0_idle()?;
+        Ok(())
+    })();
+
+    if need_clk {
+        apb.wifi_clk_en().write(|w| w.bits(prev_wifi_clk));
+    }
     moly_arch_riscv32::irq_restore(irq);
+    res
 }
 
 #[inline(always)]
@@ -81,7 +154,7 @@ fn busy_delay_us(us: u64) {
     }
 }
 
-unsafe fn set_sar1_init_code(code: u16) {
+unsafe fn set_sar1_init_code(code: u16) -> Result<(), &'static str> {
     let clamped = code.min(0x0FFF);
     let msb = ((clamped >> 8) & 0x0F) as u8;
     let lsb = (clamped & 0xFF) as u8;
@@ -92,7 +165,7 @@ unsafe fn set_sar1_init_code(code: u16) {
         ADC_SAR1_INITIAL_CODE_HIGH_MSB,
         ADC_SAR1_INITIAL_CODE_HIGH_LSB,
         msb,
-    );
+    )?;
     regi2c_write_mask(
         I2C_SAR_ADC,
         I2C_SAR_ADC_HOSTID,
@@ -100,7 +173,7 @@ unsafe fn set_sar1_init_code(code: u16) {
         ADC_SAR1_INITIAL_CODE_LOW_MSB,
         ADC_SAR1_INITIAL_CODE_LOW_LSB,
         lsb,
-    );
+    )
 }
 
 /// Enable APB_SARADC peripheral clocks, FSM timing, and digital controller power.
@@ -188,15 +261,7 @@ unsafe fn sample_one_raw(channel: u8) -> Result<u16, &'static str> {
 /// internal GND reads `0`, then restores normal external sampling with the calibrated code.
 unsafe fn calibrate_sar1_once() -> Result<u16, &'static str> {
     // 1. Power up RTC SAR analog block and internal REGI2C SAR bus
-    let rtc = esp32c3::RTC_CNTL::steal();
-    rtc.sensor_ctrl()
-        .modify(|_, w| w.force_xpd_sar().bits(3).sar2_pwdet_cct().bits(4));
-    rtc.ana_conf().modify(|_, w| w.sar_i2c_pu().set_bit());
-
-    let ana_cfg = core::ptr::read_volatile(ANA_CONFIG_REG);
-    core::ptr::write_volatile(ANA_CONFIG_REG, ana_cfg & !ANA_I2C_SAR_FORCE_PD);
-    let ana_cfg2 = core::ptr::read_volatile(ANA_CONFIG2_REG);
-    core::ptr::write_volatile(ANA_CONFIG2_REG, ana_cfg2 | ANA_I2C_SAR_FORCE_PU);
+    ensure_sar_i2c_power();
 
     // 2. Configure nominal SAR1 reference & sample cycles, then short SAR1 input to internal GND
     regi2c_write_mask(
@@ -206,7 +271,7 @@ unsafe fn calibrate_sar1_once() -> Result<u16, &'static str> {
         ADC_SAR1_DREF_MSB,
         ADC_SAR1_DREF_LSB,
         1,
-    );
+    )?;
     regi2c_write_mask(
         I2C_SAR_ADC,
         I2C_SAR_ADC_HOSTID,
@@ -214,7 +279,7 @@ unsafe fn calibrate_sar1_once() -> Result<u16, &'static str> {
         ADC_SAR1_SAMPLE_CYCLE_MSB,
         ADC_SAR1_SAMPLE_CYCLE_LSB,
         2,
-    );
+    )?;
     regi2c_write_mask(
         I2C_SAR_ADC,
         I2C_SAR_ADC_HOSTID,
@@ -222,7 +287,7 @@ unsafe fn calibrate_sar1_once() -> Result<u16, &'static str> {
         ADC_SAR1_ENCAL_GND_MSB,
         ADC_SAR1_ENCAL_GND_LSB,
         1,
-    );
+    )?;
 
     // 3. Binary search for exact zero-offset init_code (6 passes, trim min/max -> average 4)
     const PASSES: usize = 6;
@@ -235,7 +300,7 @@ unsafe fn calibrate_sar1_once() -> Result<u16, &'static str> {
             let mut code_l: u32 = 0;
             let mut code_h: u32 = 4096;
             let mut chk: u32 = (code_l + code_h) / 2;
-            set_sar1_init_code(chk as u16);
+            set_sar1_init_code(chk as u16)?;
             busy_delay_us(5);
             let mut val = sample_one_raw(ADC1_CAL_CHANNEL)?;
 
@@ -246,12 +311,12 @@ unsafe fn calibrate_sar1_once() -> Result<u16, &'static str> {
                     code_l = chk;
                 }
                 chk = (code_l + code_h) / 2;
-                set_sar1_init_code(chk as u16);
+                set_sar1_init_code(chk as u16)?;
                 busy_delay_us(5);
                 val = sample_one_raw(ADC1_CAL_CHANNEL)?;
                 if code_h - code_l == 1 {
                     chk = (chk + 1).min(4095);
-                    set_sar1_init_code(chk as u16);
+                    set_sar1_init_code(chk as u16)?;
                     busy_delay_us(5);
                     let _ = sample_one_raw(ADC1_CAL_CHANNEL)?;
                 }
@@ -271,7 +336,7 @@ unsafe fn calibrate_sar1_once() -> Result<u16, &'static str> {
     })();
 
     // 4. Always disconnect internal GND even if an error occurred
-    regi2c_write_mask(
+    let _ = regi2c_write_mask(
         I2C_SAR_ADC,
         I2C_SAR_ADC_HOSTID,
         ADC_SAR1_ENCAL_GND_ADDR,
@@ -281,7 +346,7 @@ unsafe fn calibrate_sar1_once() -> Result<u16, &'static str> {
     );
 
     let init_code = res?;
-    set_sar1_init_code(init_code);
+    set_sar1_init_code(init_code)?;
     CAL_INIT_CODE.store(init_code, Ordering::Relaxed);
     CALIBRATED.store(true, Ordering::Release);
     Ok(init_code)
@@ -315,8 +380,9 @@ pub fn read_raw(pin: u8) -> Result<u16, &'static str> {
             let _ = sample_one_raw(pin)?;
             let _ = calibrate_sar1_once()?;
         } else {
-            // Re-apply cached init code in case analog state drifted
-            set_sar1_init_code(CAL_INIT_CODE.load(Ordering::Relaxed));
+            // Re-ensure analog SAR I2C power & re-apply cached init code (Wi-Fi/BLE PHY may sleep it)
+            ensure_sar_i2c_power();
+            set_sar1_init_code(CAL_INIT_CODE.load(Ordering::Relaxed))?;
         }
 
         sample_one_raw(pin)

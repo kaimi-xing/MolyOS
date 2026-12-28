@@ -1,8 +1,8 @@
-# Moly OS v1.1.0 User Guide
+# Moly OS v1.2.0 User Guide
 
-> **Cross-Architecture Bare-Metal Preemptive IoT OS · Rust-Lite Hardware REPL · Trilingual Moly Studio v1.1.0 Workbench**
+> **Cross-Architecture Bare-Metal Preemptive IoT OS · Native Rust Wasm32 Sandbox (`.mapp`) · Trilingual Moly Studio v1.2.0 Workbench**
 >
-> **Version**: `v1.1.0` | **Author**: `kaimi-xing` | **Language**: [中文](USER_GUIDE_ZH.md) / English | **Developer & Porting Docs**: [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md) / [开发者文档（中文）](DEVELOPER_GUIDE_ZH.md)
+> **Version**: `v1.2.0` | **Author**: `kaimi-xing` | **Language**: [中文](USER_GUIDE_ZH.md) / English | **Developer & Porting Docs**: [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md) / [开发者文档（中文）](DEVELOPER_GUIDE_ZH.md)
 
 ---
 
@@ -290,7 +290,8 @@ let tid = spawn("blink", {
 | **`wifi::`** | `on()`, `off()`, `scan()`, `connect()` (**0-arg auto-loads KV!**), `connect(ssid, pass[, timeout_ms])`, `disconnect()`, `status()`, `ip()`, `rssi()` |
 | **`net::`** | `udp_send(ip, port, msg)`, `http_get(url[, timeout_ms])`, `http_post(url, body[, timeout_ms])`, `http_status()` |
 | **`mqtt::`** | `connect(host[, port, id, user, pass])`, `pub(topic, payload[, retain])`, `sub(topic)`, `recv([ms])`, `last_topic()`, `connected()`, `close()` |
-| **`ble::`** | `scan([duration_ms])` |
+| **`ble::`** | `scan([duration_ms])`, `scan_csv([ms])`, `adv_start(name[, interval_ms, mfg_hex])`, `adv_stop()`, `adv_status()` |
+| **`power::`** | `status()`, `sleep(ms)`, `deep_sleep(ms)` |
 | **`json::`** | `get(doc, path)`, `has(doc, path)` |
 | **`evt::`** | `emit(topic, val)`, `kv(topic, k1, v1[, k2, v2, ...])` |
 | **`fs::`** | `ls`, `exists`, `size`, `read`, `write`, `append`, `cp`, `mv`, `rm`, `auto`, `run`, `fetch(url, name[, auto])` |
@@ -381,6 +382,22 @@ loop {
 
 ---
 
+## 7.5 🦀 Native Rust Sandbox Apps (`.mapp` / `moly-sdk`, New in `v1.2.0`)
+
+Starting with `v1.2.0`, Moly OS includes a zero-dependency pure `no_std` Rust **Wasm32 sandbox engine** (`crates/moly-core/src/mapp/`). Standard Rust apps written against `moly-sdk` compile down to `2–5 KiB` `.mapp` binaries that run **unchanged across ESP32-C3, ARM Cortex-M3, RV32, and RV64** without reflashing the kernel — with strict bounds-checked memory and `panic!()` trap isolation (zero kernel crash, zero heap leak).
+
+### One-Click Workflow in Moly Studio
+1. Select **`🦀 Rust Sandbox: Hello World (.mapp)`** or **`🦀 Rust Sandbox: DHT20 Telemetry (.mapp)`** from the template dropdown.
+2. Click **`🦀 Build & Run .mapp`**: Studio compiles with local/WSL2 `cargo` (~300 ms incremental), uploads to `MolyFS` on Flash-equipped boards (ESP32-C3), or streams directly into RAM via `mapp stream` on RAM-only boards (ARM Cortex-M3 / RV64).
+3. Clicking **`📡 LAN OTA`** on a `.rs` file automatically compiles it to `.mapp` and pushes it over Wi-Fi!
+
+### `mapp` Shell Commands
+- `mapp info <file.mapp>` — Inspect Wasm32 module sections, imports, and exports
+- `mapp exec <file.mapp>` / `mapp run <file.mapp>` — Run foreground / background (`run <file.mapp>` and `fs auto <file.mapp> on` also work seamlessly)
+- `mapp stream <name.mapp> [bg]` — Stream base64 `.mapp` straight into RAM and execute (works on every board, even without Flash)
+
+---
+
 ## 8. Hardware Safety Guards, Flash Layout & Troubleshooting FAQ
 
 ### 8.1 ESP32-C3 Built-In Pin Guards
@@ -395,7 +412,7 @@ loop {
 | :--- | :--- | :--- |
 | `0x0000_0000` | `64 KiB` | Bootloader + partition table |
 | `0x0000_9000` | `24 KiB` | **Flash KV** (CRC32 persistent key-value store) |
-| `0x0001_0000` | `~3 MiB` | **Moly OS Kernel Firmware** (`v1.1.0` occupies `~768 KiB`) |
+| `0x0001_0000` | `~3 MiB` | **Moly OS Kernel Firmware** (`v1.2.0` incl. pure-Rust Wasm32 sandbox occupies `~790 KiB`) |
 | `0x0031_0000` | `512 KiB` | **`MolyFS`** (32 × 16 KiB copy-on-write CRC32 slots) |
 
 ### 8.3 Troubleshooting FAQ

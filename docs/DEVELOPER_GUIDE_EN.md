@@ -1,8 +1,8 @@
-# Moly OS v1.0.0 Developer & Cross-Chip Porting Guide
+# Moly OS v1.2.0 Developer & Cross-Chip Porting Guide
 
-> **Kernel Architecture · Frozen `HAL v1` ABI · `moly-net` / `moly-osal` Reusable Layers · Board Porting Playbook · Moly Studio Protocol Spec**
+> **Kernel Architecture · Frozen `HAL v1` ABI · `moly-net` / `moly-osal` / `moly-sdk` Layers · Wasm32 `.mapp` Sandbox · Board Porting Playbook**
 >
-> **Version**: `v1.0.0` | **Author**: `kaimi-xing` | **Language**: [中文](DEVELOPER_GUIDE_ZH.md) / English | **User Manual**: [User Guide (EN)](USER_GUIDE_EN.md) / [用户手册（中文）](USER_GUIDE_ZH.md)
+> **Version**: `v1.2.0` | **Author**: `kaimi-xing` | **Language**: [中文](DEVELOPER_GUIDE_ZH.md) / English | **User Manual**: [User Guide (EN)](USER_GUIDE_EN.md) / [用户手册（中文）](USER_GUIDE_ZH.md)
 
 ---
 

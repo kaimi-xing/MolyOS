@@ -8,7 +8,7 @@ FAIL=0
 pass() { echo "  [PASS] $1"; }
 fail() { echo "  [FAIL] $1"; FAIL=$((FAIL + 1)); }
 
-echo "=== Moly OS v1.1.0 Static Architecture & Hygiene Guard ==="
+echo "=== Moly OS v1.2.0 Static Architecture & Hygiene Guard ==="
 
 # 1. Shared crates & non-Espressif boards MUST NOT depend on Espressif PAC/radio blobs
 for toml in \
@@ -19,6 +19,7 @@ for toml in \
     crates/moly-net/Cargo.toml \
     crates/moly-osal/Cargo.toml \
     crates/moly-app/Cargo.toml \
+    crates/moly-sdk/Cargo.toml \
     boards/qemu-virt/Cargo.toml \
     boards/mps2-an385/Cargo.toml \
     boards/sifive-u/Cargo.toml; do
@@ -30,7 +31,7 @@ for toml in \
 done
 
 # 2. Shared crates MUST NOT contain raw chip PAC imports or ESP32-C3 MMIO addresses
-for crate_dir in crates/moly-core/src crates/moly-net/src crates/moly-osal/src crates/moly-app/src; do
+for crate_dir in crates/moly-core/src crates/moly-net/src crates/moly-osal/src crates/moly-app/src crates/moly-sdk/src; do
     if grep -rnE 'esp32c3::|esp_wifi_sys::|0x6000_|0x6001_|0x6002_|0x4000_0|0x3FC8_' "$crate_dir" >/dev/null 2>&1; then
         fail "Raw chip MMIO/PAC symbol leaked into $crate_dir"
         grep -rnE 'esp32c3::|esp_wifi_sys::|0x6000_|0x6001_|0x6002_|0x4000_0|0x3FC8_' "$crate_dir"

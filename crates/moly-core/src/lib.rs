@@ -1,4 +1,4 @@
-//! `moly-core` — Zero-dependency preemptive IoT OS kernel for Moly OS v1.1.0.
+//! `moly-core` — Zero-dependency preemptive IoT OS kernel for Moly OS v1.2.0.
 //!
 //! Completely decoupled from specific chips or CPU ISAs:
 //! - Hardware BSPs register a `hal::BoardOps` table and call `moly_core::start()`.
@@ -20,6 +20,7 @@ pub mod i2c;
 pub mod ipc;
 pub mod json;
 pub mod kv;
+pub mod mapp;
 pub mod mm;
 pub mod net;
 pub mod pwm;
@@ -55,7 +56,7 @@ fn print_banner(kv_loaded: usize, fs_stats: fs::FsStats, autorun_count: usize) {
     println!(r#"                 |___/               "#);
     print!("\x1b[0m");
     println!(
-        "\x1b[1mMoly OS v1.1.0\x1b[0m — Preemptive IoT Kernel on \x1b[33m{}\x1b[0m ({})",
+        "\x1b[1mMoly OS v1.2.0\x1b[0m — Preemptive IoT Kernel on \x1b[33m{}\x1b[0m ({})",
         b.board_name, b.arch_name
     );
     let caps_str = hal::caps().format_summary();
@@ -128,17 +129,22 @@ pub fn start(init_apps: fn()) -> ! {
     // 4. Spawn protected kernel tasks: idle (prio 0) and interactive Shell/REPL (prio 3)
     task::spawn_protected("idle", task::PRIO_IDLE, 2048, idle_task_entry, 0)
         .expect("failed to spawn idle task");
-    task::spawn_protected("shell", task::PRIO_HIGH, 10240, shell::shell_task_entry, 0)
+    task::spawn_protected("shell", task::PRIO_HIGH, 12288, shell::shell_task_entry, 0)
         .expect("failed to spawn shell task");
 
     // 5. Register core diagnostic apps (pure OS — no hardcoded pin blinkers)
     init_apps();
 
-    // 6. Auto-start all user programs in MolyFS marked AUTORUN as independent tasks
+    // 6. Auto-start all user programs in MolyFS marked AUTORUN (.moly scripts & .mapp Wasm32 apps)
     let mut autorun_count = 0usize;
     for entry in fs::list() {
-        if entry.is_autorun() && !entry.is_binary() {
-            match repl::run_file_bg(&entry.name) {
+        if entry.is_autorun() {
+            let launch = if entry.is_binary() {
+                mapp::run_file_bg(&entry.name)
+            } else {
+                repl::run_file_bg(&entry.name)
+            };
+            match launch {
                 Ok(_) => autorun_count += 1,
                 Err(e) => println!("[fs] autorun '{}' failed: {}", entry.name, e),
             }

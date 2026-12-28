@@ -134,6 +134,10 @@
       'tpl.wifi_dht20_bucket': 'wifi_dht20_bucket.moly（Wi-Fi + NTP + 云端 CSV 上传）',
       'tpl.mqtt_cloud_control': 'mqtt_cloud_control.moly（MQTT 双向云控 LED/舵机）',
       'tpl.ble_wifi_batch': 'ble_wifi_batch.moly（科研分时采集：BLE RSSI → MolyFS → Wi-Fi 上报）',
+      'tpl.rust_hello_mapp': '🦀 hello.rs（标准 Rust → 跨架构 Wasm32 .mapp）',
+      'tpl.rust_sensor_mapp': '🦀 dht20_rust.rs（标准 Rust I2C DHT20 遥测 .mapp）',
+      'ed.compileMapp': '🦀 编译运行 .mapp',
+      'ed.compileMappTitle': '调用本机或 WSL2 的 cargo 将标准 Rust 编译成跨架构 .mapp 并直接热运行',
       'fs.newBtn': '+ 新建',
       'fs.newTitle': '新建空白 .moly 文件',
       'fs.refreshTitle': '同步板载文件与任务状态',
@@ -324,6 +328,10 @@
       'tpl.wifi_dht20_bucket': 'wifi_dht20_bucket.moly（Wi-Fi + NTP + クラウド CSV 送信）',
       'tpl.mqtt_cloud_control': 'mqtt_cloud_control.moly（MQTT 双方向クラウド制御）',
       'tpl.ble_wifi_batch': 'ble_wifi_batch.moly（時分割 BLE RSSI 収集 → MolyFS → Wi-Fi 一括送信）',
+      'tpl.rust_hello_mapp': '🦀 hello.rs（標準 Rust → クロス ISA Wasm32 .mapp）',
+      'tpl.rust_sensor_mapp': '🦀 dht20_rust.rs（標準 Rust I2C DHT20 計測 .mapp）',
+      'ed.compileMapp': '🦀 ビルド実行 .mapp',
+      'ed.compileMappTitle': 'ローカル / WSL2 の cargo で標準 Rust を Wasm32 .mapp にビルドして即時実行',
       'fs.newBtn': '+ 新規',
       'fs.newTitle': '新規 .moly ファイルを作成',
       'fs.refreshTitle': '本体ファイルとタスク状態を同期',
@@ -514,6 +522,10 @@
       'tpl.wifi_dht20_bucket': 'wifi_dht20_bucket.moly (Wi-Fi + NTP + Cloud CSV Upload)',
       'tpl.mqtt_cloud_control': 'mqtt_cloud_control.moly (MQTT Bidirectional LED/Servo Control)',
       'tpl.ble_wifi_batch': 'ble_wifi_batch.moly (Time-Sliced BLE RSSI -> MolyFS -> Wi-Fi Batch)',
+      'tpl.rust_hello_mapp': '🦀 hello.rs (Standard Rust -> Cross-ISA Wasm32 .mapp)',
+      'tpl.rust_sensor_mapp': '🦀 dht20_rust.rs (Standard Rust I2C DHT20 Telemetry .mapp)',
+      'ed.compileMapp': '🦀 Build & Run .mapp',
+      'ed.compileMappTitle': 'Compile standard Rust via local/WSL2 cargo into a sandboxed cross-ISA .mapp and run immediately',
       'fs.newBtn': '+ New',
       'fs.newTitle': 'Create new empty .moly file',
       'fs.refreshTitle': 'Sync board files and running tasks',
@@ -986,6 +998,79 @@
         '',
         'wifi::connect()',
         'print("[batch] Ready to upload ble_rssi.csv:", fs::size("ble_rssi.csv"), "B | IP:", wifi::ip())',
+      ].join('\n'),
+    },
+
+    rust_hello_mapp: {
+      name: 'hello.rs',
+      autorun: false,
+      code: [
+        '//! Standard `no_std` safe Rust `.mapp` — compiles ONCE and runs on',
+        '//! ESP32-C3 (RV32), ARM Cortex-M3, QEMU RV32, and 64-bit SiFive U540!',
+        '#![no_std]',
+        '#![forbid(unsafe_code)]',
+        '',
+        'use moly_sdk::{evt, println, sys, time};',
+        '',
+        'moly_sdk::app!(main);',
+        '',
+        'fn fib(n: u32) -> u32 {',
+        '    let (mut a, mut b) = (0u32, 1u32);',
+        '    for _ in 0..n {',
+        '        let next = a.wrapping_add(b);',
+        '        a = b;',
+        '        b = next;',
+        '    }',
+        '    a',
+        '}',
+        '',
+        'fn main() -> i32 {',
+        '    let f10 = fib(10);',
+        '    let raw: f64 = 2500.0;',
+        '    let deg = ((raw - 1340.0) * 180.0 / 1760.0) as i64;',
+        '    println!("[rust-mapp] fib(10)={} deg={} rand=0x{:08x}", f10, deg, sys::rand_u32());',
+        '    evt::kv_i64("rust_mapp", "fib10", f10 as i64);',
+        '    time::sleep_ms(50);',
+        '    42',
+        '}',
+      ].join('\n'),
+    },
+
+    rust_sensor_mapp: {
+      name: 'dht20_rust.rs',
+      autorun: false,
+      code: [
+        '//! Standard `no_std` safe Rust I2C DHT20 + Live Waveform Telemetry `.mapp`',
+        '#![no_std]',
+        '#![forbid(unsafe_code)]',
+        '',
+        'use moly_sdk::{evt, i2c, println, time};',
+        '',
+        'moly_sdk::app!(main);',
+        '',
+        'fn main() -> i32 {',
+        '    if i2c::on(6, 7, 100_000).is_err() {',
+        '        println!("[dht20-rust] I2C unsupported on this board");',
+        '        return -1;',
+        '    }',
+        '    let mut raw = [0u8; 7];',
+        '    while !time::is_cancelled() {',
+        '        if i2c::write(0x38, &[0xAC, 0x33, 0x00]).is_ok() {',
+        '            if time::sleep_ms(90) { break; }',
+        '            if i2c::read(0x38, &mut raw).is_ok() {',
+        '                let s_rh = ((raw[1] as u32) << 12) | ((raw[2] as u32) << 4) | ((raw[3] as u32) >> 4);',
+        '                let s_t = (((raw[3] as u32) & 0x0F) << 16) | ((raw[4] as u32) << 8) | (raw[5] as u32);',
+        '                let rh10 = ((s_rh as i64) * 1000) / 1_048_576;',
+        '                let t10 = ((s_t as i64) * 2000) / 1_048_576 - 500;',
+        '                evt::kv_i64("dht20_rs", "temp_x10", t10);',
+        '                evt::kv_i64("dht20_rs", "rh_x10", rh10);',
+        '                println!("[dht20-rust] {}.{} C | {}.{} %RH", t10 / 10, (t10 % 10).abs(), rh10 / 10, rh10 % 10);',
+        '            }',
+        '        }',
+        '        if time::sleep_ms(1500) { break; }',
+        '    }',
+        '    0',
+        '}',
       ].join('\n'),
     },
   };
@@ -1588,9 +1673,11 @@
         return;
       }
       activeFileName = data.name;
-      await refreshBoardFiles(true);
       if (runAfter) {
-        setTimeout(() => refreshTasks(true), 220);
+        // Let the newly spawned task print its startup banner before silent fs/ps refresh
+        setTimeout(() => refreshFilesAndTasks(true), 350);
+      } else {
+        await refreshBoardFiles(true);
       }
     } catch (e) {
       appendSysLine(t('msg.errGeneric', { err: e }), 'term-warn');
@@ -2361,6 +2448,41 @@
       applySidebarState(true);
     }
   } catch (_) {}
+
+  // 🦀 Standard Rust -> Wasm32 `.mapp` Compile & Push
+  const btnCompileMapp = $('btnCompileMapp');
+  if (btnCompileMapp) {
+    btnCompileMapp.onclick = async () => {
+      const name = $('fileNameInput').value.trim() || 'hello.rs';
+      const source = $('scriptArea').value;
+      const autorun = $('chkFileAutorun').checked;
+      btnCompileMapp.disabled = true;
+      try {
+        const res = await fetch('/api/mapp/compile_push', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, source, mode: 'auto', autorun, run_after: true }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          appendSysLine(data.detail || `Compile failed (${res.status})`, 'term-warn');
+          return;
+        }
+        if (data.compiled_only) {
+          appendSysLine(
+            `Compiled ${data.name} (${data.size} B in ${data.compile_ms} ms) — connect a board to run!`,
+            'term-ok',
+          );
+        } else if (data.mode === 'flash') {
+          setTimeout(() => refreshFilesAndTasks(true), 350);
+        }
+      } catch (e) {
+        appendSysLine(String(e), 'term-warn');
+      } finally {
+        btnCompileMapp.disabled = false;
+      }
+    };
+  }
 
   // Subtle Moly pumpkin charm easter egg: click to send `abayo`
   const btnMolyCharm = $('btnMolyCharm');

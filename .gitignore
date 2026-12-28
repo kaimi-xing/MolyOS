@@ -1,5 +1,5 @@
 # Rust build output
-/target/
+target/
 **/*.rs.bk
 
 # Compiled firmware images & downloaded releases (distributed via GitHub Releases)
@@ -14,6 +14,7 @@ __pycache__/
 *.pyo
 .venv/
 venv/
+tools/moly-studio/.mapp-build/
 
 # OS & editor junk
 .DS_Store

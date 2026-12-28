@@ -215,6 +215,18 @@ fn write_slot(slot_off: u32, entry: &FileEntry, data: &[u8]) -> Result<(), &'sta
     Ok(())
 }
 
+/// Zero-stack-scratch insertion sort for small MolyFS directories (<= 32 slots).
+/// Avoids Rust's `alloc::slice::sort_by` (driftsort) which reserves a 4 KiB stack buffer!
+fn sort_entries_by_name(entries: &mut [FileEntry]) {
+    for i in 1..entries.len() {
+        let mut j = i;
+        while j > 0 && entries[j].name < entries[j - 1].name {
+            entries.swap(j, j - 1);
+            j -= 1;
+        }
+    }
+}
+
 /// Mount `MolyFS` at boot by scanning all 16 KiB slots and verifying payload CRC32.
 /// Resolves any interrupted copy-on-write duplicate by keeping the highest `seq`.
 pub fn init() -> FsStats {
@@ -299,7 +311,7 @@ pub fn init() -> FsStats {
         let _ = hal::flash_erase_sector(off);
     }
 
-    valid.sort_by(|a, b| a.name.cmp(&b.name));
+    sort_entries_by_name(&mut valid);
 
     let used_bytes: usize = valid.iter().map(|e| e.size).sum();
     let used_slots = valid.len();
@@ -427,7 +439,7 @@ pub fn write(name: &str, data: &[u8], flags: u16) -> Result<FileEntry, &'static 
             inner.entries[pos] = entry.clone();
         } else {
             inner.entries.push(entry.clone());
-            inner.entries.sort_by(|a, b| a.name.cmp(&b.name));
+            sort_entries_by_name(&mut inner.entries);
         }
     }
 

@@ -740,8 +740,14 @@ pub fn wifi_scan() -> Result<Vec<ScannedAp>, &'static str> {
             auth_name: auth_mode_str(rec.authmode),
         });
     }
-    // Strongest signal first
-    aps.sort_by(|a, b| b.rssi.cmp(&a.rssi));
+    // Strongest signal first (in-place insertion sort avoids driftsort's 4 KiB stack scratch!)
+    for i in 1..aps.len() {
+        let mut j = i;
+        while j > 0 && aps[j].rssi > aps[j - 1].rssi {
+            aps.swap(j, j - 1);
+            j -= 1;
+        }
+    }
     Ok(aps)
 }
 

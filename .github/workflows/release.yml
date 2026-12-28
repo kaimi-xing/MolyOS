@@ -19,7 +19,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Run static architecture & hygiene guard (20 checks)
+      - name: Run static architecture & hygiene guard (22 checks)
         run: bash check-arch.sh
 
       - name: Verify Moly Studio Python syntax
@@ -36,7 +36,7 @@ jobs:
       - name: Install Rust cross-compilation targets
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: riscv32imc-unknown-none-elf,riscv64imac-unknown-none-elf,thumbv7m-none-eabi
+          targets: riscv32imc-unknown-none-elf,riscv64imac-unknown-none-elf,thumbv7m-none-eabi,wasm32-unknown-unknown
 
       - name: Install QEMU (RISC-V 32/64 & ARM)
         run: |
@@ -59,7 +59,13 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-multiarch-
 
-      - name: Gate 3 — QEMU RISC-V 32 virt (23 tests)
+      - name: Build cross-ISA Wasm32 Rust .mapp fixtures (mapp-hello & mapp-trap-test)
+        run: |
+          (cd examples/mapp-hello && cargo build --release)
+          (cd examples/mapp-trap-test && cargo build --release)
+          ls -lh examples/mapp-hello/target/wasm32-unknown-unknown/release/mapp_hello.wasm examples/mapp-trap-test/target/wasm32-unknown-unknown/release/mapp_trap_test.wasm
+
+      - name: Gate 3 — QEMU RISC-V 32 virt (27 tests)
         run: |
           set -o pipefail
           if ! bash test-virt.sh 2>&1 | tee /tmp/gate3.log; then
@@ -70,7 +76,7 @@ jobs:
             exit 1
           fi
 
-      - name: Gate 4 — ARM Cortex-M3 V2M-MPS2 AN385 (23 tests)
+      - name: Gate 4 — ARM Cortex-M3 V2M-MPS2 AN385 (27 tests)
         run: |
           set -o pipefail
           if ! bash test-arm-cm3.sh 2>&1 | tee /tmp/gate4.log; then
@@ -81,7 +87,7 @@ jobs:
             exit 1
           fi
 
-      - name: Gate 5 — 64-bit SiFive Freedom U540 (25 tests)
+      - name: Gate 5 — 64-bit SiFive Freedom U540 (29 tests)
         run: |
           set -o pipefail
           if ! bash test-sifive-u.sh 2>&1 | tee /tmp/gate5.log; then
@@ -148,20 +154,20 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          cat > release-dist/RELEASE_NOTES.md <<'EOF'
-          ## Moly OS v1.0.0 — Open-Source Cross-Architecture Bare-Metal Rust IoT OS
+          cat > release-dist/RELEASE_NOTES.md <<EOF
+          ## Moly OS ${GITHUB_REF_NAME} — Cross-Architecture Bare-Metal Rust IoT OS
 
           Pre-built 4 MiB merged Flash image for **Seeed Studio XIAO ESP32-C3**, ESP32-C3 DevKitM-1, Wokwi, and Espressif QEMU.
 
           ### Highlights
-          - **Pure `no_std` Rust 1000 Hz Preemptive Kernel**: 5-level priority + 5 ms RR scheduler, coalescing heap, zero-leak task teardown, copy-on-write CRC32 `MolyFS` (512 KiB), persistent Flash KV (24 KiB), and Rust-Lite hardware REPL.
-          - **Native Single-Chip Wireless (Zero FreeRTOS / Zero ESP-IDF)**: 2.4 GHz Wi-Fi (WPA2/WPA3) + `smoltcp` TCP/IP/DHCP/DNS/UDP/HTTP/1.1 + SNTP + pure-Rust MQTT 3.1.1 + BLE 5.0 scanning via reusable `moly-net` & `moly-osal`, plus 0-arg Flash KV Wi-Fi auto-reconnect (`wifi save` / `wifi connect`).
-          - **Frozen `HAL v1` ABI Proven Across 3 CPU ISAs & 4 Chips**: ESP32-C3 (`RV32IMC`), QEMU RISC-V 32 `virt` (`RV32IMC`), ARM V2M-MPS2 AN385 (`Cortex-M3 / Thumb-2`), and 64-bit SiFive Freedom U540 (`RV64IMAC` with hardware GPIO).
-          - **Moly Studio v1.0.0 Trilingual Workbench (`EN / 中文 / 日本語`)**: 1-click flashing, 4-board QEMU hot-switching, live MolyFS & Task control, masked Wi-Fi provisioning & one-click KV reconnect, BLE 5.0 radar, MQTT console, cable-free LAN HTTP OTA, and real-time HTML5 Canvas JSONL telemetry chart.
-          - **Dual-Licensed `MIT OR Apache-2.0`** with complete bilingual User & Developer Guides.
+          - **Write Once, Run Everywhere — Zero-Dep Wasm32 `.mapp` Sandbox + `moly-sdk`**: Compile standard \`#![no_std] #![forbid(unsafe_code)]\` Rust apps with \`cargo build --target wasm32-unknown-unknown --release\` into 2–8 KiB \`.mapp\` binaries and hot-deploy over serial, RAM stream, or cable-free LAN OTA across **ESP32-C3, ARM Cortex-M3, RV32, and 64-bit RV64** with strict memory isolation, panic trap containment, and 0-byte kernel leak.
+          - **Pure \`no_std\` Rust 1000 Hz Preemptive Kernel**: 5-level priority + 5 ms RR scheduler, coalescing heap, zero-leak task teardown, copy-on-write CRC32 \`MolyFS\` (512 KiB), persistent Flash KV (24 KiB), and Rust-Lite hardware REPL (with \`line N:\` errors and \`+=\`/\`-=\`).
+          - **Native Single-Chip Wireless (Zero FreeRTOS / Zero ESP-IDF)**: 2.4 GHz Wi-Fi (WPA2/WPA3) + \`smoltcp\` TCP/IP/DHCP/DNS/UDP/HTTP/1.1 + SNTP + pure-Rust MQTT 3.1.1 + BLE 5.0 scanner & discoverable beacon advertiser (\`ble::adv_start\`) + \`HAL v1\` \`PowerOps\` (clock-scaled WFI light sleep & RTC timer deep sleep).
+          - **Frozen \`HAL v1\` ABI (13 Core + 10 Optional Slots) Proven Across 3 CPU ISAs & 4 Chips**: ESP32-C3, QEMU RV32 \`virt\`, ARM V2M-MPS2 AN385 (Cortex-M3), and 64-bit SiFive Freedom U540.
+          - **Moly Studio ${GITHUB_REF_NAME} Trilingual Workbench (\`EN / 中文 / 日本語\`)**: 1-click flashing, **🦀 Build & Run \`.mapp\`** local/WSL2 Rust compiler integration, 4-board QEMU hot-switching, Wi-Fi/KV/NTP/BLE/MQTT console, cable-free LAN OTA (for both \`.moly\` and \`.mapp\`), and real-time HTML5 Canvas telemetry chart.
 
           ### One-Click Flash via Moly Studio
-          Run `python tools/moly-studio/server.py` (or `moly-studio.bat`) → **GitHub Updates** → **Check** → **Download** `moly-esp32c3-flash.bin` → **Flash to ESP32-C3**.
+          Run \`python tools/moly-studio/server.py\` (or \`moly-studio.bat\`) → **GitHub Updates** → **Check** → **Download** \`moly-esp32c3-flash.bin\` → **Flash to ESP32-C3**.
           EOF
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             gh release upload "${GITHUB_REF_NAME}" \

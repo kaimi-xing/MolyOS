@@ -14,7 +14,7 @@
       <div class="brand-text">
         <div class="brand-title">
           Moly Studio
-          <span class="pill pill-ver" id="osVersionBadge">v1.1.0</span>
+          <span class="pill pill-ver" id="osVersionBadge">v1.2.0</span>
           <button class="pumpkin-charm" id="btnMolyCharm" type="button" title="Moly — Cute · Free · Powerful 🎃" aria-label="Moly charm">🎃</button>
         </div>
         <div class="brand-sub" id="brandSubtitle" data-i18n="brand.sub">跨架构物联网抢占式操作系统工作台</div>
@@ -413,6 +413,8 @@
                 <option value="wifi_dht20_bucket" data-i18n="tpl.wifi_dht20_bucket">wifi_dht20_bucket.moly（Wi-Fi + NTP + 云端 CSV 上传）</option>
                 <option value="mqtt_cloud_control" data-i18n="tpl.mqtt_cloud_control">mqtt_cloud_control.moly（MQTT 双向云控 LED/舵机）</option>
                 <option value="ble_wifi_batch" data-i18n="tpl.ble_wifi_batch">ble_wifi_batch.moly（科研分时采集：BLE RSSI → MolyFS → Wi-Fi 批量上报）</option>
+                <option value="rust_hello_mapp" data-i18n="tpl.rust_hello_mapp">🦀 hello.rs（标准 Rust → 跨架构 Wasm32 .mapp 沙箱）</option>
+                <option value="rust_sensor_mapp" data-i18n="tpl.rust_sensor_mapp">🦀 dht20_rust.rs（标准 Rust I2C DHT20 + 波形遥测 .mapp）</option>
               </select>
             </div>
             <div class="row" style="gap:5px; flex-wrap:wrap;">
@@ -424,6 +426,9 @@
               </button>
               <button class="btn btn-amber btn-sm" id="btnLanOta" data-cap="Wi-Fi" data-i18n="ed.lanOta" data-i18n-title="ed.lanOtaTitle" title="通过本机局域网 HTTP 无线推送到板载 Flash（支持拔线更新）">
                 📡 LAN OTA
+              </button>
+              <button class="btn btn-primary btn-sm" id="btnCompileMapp" data-i18n="ed.compileMapp" data-i18n-title="ed.compileMappTitle" title="调用本机/WSL2 cargo 将标准 Rust 代码编译为跨架构 .mapp 沙箱并免重烧运行">
+                🦀 编译运行 .mapp
               </button>
               <button class="btn btn-ghost btn-sm" id="btnExportLocal" data-i18n="ed.export" data-i18n-title="ed.exportTitle" title="保存为电脑本地 .moly 文件">
                 导出
@@ -445,7 +450,7 @@
     </section>
   </main>
 
-  <script src="/static/app.js?v=1.1.1"></script>
-  <script src="/static/iot_v1.js?v=1.1.1"></script>
+  <script src="/static/app.js?v=1.2.0"></script>
+  <script src="/static/iot_v1.js?v=1.2.0"></script>
 </body>
 </html>

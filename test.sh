@@ -107,7 +107,7 @@ def check(suite, desc, cond, detail=""):
 boot_raw = read_for(1.5)
 boot_moly = boot_raw.split(b"Loaded app from partition at offset 0x10000")[-1]
 boot_txt = boot_moly.decode("utf-8", errors="replace")
-check("T1-Boot", "ESP32-C3 ROM -> 2nd-stage -> Moly OS v1.1.0 booted", "Moly OS v1.1.0" in boot_txt and "moly>" in boot_txt, boot_txt[-200:])
+check("T1-Boot", "ESP32-C3 ROM -> 2nd-stage -> Moly OS v1.2.0 booted", "Moly OS v1.2.0" in boot_txt and "moly>" in boot_txt, boot_txt[-200:])
 check("T1-Boot", "Default plain-text mode emits 0 ANSI ESC bytes", b"\x1b" not in boot_moly)
 info_txt = cmd("info", 0.3).decode("utf-8", errors="replace")
 check("T1-Boot", "`info` reports ESP32-C3 160MHz / 400KiB / 1000Hz / HAL ABI v1.0", "ESP32-C3" in info_txt and "160 MHz" in info_txt and "1000 Hz" in info_txt and "HAL ABI     : v1.0" in info_txt)
@@ -226,7 +226,7 @@ kv_s2 = cmd("kv set baud 115200", 0.35).decode("utf-8", errors="replace")
 check("T14-FlashKV", "Write 2 keys to real SPI Flash NVS partition (`0x9000`)",
       "Saved to Flash" in kv_s1 and "Saved to Flash" in kv_s2, kv_s1 + kv_s2)
 
-reb = cmd("reboot", 1.6).decode("utf-8", errors="replace")
+reb = cmd("reboot", 2.2).decode("utf-8", errors="replace")
 check("T14-FlashKV", "Real `RTC_SW_SYS_RST` reboot loads 2 persisted keys from Flash!",
       "RTC_SW_SYS_RST" in reb and "Flash KV: 2 keys" in reb and "moly>" in reb, reb[-300:])
 
@@ -488,6 +488,41 @@ check("T31-ReplV11", "`let mut`, `+=`/`-=`, `power::sleep()`, and `line N:` synt
       "=> 12" in r_ops and "=>" in r_pw and "line 3:" in r_err,
       r_ops + r_pw + r_err)
 
+# T32: Native Standard Rust Wasm32 `.mapp` persisted in MolyFS (FLAG_BINARY) + Fault Isolation
+import base64 as _b64, zlib as _zlib, pathlib as _pl
+_hello_p = _pl.Path("examples/mapp-hello/target/wasm32-unknown-unknown/release/mapp_hello.wasm")
+_trap_p = _pl.Path("examples/mapp-trap-test/target/wasm32-unknown-unknown/release/mapp_trap_test.wasm")
+if _hello_p.exists() and _trap_p.exists():
+    def _upload_bin(fname, raw):
+        r0 = cmd(f"fs upload {fname} 2", 0.35).decode("utf-8", errors="replace")
+        if "MFS_UPLOAD_READY" not in r0:
+            return r0
+        enc = _b64.b64encode(raw).decode("ascii")
+        for i in range(0, len(enc), 120):
+            os.write(master, (enc[i:i+120] + "\r").encode("ascii"))
+            time.sleep(0.015)
+        crc = _zlib.crc32(raw) & 0xFFFFFFFF
+        return cmd(f"EOF {crc:08X}", 0.9).decode("utf-8", errors="replace")
+
+    up_h = _upload_bin("hello.mapp", _hello_p.read_bytes())
+    inf_h = cmd("mapp info hello.mapp", 0.35).decode("utf-8", errors="replace")
+    ex_h = cmd("mapp exec hello.mapp", 0.7).decode("utf-8", errors="replace")
+    check("T32-Mapp-MolyFS", "Standard Rust `.mapp` uploaded to MolyFS, inspected & executed (fib10=55, deg=118, exit=42)",
+          "MFS_UPLOAD_OK hello.mapp" in up_h and "Entrypoint  : moly_main" in inf_h and "fib(10)=55" in ex_h and "deg=118" in ex_h and "code=42" in ex_h,
+          up_h[-150:] + inf_h[-150:] + ex_h[-250:])
+
+    bg_h = cmd("run hello.mapp", 0.8).decode("utf-8", errors="replace")
+    check("T32-Mapp-BG", "`run hello.mapp` spawns concurrent sandboxed task and exits cleanly",
+          "fib(10)=55" in bg_h and "Exited (code=42" in bg_h, bg_h[-250:])
+
+    up_t = _upload_bin("trap.mapp", _trap_p.read_bytes())
+    ex_t = cmd("mapp exec trap.mapp", 0.6).decode("utf-8", errors="replace")
+    mem_after = cmd("mem test", 0.45).decode("utf-8", errors="replace")
+    cmd("rm hello.mapp; rm trap.mapp", 0.35)
+    check("T32-Mapp-TrapIsolation", "Deliberate Rust `panic!()` trapped cleanly inside sandbox with 0-byte kernel leak",
+          "MFS_UPLOAD_OK trap.mapp" in up_t and "Trapped:" in ex_t and "unreachable" in ex_t and "PASS: zero leak & complete coalescing!" in mem_after,
+          ex_t[-200:] + mem_after[-200:])
+
 stop_flag = True
 proc.terminate()
 try:
@@ -499,7 +534,7 @@ srv.close()
 
 passed = sum(1 for r in results if r[1] == "PASS")
 total = len(results)
-print(f"\n=== MOLY OS v1.1.0 REGRESSION SUITE: {passed}/{total} PASSED ===")
+print(f"\n=== MOLY OS v1.2.0 REGRESSION SUITE: {passed}/{total} PASSED ===")
 sys.exit(0 if passed == total else 1)
 PY
 rm -f "$TEST_FLASH"

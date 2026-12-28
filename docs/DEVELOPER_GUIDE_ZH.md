@@ -1,8 +1,8 @@
-# Moly OS v1.0.0 开发与跨芯片移植文档（开发者手册）
+# Moly OS v1.2.0 开发与跨芯片移植文档（开发者手册）
 
-> **内核架构设计 · `HAL v1` 冻结契约 · `moly-net` / `moly-osal` 复用层 · 跨架构移植实战 · Moly Studio 协议规范**
+> **内核架构设计 · `HAL v1` 冻结契约 · `moly-net` / `moly-osal` / `moly-sdk` 复用层 · Wasm32 `.mapp` 沙箱 · 跨架构移植实战**
 >
-> **版本**：`v1.0.0` ｜ **作者**：`kaimi-xing` ｜ **文档语言**：中文 / [English](DEVELOPER_GUIDE_EN.md) ｜ **使用手册**：[用户手册（中文）](USER_GUIDE_ZH.md) / [User Guide (EN)](USER_GUIDE_EN.md)
+> **版本**：`v1.2.0` ｜ **作者**：`kaimi-xing` ｜ **文档语言**：中文 / [English](DEVELOPER_GUIDE_EN.md) ｜ **使用手册**：[用户手册（中文）](USER_GUIDE_ZH.md) / [User Guide (EN)](USER_GUIDE_EN.md)
 
 ---
 

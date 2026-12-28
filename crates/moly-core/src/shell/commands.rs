@@ -14,6 +14,7 @@ use crate::i2c;
 use crate::ipc;
 use crate::json;
 use crate::kv;
+use crate::mapp;
 use crate::mm;
 use crate::net;
 use crate::pwm;
@@ -106,6 +107,7 @@ fn dispatch_single(line: &str) {
         "write" => cmd_fs_write(rest, false),
         "append" => cmd_fs_write(rest, true),
         "fs" => cmd_fs(rest),
+        "mapp" => cmd_mapp(rest),
         "pause" => cmd_pause(rest),
         "resume" => cmd_resume(rest),
         "kill" => cmd_kill(rest),
@@ -149,8 +151,9 @@ fn dispatch_single(line: &str) {
 }
 
 fn cmd_help() {
-    println!("\x1b[1;36mMoly OS v1.1.0 — Preemptive IoT Shell\x1b[0m");
+    println!("\x1b[1;36mMoly OS v1.2.0 — Preemptive IoT Shell\x1b[0m");
     println!("  \x1b[35mrepl\x1b[0m                           Enter Rust-Lite live hardware stream mode (repl>)");
+    println!("  \x1b[33mmapp\x1b[0m run|exec|info|stream      Run sandboxed Wasm32 standard Rust apps (.mapp)");
     println!("  \x1b[33mls\x1b[0m / \x1b[33mcat\x1b[0m / \x1b[33mwrite\x1b[0m / \x1b[33mappend\x1b[0m      MolyFS files: list, print, create/overwrite, append");
     println!("  \x1b[33mmv\x1b[0m / \x1b[33mcp\x1b[0m / \x1b[33mrm\x1b[0m / \x1b[33mfs\x1b[0m fetch|auto   MolyFS files: rename, copy, delete, HTTP OTA fetch");
     println!("  \x1b[33mhelp\x1b[0m / \x1b[33minfo\x1b[0m / \x1b[33mtime\x1b[0m / \x1b[33mmem\x1b[0m       System info, SNTP wall clock, uptime & kernel heap");
@@ -183,7 +186,7 @@ fn cmd_info() {
 
     let abi = hal::abi_version();
     println!("\x1b[1;36m=== Moly OS System Information ===\x1b[0m");
-    println!("  OS          : Moly OS v1.1.0 (by kaimi-xing)");
+    println!("  OS          : Moly OS v1.2.0 (by kaimi-xing)");
     println!("  HAL ABI     : v{}.{} | Caps: {}", abi >> 16, abi & 0xFFFF, hal::caps().format_summary());
     println!("  Board       : {}", b.board_name);
     println!("  Arch        : {} @ {} MHz", b.arch_name, b.cpu_freq_mhz);
@@ -1280,12 +1283,139 @@ fn cmd_fs_upload(arg: &str) {
         return;
     }
 
-    match fs::write(name, &data, flags) {
+    let final_flags = if mapp::is_wasm_binary(&data) || name.ends_with(".mapp") || name.ends_with(".wasm") {
+        flags | fs::FLAG_BINARY
+    } else {
+        flags
+    };
+
+    match fs::write(name, &data, final_flags) {
         Ok(entry) => println!(
             "MFS_UPLOAD_OK {} {} {} {:08X}",
             entry.name, entry.size, entry.flags, entry.crc32
         ),
         Err(e) => println!("MFS_ERR {}", e),
+    }
+}
+
+fn cmd_mapp(rest: &str) {
+    let mut parts = rest.split_whitespace();
+    let sub = parts.next().unwrap_or("");
+    match sub {
+        "run" => {
+            let Some(name) = parts.next() else {
+                println!("Usage: mapp run <file.mapp>");
+                return;
+            };
+            match mapp::run_file_bg(name) {
+                Ok(id) => println!(
+                    "\x1b[32m[mapp]\x1b[0m Spawned sandboxed Wasm32 app '{}' as task #{}",
+                    name, id
+                ),
+                Err(e) => println!("\x1b[31m[mapp] Error:\x1b[0m {}", e),
+            }
+        }
+        "exec" => {
+            let Some(name) = parts.next() else {
+                println!("Usage: mapp exec <file.mapp>");
+                return;
+            };
+            match mapp::run_file_fg(name) {
+                Ok((code, ram)) => println!(
+                    "\x1b[32m[mapp]\x1b[0m '{}' exited cleanly (code={}, sandbox={} B)",
+                    name, code, ram
+                ),
+                Err(e) => println!("\x1b[31m[mapp] Trapped:\x1b[0m {}", e),
+            }
+        }
+        "info" => {
+            let Some(name) = parts.next() else {
+                println!("Usage: mapp info <file.mapp>");
+                return;
+            };
+            match fs::read(name) {
+                Ok((_, data)) => match mapp::inspect(&data) {
+                    Ok(i) => {
+                        println!("\x1b[1;36m=== MolyApp (Wasm32) Info: {} ===\x1b[0m", name);
+                        println!("  Binary Size : {} B", i.size_bytes);
+                        println!("  Entrypoint  : {}", i.entry_export.as_deref().unwrap_or("(none)"));
+                        println!("  Functions   : {} local, {} host imports", i.functions, i.imports);
+                        println!("  Linear Mem  : {} page(s) ({} KiB logical)", i.mem_pages, i.mem_pages * 64);
+                    }
+                    Err(e) => println!("\x1b[31m[mapp] Error:\x1b[0m {}", e),
+                },
+                Err(e) => println!("\x1b[31m[mapp] Error:\x1b[0m {}", e),
+            }
+        }
+        "stream" => {
+            // Cross-architecture RAM stream loader (works even on RAM-only boards without Flash!)
+            let name = parts.next().unwrap_or("app.mapp");
+            let bg = matches!(parts.next(), Some("bg" | "1" | "true"));
+
+            println!("MAPP_STREAM_READY");
+            let mut data: Vec<u8> = Vec::new();
+            let expected_crc: u32;
+
+            loop {
+                let line = match read_protocol_line() {
+                    Ok(l) => l,
+                    Err(e) => {
+                        println!("MAPP_ERR {}", e);
+                        return;
+                    }
+                };
+                let t = line.trim();
+                if t.is_empty() {
+                    continue;
+                }
+                if t == "ABORT" {
+                    println!("MAPP_ERR aborted");
+                    return;
+                }
+                if let Some(hex_crc) = t.strip_prefix("EOF ") {
+                    match u32::from_str_radix(hex_crc.trim(), 16) {
+                        Ok(v) => {
+                            expected_crc = v;
+                            break;
+                        }
+                        Err(_) => {
+                            println!("MAPP_ERR invalid EOF CRC32");
+                            return;
+                        }
+                    }
+                }
+                if let Err(e) = fs::b64_decode_into(t, &mut data) {
+                    println!("MAPP_ERR {}", e);
+                    return;
+                }
+                if data.len() > fs::MAX_FILE_SIZE {
+                    println!("MAPP_ERR binary exceeds 16256 B limit");
+                    return;
+                }
+            }
+
+            let actual_crc = fs::crc32(&data);
+            if actual_crc != expected_crc {
+                println!(
+                    "MAPP_ERR crc32 mismatch (got {:08X}, expected {:08X})",
+                    actual_crc, expected_crc
+                );
+                return;
+            }
+
+            if bg {
+                match mapp::run_bytes_bg(name, data) {
+                    Ok(id) => println!("MAPP_OK bg task #{}", id),
+                    Err(e) => println!("MAPP_ERR {}", e),
+                }
+            } else {
+                match mapp::run_bytes_fg(name, &data) {
+                    Ok((code, ram)) => println!("MAPP_OK exit={} sandbox={}B", code, ram),
+                    Err(e) => println!("MAPP_TRAP {}", e),
+                }
+            }
+        }
+        _ => println!("Usage: mapp run <file> | mapp exec <file> | mapp info <file> | mapp stream <name> [bg]"),
     }
 }
 

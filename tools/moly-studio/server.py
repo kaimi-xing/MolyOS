@@ -20,6 +20,7 @@ import json
 import os
 import queue
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -41,7 +42,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-STUDIO_VERSION = "1.1.0"
+STUDIO_VERSION = "1.2.0"
 STUDIO_DIR = Path(__file__).resolve().parent
 STATIC_DIR = STUDIO_DIR / "static"
 PROJECT_ROOT = STUDIO_DIR.parent.parent
@@ -207,6 +208,7 @@ class TerminalBridge:
         self._rpc_suppress_ui: bool = False
         self._rpc_line_buf: str = ""
         self._utf8_decoder = codecs.getincrementaldecoder("utf-8")("replace")
+        self._tx_consecutive_timeouts: int = 0
 
     def bind_loop(self, loop: asyncio.AbstractEventLoop) -> None:
         self._loop = loop
@@ -267,6 +269,7 @@ class TerminalBridge:
         self.mode = "idle"
         self.target = ""
         self._utf8_decoder.reset()
+        self._tx_consecutive_timeouts = 0
         self.broadcast(self.status_payload(reason))
 
     def connect_serial(self, port: str, baud: int = 115200, auto_reconnect: bool = True) -> None:
@@ -293,6 +296,7 @@ class TerminalBridge:
         self.baud = baud
         self.auto_reconnect = auto_reconnect
         self.connected = True
+        self._tx_consecutive_timeouts = 0
         self.broadcast(self.status_payload(f"Connected to {port} @ {baud} baud"))
         self._thread = threading.Thread(target=self._serial_reader_loop, daemon=True)
         self._thread.start()
@@ -328,10 +332,31 @@ class TerminalBridge:
                 if self.mode == "serial" and self._ser and self._ser.is_open:
                     self._ser.write(data)
                     self._ser.flush()
+                    self._tx_consecutive_timeouts = 0
                     return True
                 if self.mode == "tcp" and self._sock:
                     self._sock.sendall(data)
+                    self._tx_consecutive_timeouts = 0
                     return True
+            except serial.SerialTimeoutException:
+                self._tx_consecutive_timeouts += 1
+                if self._tx_consecutive_timeouts == 1:
+                    self.broadcast(
+                        {
+                            "type": "sys",
+                            "level": "warn",
+                            "msg": "TX error: Write timeout (MCU not draining USB RX — try HW Reset or Disconnect/Reconnect)",
+                        }
+                    )
+                elif self._tx_consecutive_timeouts == 2:
+                    self.broadcast(
+                        {
+                            "type": "sys",
+                            "level": "warn",
+                            "msg": "Serial TX stalled — aborting pending transfer (click HW Reset or Disconnect/Reconnect)",
+                        }
+                    )
+                return False
             except Exception as exc:
                 self.broadcast({"type": "sys", "level": "warn", "msg": f"TX error: {exc}"})
         return False
@@ -356,6 +381,7 @@ class TerminalBridge:
                 return False
 
     def _emit_rx(self, raw: bytes) -> None:
+        self._tx_consecutive_timeouts = 0
         text = self._utf8_decoder.decode(raw, final=False)
         q = self._rpc_queue
         if q is not None:
@@ -418,7 +444,11 @@ class TerminalBridge:
             self._rpc_suppress_ui = True
             self._rpc_queue = q
             try:
-                self.send_bytes(b"fs ls --raw\r")
+                if not self.send_bytes(b"fs ls --raw\r"):
+                    raise HTTPException(
+                        status_code=504,
+                        detail="Serial TX write timeout — board is not responding (click HW Reset or reconnect)",
+                    )
                 lines, match = self._rpc_read_until(q, ("MFS_LS_END", "Unknown command"), timeout=4.0)
                 self._rpc_drain_prompt(q)
             finally:
@@ -431,7 +461,7 @@ class TerminalBridge:
         if not match or "MFS_LS_END" not in match:
             raise HTTPException(
                 status_code=504,
-                detail="MolyFS did not respond (verify Moly OS v1.1.0 firmware and moly> prompt)",
+                detail="MolyFS did not respond (verify Moly OS v1.2.0 firmware and moly> prompt)",
             )
 
         files: list[dict[str, Any]] = []
@@ -468,14 +498,18 @@ class TerminalBridge:
         return {"files": files, "stats": stats}
 
     def fs_upload(self, name: str, content: str, autorun: bool = False) -> dict[str, Any]:
+        return self.fs_upload_bytes(name, content.encode("utf-8"), autorun=autorun, binary=False)
+
+    def fs_upload_bytes(
+        self, name: str, raw_bytes: bytes, autorun: bool = False, binary: bool = False
+    ) -> dict[str, Any]:
         if not self.connected:
             raise HTTPException(status_code=409, detail="Not connected to a serial port or local QEMU")
-        raw_bytes = content.encode("utf-8")
         if len(raw_bytes) > 16256:
             raise HTTPException(status_code=400, detail="File exceeds 16,256-byte single-slot limit")
         crc = zlib.crc32(raw_bytes) & 0xFFFFFFFF
         b64 = base64.b64encode(raw_bytes).decode("ascii")
-        flags = 1 if autorun else 0
+        flags = (1 if autorun else 0) | (2 if binary else 0)
         t0 = time.perf_counter()
 
         with self._rpc_lock:
@@ -484,7 +518,11 @@ class TerminalBridge:
             self._rpc_suppress_ui = True
             self._rpc_queue = q
             try:
-                self.send_bytes(f"fs upload {name} {flags}\r".encode("utf-8"))
+                if not self.send_bytes(f"fs upload {name} {flags}\r".encode("utf-8")):
+                    raise HTTPException(
+                        status_code=504,
+                        detail="Serial TX write timeout — board is not responding (click HW Reset or reconnect)",
+                    )
                 _, ready = self._rpc_read_until(q, ("MFS_UPLOAD_READY", "MFS_ERR"), timeout=3.0)
                 if ready == "IN_REPL":
                     raise HTTPException(status_code=409, detail="Currently in repl> mode; run `exit` back to moly> first")
@@ -492,11 +530,19 @@ class TerminalBridge:
                     raise HTTPException(status_code=500, detail=f"Device rejected upload: {ready or 'timeout'}")
 
                 for i in range(0, len(b64), 64):
-                    self.send_bytes((b64[i : i + 64] + "\r").encode("ascii"))
+                    if not self.send_bytes((b64[i : i + 64] + "\r").encode("ascii")):
+                        raise HTTPException(
+                            status_code=504,
+                            detail="Upload aborted: serial TX write timeout (click HW Reset or reconnect)",
+                        )
                     time.sleep(0.008)
-                self.send_bytes(f"EOF {crc:08X}\r".encode("ascii"))
+                if not self.send_bytes(f"EOF {crc:08X}\r".encode("ascii")):
+                    raise HTTPException(
+                        status_code=504,
+                        detail="Upload aborted at EOF: serial TX write timeout",
+                    )
 
-                _, done = self._rpc_read_until(q, ("MFS_UPLOAD_OK", "MFS_ERR"), timeout=8.0)
+                _, done = self._rpc_read_until(q, ("MFS_UPLOAD_OK", "MFS_ERR"), timeout=10.0)
                 self._rpc_drain_prompt(q)
             finally:
                 self._rpc_queue = None
@@ -519,9 +565,72 @@ class TerminalBridge:
             "name": name,
             "size": len(raw_bytes),
             "autorun": autorun,
+            "binary": binary,
             "crc32": f"{crc:08X}",
             "elapsed_ms": dt_ms,
         }
+
+    def mapp_stream(self, name: str, raw_bytes: bytes, bg: bool = False) -> dict[str, Any]:
+        """Stream a compiled Wasm32 `.mapp` straight into RAM on ANY board (even RAM-only chips!)."""
+        if not self.connected:
+            raise HTTPException(status_code=409, detail="Not connected to a serial port or local QEMU")
+        if len(raw_bytes) > 16256:
+            raise HTTPException(status_code=400, detail=".mapp binary exceeds 16,256-byte limit")
+        crc = zlib.crc32(raw_bytes) & 0xFFFFFFFF
+        b64 = base64.b64encode(raw_bytes).decode("ascii")
+        t0 = time.perf_counter()
+
+        with self._rpc_lock:
+            q: queue.Queue[str] = queue.Queue()
+            self._rpc_line_buf = ""
+            self._rpc_suppress_ui = False
+            self._rpc_queue = q
+            try:
+                cmd = f"mapp stream {name}" + (" bg" if bg else "")
+                if not self.send_bytes((cmd + "\r").encode("utf-8")):
+                    raise HTTPException(
+                        status_code=504,
+                        detail="Serial TX write timeout — board is not responding (click HW Reset or reconnect)",
+                    )
+                _, ready = self._rpc_read_until(q, ("MAPP_STREAM_READY", "MAPP_ERR"), timeout=3.5)
+                if ready == "IN_REPL":
+                    raise HTTPException(status_code=409, detail="Currently in repl> mode; run `exit` back to moly> first")
+                if not ready or "MAPP_STREAM_READY" not in ready:
+                    raise HTTPException(status_code=500, detail=f"Board rejected mapp stream: {ready or 'timeout'}")
+
+                self._rpc_suppress_ui = True
+                for i in range(0, len(b64), 80):
+                    if not self.send_bytes((b64[i : i + 80] + "\r").encode("ascii")):
+                        raise HTTPException(
+                            status_code=504,
+                            detail=".mapp stream aborted: serial TX write timeout (click HW Reset or reconnect)",
+                        )
+                    time.sleep(0.01)
+                self._rpc_suppress_ui = False
+                if not self.send_bytes(f"EOF {crc:08X}\r".encode("ascii")):
+                    raise HTTPException(
+                        status_code=504,
+                        detail=".mapp stream aborted at EOF: serial TX write timeout",
+                    )
+                lines, done = self._rpc_read_until(q, ("MAPP_OK", "MAPP_TRAP", "MAPP_ERR"), timeout=15.0)
+                self._rpc_drain_prompt(q)
+            finally:
+                self._rpc_queue = None
+                self._rpc_suppress_ui = False
+                self._rpc_line_buf = ""
+
+        dt_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+        if not done or "MAPP_ERR" in done:
+            raise HTTPException(status_code=500, detail=f".mapp stream failed: {done or 'timeout'}")
+        trapped = "MAPP_TRAP" in done
+        self.broadcast(
+            {
+                "type": "sys",
+                "level": "warn" if trapped else "info",
+                "msg": f"Streamed {name} ({len(raw_bytes)} B) -> {done} ({dt_ms} ms)",
+            }
+        )
+        return {"ok": not trapped, "name": name, "size": len(raw_bytes), "result": done, "elapsed_ms": dt_ms}
 
     def fs_download(self, name: str) -> dict[str, Any]:
         if not self.connected:
@@ -532,7 +641,11 @@ class TerminalBridge:
             self._rpc_suppress_ui = True
             self._rpc_queue = q
             try:
-                self.send_bytes(f"fs download {name}\r".encode("utf-8"))
+                if not self.send_bytes(f"fs download {name}\r".encode("utf-8")):
+                    raise HTTPException(
+                        status_code=504,
+                        detail="Serial TX write timeout — board is not responding (click HW Reset or reconnect)",
+                    )
                 lines, done = self._rpc_read_until(q, ("MFS_DL_END", "MFS_ERR"), timeout=6.0)
                 self._rpc_drain_prompt(q)
             finally:
@@ -587,7 +700,11 @@ class TerminalBridge:
             self._rpc_suppress_ui = True
             self._rpc_queue = q
             try:
-                self.send_bytes(f"rm {name}\r".encode("utf-8"))
+                if not self.send_bytes(f"rm {name}\r".encode("utf-8")):
+                    raise HTTPException(
+                        status_code=504,
+                        detail="Serial TX write timeout — board is not responding (click HW Reset or reconnect)",
+                    )
                 _, done = self._rpc_read_until(q, ("MFS_RM_OK", "MFS_ERR"), timeout=4.0)
                 self._rpc_drain_prompt(q)
             finally:
@@ -610,7 +727,11 @@ class TerminalBridge:
             self._rpc_suppress_ui = True
             self._rpc_queue = q
             try:
-                self.send_bytes(f"fs auto {name} {flag}\r".encode("utf-8"))
+                if not self.send_bytes(f"fs auto {name} {flag}\r".encode("utf-8")):
+                    raise HTTPException(
+                        status_code=504,
+                        detail="Serial TX write timeout — board is not responding (click HW Reset or reconnect)",
+                    )
                 _, done = self._rpc_read_until(q, ("MFS_AUTO_OK", "MFS_ERR"), timeout=5.0)
                 self._rpc_drain_prompt(q)
             finally:
@@ -634,7 +755,11 @@ class TerminalBridge:
             self._rpc_suppress_ui = True
             self._rpc_queue = q
             try:
-                self.send_bytes(b"ps\r")
+                if not self.send_bytes(b"ps\r"):
+                    raise HTTPException(
+                        status_code=504,
+                        detail="Serial TX write timeout — board is not responding (click HW Reset or reconnect)",
+                    )
                 lines, match = self._rpc_read_until(q, ("preemptive context switches",), timeout=3.5)
                 self._rpc_drain_prompt(q)
             finally:
@@ -679,7 +804,11 @@ class TerminalBridge:
             self._rpc_queue = q
             lines: list[str] = []
             try:
-                self.send_bytes((cmd_line + "\r").encode("utf-8"))
+                if not self.send_bytes((cmd_line + "\r").encode("utf-8")):
+                    raise HTTPException(
+                        status_code=504,
+                        detail="Serial TX write timeout — board is not responding (click HW Reset or reconnect)",
+                    )
                 deadline = time.time() + timeout
                 saw_output = False
                 while time.time() < deadline:
@@ -1008,12 +1137,27 @@ class TerminalBridge:
         autorun: bool = False,
         run_after: bool = False,
     ) -> dict[str, Any]:
+        return self.ota_push_raw(
+            name, content.encode("utf-8"), is_binary=False, lan_ip=lan_ip, autorun=autorun, run_after=run_after
+        )
+
+    def ota_push_raw(
+        self,
+        name: str,
+        raw: bytes,
+        is_binary: bool = False,
+        lan_ip: Optional[str] = None,
+        autorun: bool = False,
+        run_after: bool = False,
+    ) -> dict[str, Any]:
         clean_name = validate_ota_filename(name)
-        raw = content.encode("utf-8")
         if len(raw) > 16256:
             raise HTTPException(status_code=400, detail="File exceeds 16,256-byte single-slot limit")
+        staged_payload = (
+            ("MAPP_B64:" + base64.b64encode(raw).decode("ascii")).encode("ascii") if is_binary else raw
+        )
         with OTA_LOCK:
-            OTA_STAGING[clean_name] = raw
+            OTA_STAGING[clean_name] = staged_payload
 
         host_ip = (lan_ip or "").strip() or detect_lan_ipv4()
         ota_url = f"http://{host_ip}:{STUDIO_PORT}/ota/{clean_name}"
@@ -1069,7 +1213,11 @@ class TerminalBridge:
             self._rpc_suppress_ui = True
             self._rpc_queue = q
             try:
-                self.send_bytes(f"{action} {task_id}\r".encode("ascii"))
+                if not self.send_bytes(f"{action} {task_id}\r".encode("ascii")):
+                    raise HTTPException(
+                        status_code=504,
+                        detail="Serial TX write timeout — board is not responding (click HW Reset or reconnect)",
+                    )
                 _, done = self._rpc_read_until(
                     q, ("Paused", "Resumed", "Killed", "Error:", "task not found"), timeout=3.5
                 )
@@ -1477,6 +1625,234 @@ async def api_ota_push(req: OtaPushReq) -> dict[str, Any]:
     )
 
 
+MAPP_BUILD_DIR = Path(__file__).resolve().parent / ".mapp-build"
+MAPP_COMPILE_LOCK = threading.Lock()
+
+
+def _win_to_wsl_path(p: Path) -> str:
+    s = str(p.resolve())
+    if len(s) >= 2 and s[1] == ":":
+        return f"/mnt/{s[0].lower()}/{s[2:].lstrip(chr(92) + '/').replace(chr(92), '/')}"
+    return s.replace("\\", "/")
+
+
+def compile_rust_to_mapp(source: str, raw_name: str) -> tuple[str, bytes, float]:
+    """Compile standard `no_std` Rust source (referencing `moly-sdk`) into a Wasm32 `.mapp` binary."""
+    stem = re.sub(r"[^A-Za-z0-9_.-]", "_", Path(raw_name.strip() or "app.rs").stem) or "app"
+    mapp_name = f"{stem}.mapp"
+    sdk_dir = (PROJECT_ROOT / "crates" / "moly-sdk").resolve()
+    if not sdk_dir.exists():
+        raise HTTPException(status_code=500, detail="crates/moly-sdk not found in repository")
+
+    t0 = time.perf_counter()
+    with MAPP_COMPILE_LOCK:
+        # Decide native cargo vs WSL2 cargo
+        use_wsl = False
+        if shutil.which("cargo") and shutil.which("rustup"):
+            chk = subprocess.run(
+                ["rustup", "target", "list", "--installed"],
+                capture_output=True,
+                text=True,
+                timeout=8,
+            )
+            if "wasm32-unknown-unknown" not in (chk.stdout or ""):
+                use_wsl = os.name == "nt" and shutil.which("wsl") is not None
+        elif os.name == "nt" and shutil.which("wsl") is not None:
+            use_wsl = True
+        else:
+            raise HTTPException(
+                status_code=400,
+                detail="Rust toolchain with wasm32-unknown-unknown target not found (install rustup + `rustup target add wasm32-unknown-unknown`)",
+            )
+
+        sdk_path_toml = _win_to_wsl_path(sdk_dir) if use_wsl else str(sdk_dir).replace("\\", "/")
+        cargo_toml = (
+            "[workspace]\n\n"
+            "[package]\n"
+            'name = "moly_user_app"\n'
+            'version = "0.1.0"\n'
+            'edition = "2021"\n\n'
+            "[lib]\n"
+            'crate-type = ["cdylib"]\n\n'
+            "[dependencies]\n"
+            f'moly-sdk = {{ path = "{sdk_path_toml}" }}\n\n'
+            "[profile.release]\n"
+            'opt-level = "z"\n'
+            "lto = true\n"
+            "codegen-units = 1\n"
+            'panic = "abort"\n'
+            'strip = "symbols"\n'
+        )
+        cargo_cfg = (
+            "[build]\n"
+            'target = "wasm32-unknown-unknown"\n\n'
+            "[target.wasm32-unknown-unknown]\n"
+            "rustflags = [\n"
+            '    "-C", "link-arg=--stack-first",\n'
+            '    "-C", "link-arg=-zstack-size=8192",\n'
+            '    "-C", "link-arg=--max-memory=65536",\n'
+            "]\n"
+        )
+
+        bridge.broadcast({"type": "sys", "level": "info", "msg": f"Compiling standard Rust -> {mapp_name} (wasm32-unknown-unknown)..."})
+
+        if use_wsl:
+            # Build on native WSL ext4 (/tmp/moly-mapp-build) to avoid Windows 9P mtime caching
+            # and get ~3x faster incremental Rust builds without cluttering the repo.
+            b64_toml = base64.b64encode(cargo_toml.encode("utf-8")).decode("ascii")
+            b64_cfg = base64.b64encode(cargo_cfg.encode("utf-8")).decode("ascii")
+            b64_src = base64.b64encode(source.encode("utf-8")).decode("ascii")
+            wsl_script = (
+                'set -e\n'
+                'source "$HOME/.cargo/env" 2>/dev/null || true\n'
+                'BDIR="/tmp/moly-mapp-build"\n'
+                'mkdir -p "$BDIR/src" "$BDIR/.cargo"\n'
+                f'printf "%s" "{b64_toml}" | base64 -d > "$BDIR/Cargo.toml.new"\n'
+                'cmp -s "$BDIR/Cargo.toml.new" "$BDIR/Cargo.toml" 2>/dev/null || mv "$BDIR/Cargo.toml.new" "$BDIR/Cargo.toml"\n'
+                'rm -f "$BDIR/Cargo.toml.new"\n'
+                f'printf "%s" "{b64_cfg}" | base64 -d > "$BDIR/.cargo/config.toml.new"\n'
+                'cmp -s "$BDIR/.cargo/config.toml.new" "$BDIR/.cargo/config.toml" 2>/dev/null || mv "$BDIR/.cargo/config.toml.new" "$BDIR/.cargo/config.toml"\n'
+                'rm -f "$BDIR/.cargo/config.toml.new"\n'
+                f'printf "%s" "{b64_src}" | base64 -d > "$BDIR/src/lib.rs"\n'
+                'rm -f "$BDIR/target/wasm32-unknown-unknown/release/moly_user_app.wasm"\n'
+                'cd "$BDIR"\n'
+                'cargo build --release >&2\n'
+                'base64 -w0 "$BDIR/target/wasm32-unknown-unknown/release/moly_user_app.wasm"\n'
+            )
+            proc = subprocess.run(
+                ["wsl", "bash", "-s"],
+                input=wsl_script.encode("utf-8"),
+                capture_output=True,
+                timeout=90,
+            )
+            stdout_txt = (proc.stdout or b"").decode("utf-8", errors="replace")
+            stderr_txt = (proc.stderr or b"").decode("utf-8", errors="replace")
+            if proc.returncode != 0:
+                err_lines = (stderr_txt or stdout_txt or "cargo build failed").strip().splitlines()
+                for ln in err_lines[-20:]:
+                    bridge.broadcast({"type": "sys", "level": "warn", "msg": ln})
+                raise HTTPException(
+                    status_code=400,
+                    detail="Rust compile failed:\n" + "\n".join(err_lines[-18:]),
+                )
+            wasm_b64 = stdout_txt.strip()
+            if not wasm_b64:
+                raise HTTPException(status_code=500, detail="Compiled .wasm output was empty")
+            wasm_bytes = base64.b64decode(wasm_b64)
+        else:
+            src_dir = MAPP_BUILD_DIR / "src"
+            cfg_dir = MAPP_BUILD_DIR / ".cargo"
+            src_dir.mkdir(parents=True, exist_ok=True)
+            cfg_dir.mkdir(parents=True, exist_ok=True)
+            toml_p = MAPP_BUILD_DIR / "Cargo.toml"
+            if not toml_p.exists() or toml_p.read_text(encoding="utf-8") != cargo_toml:
+                toml_p.write_text(cargo_toml, encoding="utf-8")
+            cfg_p = cfg_dir / "config.toml"
+            if not cfg_p.exists() or cfg_p.read_text(encoding="utf-8") != cargo_cfg:
+                cfg_p.write_text(cargo_cfg, encoding="utf-8")
+            (src_dir / "lib.rs").write_text(source, encoding="utf-8")
+            wasm_path = MAPP_BUILD_DIR / "target" / "wasm32-unknown-unknown" / "release" / "moly_user_app.wasm"
+            if wasm_path.exists():
+                wasm_path.unlink()
+            proc = subprocess.run(
+                ["cargo", "build", "--release"],
+                cwd=str(MAPP_BUILD_DIR),
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=90,
+            )
+            if proc.returncode != 0:
+                err_lines = (proc.stderr or proc.stdout or "cargo build failed").strip().splitlines()
+                for ln in err_lines[-20:]:
+                    bridge.broadcast({"type": "sys", "level": "warn", "msg": ln})
+                raise HTTPException(
+                    status_code=400,
+                    detail="Rust compile failed:\n" + "\n".join(err_lines[-18:]),
+                )
+            if not wasm_path.exists():
+                raise HTTPException(status_code=500, detail="Compiled .wasm output not found")
+            wasm_bytes = wasm_path.read_bytes()
+
+    if len(wasm_bytes) > 16256:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Compiled {mapp_name} is {len(wasm_bytes)} B (exceeds 16,256 B single-slot MolyFS limit)",
+        )
+
+    dt_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+    bridge.broadcast(
+        {
+            "type": "sys",
+            "level": "info",
+            "msg": f"Compiled {mapp_name} ({len(wasm_bytes)} B Wasm32 in {dt_ms} ms)",
+        }
+    )
+    return mapp_name, wasm_bytes, dt_ms
+
+
+class MappCompilePushReq(BaseModel):
+    name: str = "hello.rs"
+    source: str
+    mode: str = "auto"  # "auto" | "flash" | "stream" | "ota"
+    autorun: bool = False
+    run_after: bool = True
+    lan_ip: Optional[str] = None
+
+
+@app.post("/api/mapp/compile_push")
+async def api_mapp_compile_push(req: MappCompilePushReq) -> dict[str, Any]:
+    mapp_name, wasm_bytes, compile_ms = await asyncio.to_thread(
+        compile_rust_to_mapp, req.source, req.name
+    )
+
+    mode = (req.mode or "auto").lower()
+    if mode == "ota":
+        res = await asyncio.to_thread(
+            bridge.ota_push_raw,
+            mapp_name,
+            wasm_bytes,
+            True,
+            req.lan_ip,
+            req.autorun,
+            req.run_after,
+        )
+        res["compile_ms"] = compile_ms
+        return res
+
+    if not bridge.connected:
+        return {
+            "ok": True,
+            "compiled_only": True,
+            "name": mapp_name,
+            "size": len(wasm_bytes),
+            "compile_ms": compile_ms,
+        }
+
+    if mode == "auto":
+        try:
+            bi = await asyncio.to_thread(bridge.board_info)
+            has_fs = "MolyFS" in (bi.get("caps") or [])
+        except Exception:
+            has_fs = False
+        mode = "flash" if has_fs else "stream"
+
+    if mode == "stream":
+        res = await asyncio.to_thread(bridge.mapp_stream, mapp_name, wasm_bytes, False)
+        res["compile_ms"] = compile_ms
+        res["mode"] = "stream"
+        return res
+
+    res = await asyncio.to_thread(bridge.fs_upload_bytes, mapp_name, wasm_bytes, req.autorun, True)
+    res["compile_ms"] = compile_ms
+    res["mode"] = "flash"
+    if req.run_after:
+        await asyncio.sleep(0.05)
+        await asyncio.to_thread(bridge.send_bytes, f"run {mapp_name}\r".encode("utf-8"))
+    return res
+
+
 class FsUploadReq(BaseModel):
     name: str
     content: str
@@ -1808,7 +2184,9 @@ async def ws_terminal(ws: WebSocket) -> None:
                     if not line.strip():
                         continue
                     payload = (line + "\r").encode("utf-8")
-                    await asyncio.to_thread(bridge.send_bytes, payload)
+                    ok = await asyncio.to_thread(bridge.send_bytes, payload)
+                    if not ok:
+                        break
                     await asyncio.sleep(0.035)
             elif cmd == "send_hex":
                 hex_str = str(msg.get("hex", "")).strip()

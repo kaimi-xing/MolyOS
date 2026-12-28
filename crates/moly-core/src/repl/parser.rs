@@ -11,8 +11,14 @@ use alloc::vec::Vec;
 use crate::repl::ast::{BinOp, Expr, Stmt, UnOp};
 use crate::repl::lexer::{ParseError, SpannedToken, Token};
 
+const MAX_PARSE_DEPTH: u8 = 32;
+
 pub fn parse(tokens: &[SpannedToken]) -> Result<Vec<Stmt>, ParseError> {
-    let mut p = Parser { tokens, pos: 0 };
+    let mut p = Parser {
+        tokens,
+        pos: 0,
+        depth: 0,
+    };
     let mut stmts = Vec::new();
     while !p.is_eof() {
         p.skip_semis();
@@ -28,9 +34,21 @@ pub fn parse(tokens: &[SpannedToken]) -> Result<Vec<Stmt>, ParseError> {
 struct Parser<'a> {
     tokens: &'a [SpannedToken],
     pos: usize,
+    depth: u8,
 }
 
 impl<'a> Parser<'a> {
+    fn enter_nested(&mut self) -> Result<(), ParseError> {
+        if self.depth >= MAX_PARSE_DEPTH {
+            return Err(self.err("maximum syntax nesting depth (32) exceeded"));
+        }
+        self.depth += 1;
+        Ok(())
+    }
+
+    fn leave_nested(&mut self) {
+        self.depth = self.depth.saturating_sub(1);
+    }
     fn is_eof(&self) -> bool {
         self.pos >= self.tokens.len()
     }
@@ -87,18 +105,23 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_block(&mut self) -> Result<Vec<Stmt>, ParseError> {
-        self.expect(&Token::LBrace, "expected '{'")?;
-        let mut stmts = Vec::new();
-        while !self.is_eof() && !matches!(self.peek(), Some(Token::RBrace)) {
-            self.skip_semis();
-            if matches!(self.peek(), Some(Token::RBrace)) {
-                break;
+        self.enter_nested()?;
+        let res = (|| {
+            self.expect(&Token::LBrace, "expected '{'")?;
+            let mut stmts = Vec::new();
+            while !self.is_eof() && !matches!(self.peek(), Some(Token::RBrace)) {
+                self.skip_semis();
+                if matches!(self.peek(), Some(Token::RBrace)) {
+                    break;
+                }
+                stmts.push(self.parse_stmt()?);
+                self.skip_semis();
             }
-            stmts.push(self.parse_stmt()?);
-            self.skip_semis();
-        }
-        self.expect(&Token::RBrace, "expected '}'")?;
-        Ok(stmts)
+            self.expect(&Token::RBrace, "expected '}'")?;
+            Ok(stmts)
+        })();
+        self.leave_nested();
+        res
     }
 
     fn parse_stmt(&mut self) -> Result<Stmt, ParseError> {
@@ -242,186 +265,83 @@ impl<'a> Parser<'a> {
         })
     }
 
+    /// Flat Pratt / precedence-climbing expression parser (O(1) stack across all 9
+    /// binary operator levels instead of 11 deep recursive-descent frames per `(`).
     fn parse_expr(&mut self) -> Result<Expr, ParseError> {
-        self.parse_or()
+        self.parse_expr_bp(1)
     }
 
-    fn parse_or(&mut self) -> Result<Expr, ParseError> {
-        let mut lhs = self.parse_and()?;
-        while matches!(self.peek(), Some(Token::OrOr)) {
-            self.pos += 1;
-            let rhs = self.parse_and()?;
-            lhs = Expr::Binary {
-                op: BinOp::Or,
-                lhs: Box::new(lhs),
-                rhs: Box::new(rhs),
-            };
+    fn peek_binop(&self) -> Option<(BinOp, u8)> {
+        match self.peek()? {
+            Token::OrOr => Some((BinOp::Or, 1)),
+            Token::AndAnd => Some((BinOp::And, 2)),
+            Token::EqEq => Some((BinOp::Eq, 3)),
+            Token::BangEq => Some((BinOp::Ne, 3)),
+            Token::Lt => Some((BinOp::Lt, 3)),
+            Token::Le => Some((BinOp::Le, 3)),
+            Token::Gt => Some((BinOp::Gt, 3)),
+            Token::Ge => Some((BinOp::Ge, 3)),
+            Token::Pipe => Some((BinOp::BitOr, 4)),
+            Token::Caret => Some((BinOp::BitXor, 5)),
+            Token::Amp => Some((BinOp::BitAnd, 6)),
+            Token::Shl => Some((BinOp::Shl, 7)),
+            Token::Shr => Some((BinOp::Shr, 7)),
+            Token::Plus => Some((BinOp::Add, 8)),
+            Token::Minus => Some((BinOp::Sub, 8)),
+            Token::Star => Some((BinOp::Mul, 9)),
+            Token::Slash => Some((BinOp::Div, 9)),
+            Token::Percent => Some((BinOp::Mod, 9)),
+            _ => None,
         }
-        Ok(lhs)
     }
 
-    fn parse_and(&mut self) -> Result<Expr, ParseError> {
-        let mut lhs = self.parse_cmp()?;
-        while matches!(self.peek(), Some(Token::AndAnd)) {
-            self.pos += 1;
-            let rhs = self.parse_cmp()?;
-            lhs = Expr::Binary {
-                op: BinOp::And,
-                lhs: Box::new(lhs),
-                rhs: Box::new(rhs),
-            };
-        }
-        Ok(lhs)
-    }
-
-    fn parse_cmp(&mut self) -> Result<Expr, ParseError> {
-        let mut lhs = self.parse_bitor()?;
-        loop {
-            let op = match self.peek() {
-                Some(Token::EqEq) => BinOp::Eq,
-                Some(Token::BangEq) => BinOp::Ne,
-                Some(Token::Lt) => BinOp::Lt,
-                Some(Token::Le) => BinOp::Le,
-                Some(Token::Gt) => BinOp::Gt,
-                Some(Token::Ge) => BinOp::Ge,
-                _ => break,
-            };
-            self.pos += 1;
-            let rhs = self.parse_bitor()?;
-            lhs = Expr::Binary {
-                op,
-                lhs: Box::new(lhs),
-                rhs: Box::new(rhs),
-            };
-        }
-        Ok(lhs)
-    }
-
-    fn parse_bitor(&mut self) -> Result<Expr, ParseError> {
-        let mut lhs = self.parse_bitxor()?;
-        while matches!(self.peek(), Some(Token::Pipe)) {
-            self.pos += 1;
-            let rhs = self.parse_bitxor()?;
-            lhs = Expr::Binary {
-                op: BinOp::BitOr,
-                lhs: Box::new(lhs),
-                rhs: Box::new(rhs),
-            };
-        }
-        Ok(lhs)
-    }
-
-    fn parse_bitxor(&mut self) -> Result<Expr, ParseError> {
-        let mut lhs = self.parse_bitand()?;
-        while matches!(self.peek(), Some(Token::Caret)) {
-            self.pos += 1;
-            let rhs = self.parse_bitand()?;
-            lhs = Expr::Binary {
-                op: BinOp::BitXor,
-                lhs: Box::new(lhs),
-                rhs: Box::new(rhs),
-            };
-        }
-        Ok(lhs)
-    }
-
-    fn parse_bitand(&mut self) -> Result<Expr, ParseError> {
-        let mut lhs = self.parse_shift()?;
-        while matches!(self.peek(), Some(Token::Amp)) {
-            self.pos += 1;
-            let rhs = self.parse_shift()?;
-            lhs = Expr::Binary {
-                op: BinOp::BitAnd,
-                lhs: Box::new(lhs),
-                rhs: Box::new(rhs),
-            };
-        }
-        Ok(lhs)
-    }
-
-    fn parse_shift(&mut self) -> Result<Expr, ParseError> {
-        let mut lhs = self.parse_add()?;
-        loop {
-            let op = match self.peek() {
-                Some(Token::Shl) => BinOp::Shl,
-                Some(Token::Shr) => BinOp::Shr,
-                _ => break,
-            };
-            self.pos += 1;
-            let rhs = self.parse_add()?;
-            lhs = Expr::Binary {
-                op,
-                lhs: Box::new(lhs),
-                rhs: Box::new(rhs),
-            };
-        }
-        Ok(lhs)
-    }
-
-    fn parse_add(&mut self) -> Result<Expr, ParseError> {
-        let mut lhs = self.parse_mul()?;
-        loop {
-            let op = match self.peek() {
-                Some(Token::Plus) => BinOp::Add,
-                Some(Token::Minus) => BinOp::Sub,
-                _ => break,
-            };
-            self.pos += 1;
-            let rhs = self.parse_mul()?;
-            lhs = Expr::Binary {
-                op,
-                lhs: Box::new(lhs),
-                rhs: Box::new(rhs),
-            };
-        }
-        Ok(lhs)
-    }
-
-    fn parse_mul(&mut self) -> Result<Expr, ParseError> {
-        let mut lhs = self.parse_unary()?;
-        loop {
-            let op = match self.peek() {
-                Some(Token::Star) => BinOp::Mul,
-                Some(Token::Slash) => BinOp::Div,
-                Some(Token::Percent) => BinOp::Mod,
-                _ => break,
-            };
-            self.pos += 1;
-            let rhs = self.parse_unary()?;
-            lhs = Expr::Binary {
-                op,
-                lhs: Box::new(lhs),
-                rhs: Box::new(rhs),
-            };
-        }
-        Ok(lhs)
+    fn parse_expr_bp(&mut self, min_bp: u8) -> Result<Expr, ParseError> {
+        self.enter_nested()?;
+        let res = (|| {
+            let mut lhs = self.parse_unary()?;
+            while let Some((op, prec)) = self.peek_binop() {
+                if prec < min_bp {
+                    break;
+                }
+                self.pos += 1;
+                let rhs = self.parse_expr_bp(prec + 1)?;
+                lhs = Expr::Binary {
+                    op,
+                    lhs: Box::new(lhs),
+                    rhs: Box::new(rhs),
+                };
+            }
+            Ok(lhs)
+        })();
+        self.leave_nested();
+        res
     }
 
     fn parse_unary(&mut self) -> Result<Expr, ParseError> {
-        match self.peek() {
-            Some(Token::Minus) => {
-                self.pos += 1;
-                Ok(Expr::Unary {
-                    op: UnOp::Neg,
-                    expr: Box::new(self.parse_unary()?),
-                })
+        let mut ops: [UnOp; 8] = [UnOp::Neg; 8];
+        let mut count = 0usize;
+        loop {
+            let op = match self.peek() {
+                Some(Token::Minus) => UnOp::Neg,
+                Some(Token::Bang) => UnOp::Not,
+                Some(Token::Tilde) => UnOp::BitNot,
+                _ => break,
+            };
+            if count >= ops.len() {
+                return Err(self.err("too many chained unary operators"));
             }
-            Some(Token::Bang) => {
-                self.pos += 1;
-                Ok(Expr::Unary {
-                    op: UnOp::Not,
-                    expr: Box::new(self.parse_unary()?),
-                })
-            }
-            Some(Token::Tilde) => {
-                self.pos += 1;
-                Ok(Expr::Unary {
-                    op: UnOp::BitNot,
-                    expr: Box::new(self.parse_unary()?),
-                })
-            }
-            _ => self.parse_primary(),
+            ops[count] = op;
+            count += 1;
+            self.pos += 1;
         }
+        let mut expr = self.parse_primary()?;
+        for i in (0..count).rev() {
+            expr = Expr::Unary {
+                op: ops[i],
+                expr: Box::new(expr),
+            };
+        }
+        Ok(expr)
     }
 
     fn parse_call_args(&mut self) -> Result<Vec<Expr>, ParseError> {

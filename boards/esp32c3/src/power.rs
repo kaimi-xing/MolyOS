@@ -65,12 +65,14 @@ fn read_cpu_freq_mhz() -> u32 {
     }
 }
 
-/// Enable hardware CPU clock gating during `wfi` while keeping APB/USB/SYSTIMER active.
+/// Keep CPU clock forced on during normal active execution so native USB-Serial/JTAG
+/// and high-rate peripherals never experience WFI clock-gating glitches.
+/// Hardware WFI clock gating is enabled strictly inside `light_sleep_ms()` and restored on wake.
 pub fn init() {
     unsafe {
         let sys = esp32c3::SYSTEM::steal();
         sys.cpu_per_conf()
-            .modify(|_, w| w.cpu_wait_mode_force_on().clear_bit());
+            .modify(|_, w| w.cpu_wait_mode_force_on().set_bit());
     }
 }
 
@@ -94,17 +96,20 @@ pub fn light_sleep_ms(duration_ms: u32) -> Result<u64, &'static str> {
     let start_us = timer::now_us();
     let deadline_us = start_us.saturating_add((duration_ms as u64).saturating_mul(1_000));
 
-    // Step CPU PLL divider from 160 MHz -> 80 MHz (APB remains constant 80 MHz!)
-    let prev_sel = unsafe {
+    // Step CPU PLL divider from 160 MHz -> 80 MHz and gate CPU clock during WFI
+    // (APB remains constant 80 MHz so SYSTIMER & USB stay alive)
+    let (prev_sel, prev_force_on) = unsafe {
         let sys = esp32c3::SYSTEM::steal();
-        let prev = sys.cpu_per_conf().read().cpuperiod_sel().bits();
+        let reg = sys.cpu_per_conf().read();
+        let prev = reg.cpuperiod_sel().bits();
+        let force_on = reg.cpu_wait_mode_force_on().bit_is_set();
         sys.cpu_per_conf().modify(|_, w| {
             w.cpuperiod_sel()
                 .bits(0)
                 .cpu_wait_mode_force_on()
                 .clear_bit()
         });
-        prev
+        (prev, force_on)
     };
 
     // Sleep cooperatively in 50 ms slices so the idle task parks in hardware-clock-gated `wfi`
@@ -117,11 +122,15 @@ pub fn light_sleep_ms(duration_ms: u32) -> Result<u64, &'static str> {
         task::sleep_until_us(chunk_end);
     }
 
-    // Restore prior CPU clock divider (typically 160 MHz)
+    // Restore prior CPU clock divider (typically 160 MHz) and active force-on policy
     unsafe {
         let sys = esp32c3::SYSTEM::steal();
-        sys.cpu_per_conf()
-            .modify(|_, w| w.cpuperiod_sel().bits(prev_sel));
+        sys.cpu_per_conf().modify(|_, w| {
+            w.cpuperiod_sel()
+                .bits(prev_sel)
+                .cpu_wait_mode_force_on()
+                .bit(prev_force_on)
+        });
     }
 
     let elapsed_ms = timer::now_us().saturating_sub(start_us) / 1_000;

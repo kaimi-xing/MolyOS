@@ -429,26 +429,25 @@
     }
   };
 
-  // --- 3. LAN Wireless OTA Push (`POST /api/ota/push`) ---
+  // --- 3. LAN Wireless OTA Push (`POST /api/ota/push` or `.rs` -> `.mapp` wireless compile & push!) ---
   $('btnLanOta').onclick = async () => {
     const name = $('fileNameInput').value.trim();
     const content = $('scriptArea').value;
     const autorun = $('chkFileAutorun').checked;
     if (!name) return hook.sysLine(hook.t('msg.needFileName'), 'term-warn');
 
+    const isRust = name.toLowerCase().endsWith('.rs');
     const btn = $('btnLanOta');
     btn.disabled = true;
     try {
-      const res = await fetch('/api/ota/push', {
+      const url = isRust ? '/api/mapp/compile_push' : '/api/ota/push';
+      const payload = isRust
+        ? { name, source: content, mode: 'ota', lan_ip: studioInfo.lan_ip || null, autorun, run_after: true }
+        : { name, content, lan_ip: studioInfo.lan_ip || null, autorun, run_after: false };
+      const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name,
-          content,
-          lan_ip: studioInfo.lan_ip || null,
-          autorun,
-          run_after: false,
-        }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json();
       if (!res.ok) {
