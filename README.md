@@ -7,7 +7,7 @@
 > **A bare-metal, cross-architecture preemptive IoT operating system in pure `no_std` Rust — featuring a 1000 Hz scheduler (`28.7 KiB` bare microkernel), native single-chip Wi-Fi / MQTT 3.1.1 / SNTP / BLE 5.0 (zero FreeRTOS / zero ESP-IDF), power-loss-safe `MolyFS v2`, zero-dep Wasm32 `.mapp` sandbox + `moly-cli`, a live Rust-Lite hardware REPL, a frozen `HAL v1` proven across 3 CPU ISAs & 4 chips, and the trilingual Moly Studio workbench.**
 
 [![CI & Release](https://github.com/kaimi-xing/MolyOS/actions/workflows/release.yml/badge.svg)](https://github.com/kaimi-xing/MolyOS/actions/workflows/release.yml)
-[![Version](https://img.shields.io/badge/version-v1.3.1-blue.svg)](https://github.com/kaimi-xing/MolyOS/releases)
+[![Version](https://img.shields.io/badge/version-v1.3.2-blue.svg)](https://github.com/kaimi-xing/MolyOS/releases)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](LICENSE-MIT)
 [![HAL v1](https://img.shields.io/badge/HAL%20v1-RV32%20%7C%20ARM%20Cortex--M3%20%7C%20RV64-emerald.svg)](HAL_PORTING_GUIDE.md)
 [![Moly Studio](https://img.shields.io/badge/Moly%20Studio-EN%20%7C%20中文%20%7C%20日本語-cyan.svg)](tools/moly-studio/)

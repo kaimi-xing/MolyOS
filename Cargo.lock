@@ -111,35 +111,35 @@ checksum = "0ca88d725a0a943b096803bd34e73a4437208b6077654cc4ecb2947a5f91618d"
 
 [[package]]
 name = "moly-app"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "moly-core",
 ]
 
 [[package]]
 name = "moly-arch-arm-cm"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "moly-core",
 ]
 
 [[package]]
 name = "moly-arch-riscv32"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "moly-core",
 ]
 
 [[package]]
 name = "moly-arch-riscv64"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "moly-core",
 ]
 
 [[package]]
 name = "moly-board-esp32c3"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "esp-wifi-sys",
  "esp32c3",
@@ -152,7 +152,7 @@ dependencies = [
 
 [[package]]
 name = "moly-board-mps2-an385"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "moly-app",
  "moly-arch-arm-cm",
@@ -161,7 +161,7 @@ dependencies = [
 
 [[package]]
 name = "moly-board-qemu-virt"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "moly-app",
  "moly-arch-riscv32",
@@ -170,7 +170,7 @@ dependencies = [
 
 [[package]]
 name = "moly-board-sifive-u"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "moly-app",
  "moly-arch-riscv64",
@@ -179,11 +179,11 @@ dependencies = [
 
 [[package]]
 name = "moly-core"
-version = "1.3.1"
+version = "1.3.2"
 
 [[package]]
 name = "moly-net"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "moly-core",
  "smoltcp",
@@ -191,14 +191,14 @@ dependencies = [
 
 [[package]]
 name = "moly-osal"
-version = "1.3.1"
+version = "1.3.2"
 dependencies = [
  "moly-core",
 ]
 
 [[package]]
 name = "moly-sdk"
-version = "1.3.1"
+version = "1.3.2"
 
 [[package]]
 name = "proc-macro2"

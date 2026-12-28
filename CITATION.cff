@@ -19,8 +19,8 @@ keywords:
   - arm-cortex-m
   - webassembly
   - mqtt
-license:
-  - MIT
-  - Apache-2.0
-version: "1.3.1"
+# Primary SPDX identifier as a single string (required by Zenodo's InvenioRDM CFF parser);
+# repository is dual-licensed MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
+license: MIT
+version: "1.3.2"
 date-released: "2026-12-28"
