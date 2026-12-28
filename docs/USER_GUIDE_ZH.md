@@ -1,8 +1,8 @@
-# Moly OS v1.2.0 使用说明文档（用户手册）
+# Moly OS v1.3.0 使用说明文档（用户手册）
 
-> **跨架构裸机抢占式物联网操作系统 · 标准 Rust Wasm32 沙箱 (`.mapp`) · Moly Studio v1.2.0 三语工作台**
+> **跨架构裸机抢占式物联网操作系统 · 可裁剪微内核 · `MolyFS v2` (1 MiB) · 标准 Rust Wasm32 沙箱 (`.mapp`) & `moly-cli` · Moly Studio v1.3.0 三语工作台**
 >
-> **版本**：`v1.2.0` ｜ **作者**：`kaimi-xing` ｜ **文档语言**：中文 / [English](USER_GUIDE_EN.md) ｜ **开发与移植**：[开发者文档（中文）](DEVELOPER_GUIDE_ZH.md) / [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md)
+> **版本**：`v1.3.0` ｜ **作者**：`kaimi-xing` ｜ **文档语言**：中文 / [English](USER_GUIDE_EN.md) ｜ **开发与移植**：[开发者文档（中文）](DEVELOPER_GUIDE_ZH.md) / [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md)
 
 ---
 
@@ -25,7 +25,7 @@
 
 - **硬实时抢占内核**：1000 Hz 硬件定时抢占调度、5 级优先级 + 5 ms 同级时间片轮转、无 GC 停顿、协作式零泄漏任务回收。
 - **即敲即测的 `repl>` 硬件流模式**：打开串口直接操控 GPIO / PWM / I2C / SPI / ADC / UART1 / Wi-Fi / MQTT / BLE，支持多行粘贴、后台并发 `spawn` 与 `Ctrl+C` 瞬时打断。
-- **一次烧录，永久免重烧（`MolyFS` + 局域网无线 OTA）**：只需首次烧录一次系统内核；日常写用户程序直接通过串口 **~76 ms** 热上传到片上 `512 KiB` 防断电 `MolyFS`，或经由 Wi-Fi 通过 **📡 LAN OTA** 无线推送更新。
+- **一次烧录，永久免重烧（`MolyFS v2` + 局域网无线 OTA）**：只需首次烧录一次系统内核；日常写用户程序直接通过串口热上传到片上 `1,024 KiB` 防断电 `MolyFS v2`（单文件最高 `65,408 B`），或经由 Wi-Fi 通过 **📡 LAN OTA** 无线推送更新。
 - **单芯片原生无线协议栈（ESP32-C3）**：零 FreeRTOS、零 ESP-IDF，由 Moly OS 调度器直接驱动 2.4 GHz Wi-Fi（WPA2/WPA3）、`smoltcp` TCP/IP（DHCPv4/DNS/UDP/HTTP/1.1）、SNTP 对时、MQTT 3.1.1 双向云控与 BLE 5.0 扫描。
 - **跨架构 `HAL v1` 能力自适应**：同一内核已在 **ESP32-C3 (RV32IMC)**、**QEMU RISC-V 32 `virt`**、**ARM Cortex-M3 (`V2M-MPS2 AN385`)** 与 **64 位 SiFive Freedom U540 (`RV64IMAC`)** 四块芯片上验证通过；缺省外设自动优雅降级，绝不崩溃。
 
@@ -126,7 +126,7 @@ ps
 
 ### 4.3 `MolyFS` 文件管理与实时任务控制
 
-- **「文件」Tab**：列出板载 `512 KiB` Flash 中的所有文件（支持最多 32 个文件、单文件最大 `16,256 B`）。点击文件名载入右侧编辑器，可随时点击行内图标切换 **开机自启 (`自启`)**、**后台运行 (`▶`)**、**暂停 (`⏸`)**、**停止 (`■`)** 或 **删除 (`×`)**。
+- **「文件」Tab**：列出板载 `1,024 KiB` Flash 中的所有文件（`64 × 16 KiB` 连续多块槽位，单文件最大 `65,408 B`）。点击文件名载入右侧编辑器，可随时点击行内图标切换 **开机自启 (`自启`)**、**后台运行 (`▶`)**、**暂停 (`⏸`)**、**停止 (`■`)** 或 **删除 (`×`)**。
 - **「任务」Tab**：实时显示所有内核任务（带 `SYS` 保护标签，防误杀）与用户任务（显示 CPU 毫秒耗时、栈高水位、运行/暂停状态），支持单任务暂停/恢复/销毁或一键 **「■ 全部停止」**。
 - **右侧代码编辑器**：
   - 内置 9 个开箱即用的 `.moly` 模板（8 外设全家桶、LED、红外控舵机、DHT20 监测、防断线 CSV 记录、Wi-Fi 云上传、MQTT 双向云控等）。
@@ -391,14 +391,21 @@ loop {
 
 ---
 
-## 7.5 🦀 标准 Rust 沙箱应用（`.mapp` / `moly-sdk`，`v1.2.0` 新特性）
+## 7.5 🦀 标准 Rust 沙箱应用（`.mapp` / `moly-sdk` / `moly-cli`，`v1.3.0` 增强）
 
-从 `v1.2.0` 起，Moly OS 内置零依赖纯 `no_std` Rust **Wasm32 沙箱引擎**（`crates/moly-core/src/mapp/`）：用标准 Rust (`rustc --target wasm32-unknown-unknown`) + `moly-sdk` 编写的 `2~5 KiB` `.mapp` 字节码，**无需重新编译内核**即可在 **ESP32-C3 / ARM Cortex-M3 / RISC-V 32 / RISC-V 64** 四种架构的板子上**同一份二进制直接运行**，且拥有内存越界与 `panic!()` 隔离（App 崩溃时沙箱安全捕获，内核 0 字节泄漏继续运行）。
+Moly OS 内置零依赖纯 `no_std` Rust **Wasm32 沙箱引擎**（`crates/moly-core/src/mapp/`）：用标准 Rust (`rustc --target wasm32-unknown-unknown`) + `moly-sdk` 编写的 `.mapp` 字节码（支持最高 `64 KiB`），**无需重新编译内核**即可在 **ESP32-C3 / ARM Cortex-M3 / RISC-V 32 / RISC-V 64** 四种架构的板子上**同一份二进制直接运行**，且支持运行时 `board::caps()` 自省（同一份程序在带 Wi-Fi 的芯片上自动变身 `GATEWAY`，在无 Wi-Fi 芯片上自动变身 `WORKER`）、`uart1` 跨芯片串口互联、`ipc` 阻塞队列以及双向 `http` / `mqtt` 云控。
 
-### 一键开发（Moly Studio）
-1. 在编辑器模板下拉框选择 **`🦀 Rust 沙箱：标准 Rust Hello (.mapp)`** 或 **`🦀 Rust 沙箱：DHT20 温湿度遥测 (.mapp)`**。
-2. 点击工具栏 **`🦀 编译运行 .mapp`**：Studio 自动调用本地/WSL2 `cargo` 在 ~300 ms 内编出 `.mapp`，有 Flash 的板子自动写入 `MolyFS` 并运行，无 Flash 的板子（如 ARM Cortex-M3 / RV64）自动通过 `mapp stream` 流式推入 RAM 执行！
-3. 点击 **`📡 无线推送`** 时若当前文件是 `.rs`，也会自动编译成 `.mapp` 并经 Wi-Fi LAN OTA 推送到真机执行。
+### 方式 A：Moly Studio 浏览器一键开发
+1. 在编辑器模板下拉框选择 **`🦀 hello.rs`**、**`🦀 dht20_rust.rs`** 或 **`🦀 mesh_node.rs`（跨芯片自组织节点）**。
+2. 点击工具栏 **`🦀 编译运行 .mapp`**：Studio 自动调用本地/WSL2 `cargo` 编出 `.mapp`，有 Flash 的板子写入 `MolyFS v2` 并运行，无 Flash 的板子（ARM Cortex-M3 / RV64）自动经 `mapp stream` 流式推入 RAM 执行。
+
+### 方式 B：`moly-cli` 命令行多文件 Cargo 工程开发（`v1.3.0` 新增）
+```bash
+python tools/moly-cli/moly.py new my-node          # 一键生成标准多文件 Cargo 工程
+python tools/moly-cli/moly.py build my-node        # 编译并校验大小/CRC32/槽位
+python tools/moly-cli/moly.py push my-node --port COM9 --run
+python tools/moly-cli/moly.py push my-node --ota --run   # 经本地 Moly Studio 无线 OTA 推送
+```
 
 ### 常用 `mapp` Shell 命令
 - `mapp info <file.mapp>`：查看 Wasm32 模块导入/导出/段信息
@@ -420,10 +427,11 @@ loop {
 
 | 起始地址 | 大小 | 用途 |
 | :--- | :--- | :--- |
-| `0x0000_0000` | `64 KiB` | Bootloader + 分区表 |
-| `0x0000_9000` | `24 KiB` | **Flash KV**（NVS 持久化键值存储，CRC32 校验） |
-| `0x0001_0000` | `~3 MiB` | **Moly OS 内核固件**（当前 `v1.2.0` 含纯 Rust Wasm32 沙箱仅占 `~790 KiB`） |
-| `0x0031_0000` | `512 KiB` | **`MolyFS` 片上文件系统**（32 × 16 KiB 写时复制安全槽位） |
+| `0x0000_0000` | `36 KiB` | Bootloader + 分区表 |
+| `0x0000_9000` | `24 KiB` | **Flash KV**（NVS 持久化键值存储，CRC32 校验，升级无损保留） |
+| `0x0001_0000` | `1,504 KiB` | **`app_0` 主内核槽**（当前 `v1.3.0` 全功能固件约 `~820 KiB`，裕度充足） |
+| `0x0018_8000` | `1,504 KiB` | **`app_1` 预留槽**（为未来 A/B 双槽内核无线 OTA 自动回滚预留） |
+| `0x0030_0000` | `1,024 KiB` | **`MolyFS v2` 片上文件系统**（`64 × 16 KiB` 连续多块槽位，单文件最大 `65,408 B`） |
 
 ### 8.3 常见问题排查（FAQ）
 

@@ -1,15 +1,21 @@
 //! ESP32-C3 SPI Flash driver using official mask-ROM SPI Flash & ICache APIs.
 //!
-//! Strictly confined to two protected data partitions:
-//! - `NVS KV` (`0x0000_9000 .. 0x0000_F000`, 24 KiB)
-//! - `MolyFS` (`0x0010_0000 .. 0x0018_0000`, 512 KiB)
-//! so bootloader (`0x0`), partition table (`0x8000`), and kernel (`0x10000..`)
-//! can never be overwritten. All cache-suspended ROM calls run from `.iram.text`.
+//! 4 MiB SPI Flash partition map (`0x0000_0000 .. 0x0040_0000`):
+//! - Bootloader & partition table (`0x0000_0000 .. 0x0000_9000`, 36 KiB)
+//! - `NVS KV` (`0x0000_9000 .. 0x0000_F000`, 24 KiB — preserved across upgrades)
+//! - `phy_init` / future `otadata` (`0x0000_F000 .. 0x0001_0000`, 4 KiB)
+//! - `app_0` main kernel (`0x0001_0000 .. 0x0018_8000`, 1,504 KiB)
+//! - `app_1` reserved for future A/B kernel OTA (`0x0018_8000 .. 0x0030_0000`, 1,504 KiB)
+//! - `MolyFS v2` (`0x0030_0000 .. 0x0040_0000`, 1,024 KiB = 64 x 16 KiB slots)
+//!
+//! All writes are strictly confined to `NVS KV` and `MolyFS` so bootloader,
+//! partition table, and kernel slots can never be overwritten. All cache-suspended
+//! ROM calls run from `.iram.text`.
 
 const NVS_BASE: u32 = 0x0000_9000;
 const NVS_SIZE: u32 = 0x0000_6000; // 24 KiB (6 sectors of 4 KiB)
-const FS_BASE: u32 = 0x0010_0000;
-const FS_SIZE: u32 = 0x0008_0000; // 512 KiB (128 sectors = 32 x 16 KiB slots)
+const FS_BASE: u32 = 0x0030_0000;
+const FS_SIZE: u32 = 0x0010_0000; // 1,024 KiB (256 sectors = 64 x 16 KiB slots)
 const SECTOR_SIZE: u32 = 4096;
 
 // ESP32-C3 mask ROM function addresses (`esp32c3.rom.ld`)

@@ -1,7 +1,7 @@
-# 🎃 How Moly OS Works: The 4 Hearts Explained in 3 Minutes
+# How Moly OS Works: The 5 Hearts Explained in 3 Minutes
 
 > **What is Moly OS?** A bare-metal, cross-architecture preemptive IoT operating system written in pure `no_std` Rust.  
-> Instead of burying you in 50 pages of textbook jargon, here is the entire ~600-line "soul" of **Moly OS v1.0.0** explained through **4 intuitive mental models** — each anchored directly to the real kernel source code.
+> Instead of burying you in 50 pages of textbook jargon, here is the core architecture of **Moly OS v1.3.0** explained through **5 intuitive mental models** — each anchored directly to the real kernel source code.
 
 ---
 
@@ -10,13 +10,13 @@
 *Source: [`crates/moly-core/src/task/mod.rs`](../crates/moly-core/src/task/mod.rs) · [`crates/moly-core/src/sync.rs`](../crates/moly-core/src/sync.rs) · [`crates/moly-arch-riscv32/src/trap.rs`](../crates/moly-arch-riscv32/src/trap.rs) · [`crates/moly-arch-arm-cm/src/lib.rs`](../crates/moly-arch-arm-cm/src/lib.rs)*
 
 ### 1. How Does One CPU Core Run Ten Tasks "At Once"? — Scratchpads & Forged Crime Scenes
-A single-core microcontroller has zero true parallelism. The CPU is a stubborn worker holding only one set of registers at a time.
+A single-core microcontroller has zero true parallelism. The CPU is a literal-minded worker holding only one set of registers at a time.
 
-Moly OS creates hard real-time concurrency with three clean tricks:
+Moly OS creates hard real-time concurrency with four clean mechanics:
 - **Private Scratchpads (`TaskControlBlock` + Stack)**: Every task gets an ID card and its own heap-allocated stack.
 - **1000 Hz Context Switching**: Every **1 millisecond**, a hardware timer interrupts the CPU. Moly freezes Task A by copying all of its registers onto Task A's stack, swaps the stack pointer `SP` to Task B's stack in **one instruction**, and pours Task B's registers back into the CPU.
 - **Forging a Crime Scene (`init_task_stack`)**: How do you start a brand-new task that has never run before? You **fake a trap frame** at the top of its fresh stack so it looks *identical* to a task that was just paused by an interrupt! The CPU can't tell the difference and jumps straight into the new task via the exact same restore path.
-- **Canary in the Coal Mine (`0xA5`)**: Every fresh stack is painted bottom-to-top with the magic byte `0xA5`. Just like miners carrying a canary underground to detect gas, checking how many untouched `0xA5` bytes remain at the bottom gives exact historical peak stack usage (`ps`) with **zero runtime overhead**.
+- **Canary in the Coal Mine (`0xA5`)**: Every fresh stack is painted bottom-to-top with the magic byte `0xA5`. Checking how many untouched `0xA5` bytes remain at the bottom gives exact historical peak stack usage (`ps`) with **zero runtime overhead**.
 
 ### 2. How Can a Single Core Deadlock? — "Police Raid" & Latching the Door
 A hardware interrupt (ISR) — like a byte arriving over UART — is not a polite neighbor. Think of it as **the police kicking down your door**:
@@ -54,22 +54,26 @@ So Moly puts a **4-label tagging machine (`LinkOps`)** right between the radio d
 > 3. `pop_rx_frame()` — Hand me one incoming Ethernet box!
 > 4. `tx_frame(frame)` — Ship this outgoing Ethernet box!
 
-Everything above those 4 labels lives in chip-agnostic pure Rust ([`crates/moly-net`](../crates/moly-net/src/lib.rs)): **`smoltcp` TCP/IP, DHCPv4, DNS, UDP, HTTP/1.1, SNTP time sync, MQTT 3.1.1 (IoT pub/sub group chat), and 200 ms cable-free LAN OTA**. Write it once, reuse it unchanged on every networked board forever.
+Everything above those 4 labels lives in chip-agnostic pure Rust ([`crates/moly-net`](../crates/moly-net/src/lib.rs)): **`smoltcp` TCP/IP, DHCPv4, DNS, UDP, HTTP/1.1, SNTP time sync, MQTT 3.1.1, and 200 ms cable-free LAN OTA**. Write it once, reuse it unchanged on every networked board forever.
 
 ---
 
-## 🫀 Heart #3: The Hardware "Onboarding Form" & Customs Gate
+## 🫀 Heart #3: The Hardware "Onboarding Form", Customs Gate & Modular Features
 
-*Source: [`crates/moly-core/src/hal.rs`](../crates/moly-core/src/hal.rs) · [`check-arch.sh`](../check-arch.sh) · [`boards/`](../boards/)*
+*Source: [`crates/moly-core/src/hal.rs`](../crates/moly-core/src/hal.rs) · [`crates/moly-core/Cargo.toml`](../crates/moly-core/Cargo.toml) · [`check-arch.sh`](../check-arch.sh) · [`boards/`](../boards/)*
 
-### 1. The "13 Mandatory + 9 Optional" Onboarding Checklist (`HAL v1`)
+### 1. The "13 Mandatory + 10 Optional" Onboarding Checklist (`HAL v1`)
 Porting Moly OS to a new microcontroller works like handing a new hire a standardized **onboarding checklist (`BoardOps`)**:
-- **13 Mandatory Vital Signs**: Board info, heap range, 6 CPU arch hooks, microsecond clock, RNG, UART0 RX/TX, and reboot. Fill in just these 13 entries (~250–320 lines of Rust) and **the full 1000 Hz preemptive kernel, Shell, and live REPL boot immediately**.
-- **9 Optional Peripheral Checkboxes (`Option<&'static ...Ops>`)**: GPIO, UART1, SPI, PWM, I2C, ADC, Flash, Watchdog, and Wireless. Have the silicon? Check the box (`Some(...)`). Don't have it? Honestly put `None`.
+- **13 Mandatory Vital Signs**: Board info, heap range, 6 CPU arch hooks, microsecond clock, RNG, UART0 RX/TX, and reboot. Fill in just these 13 entries (~250–320 lines of Rust) and **the full 1000 Hz preemptive kernel boots immediately**.
+- **10 Optional Peripheral Checkboxes (`Option<&'static ...Ops>`)**: GPIO, UART1, SPI, PWM, I2C, ADC, Flash, Watchdog, Wireless, and Power Management (`PowerOps`). Have the silicon? Check the box (`Some(...)`). Don't have it? Honestly put `None`.
 - **Graceful Degradation (Zero `#ifdef` Hell)**: Run `wifi scan` on a board without Wi-Fi (like ARM Cortex-M3 or SiFive U540) and Moly calmly replies `Wi-Fi unsupported on this board` — no crash, no compile-time macro soup.
 
-### 2. Automated Customs Inspection (`check-arch.sh`)
-Architectural discipline rots if it relies on memory alone. Every commit passes through a **20-check automated customs gate ([`check-arch.sh`](../check-arch.sh))** in CI: if anyone accidentally leaks an `esp32` dependency, raw chip register address, non-English kernel log, or secret into the shared crates, the build fails in 3 seconds.
+### 2. Automated Customs Inspection + Modular Cargo `[features]` (`28.7 KiB` Bare Kernel)
+- **22-Check Customs Gate ([`check-arch.sh`](../check-arch.sh))**: Every commit is scanned in CI; leaking an `esp32` dependency, raw chip register address, non-English kernel log, or secret fails the build in 3 seconds.
+- **Opt-In Runtime Modules (`v1.3.0`)**: `moly-core` decouples the ~3,500-line microkernel from upper interactive runtimes via `default = ["shell", "repl", "mapp"]` (enforced in CI):
+  - **Full Dev Edition**: `218.2 KiB` `.text` on ARM Cortex-M3
+  - **Headless `.mapp` Production Node** (`--no-default-features --features mapp`): **`88.5 KiB`**
+  - **Bare Microkernel** (`--no-default-features`): **`28.7 KiB`** — upper features can grow endlessly without ever bloating the kernel heart.
 
 ---
 
@@ -79,15 +83,13 @@ Architectural discipline rots if it relies on memory alone. Every commit passes 
 
 To survive months unattended in a real lab or warehouse — even if someone kicks out the power cord mid-write — Moly relies on three survival mechanisms:
 
-### 1. Copy-on-Write Cabinets (`MolyFS`)
+### 1. Multi-Slot Copy-on-Write Cabinets (`MolyFS v2`)
 SPI Flash cannot overwrite bytes in place; you must erase an entire 4 KiB sector before rewriting. Overwriting in place risks wiping your file if power drops halfway.
 
-`MolyFS` splits Flash into 32 independent 16 KiB lockers and strictly obeys a 3-step commit:
-> **Bake the new version (`seq + 1`) in an empty locker → write the payload first, stamp the 128-byte CRC32 header seal LAST → only erase the old locker AFTER the new seal is committed.**
+`MolyFS v2` divides 1 MiB of Flash into **64 × 16 KiB lockers** and supports **`1..=4` contiguous multi-slot extents** (up to **`64 KiB`** per file — small scripts consume only 1 slot while heavy Rust `.mapp` binaries or CSV logs span up to 4 slots). Using a full 64-slot occupancy bitmap and 4 KiB streaming buffers (only **4 KiB** peak scratch RAM!), it strictly obeys a 3-step commit:
+> **Claim a disjoint contiguous free run → stream payload sectors first, stamp the 128-byte CRC32 header seal (`seq + 1`) LAST → only invalidate all slots of the old extent AFTER the new seal commits.**
 
-Pull the plug at *any* microsecond:
-- Before the seal lands → the half-baked locker is ignored on boot, **old file 100% intact**.
-- After the seal lands but before erasing the old locker → boot compares `seq`, **automatically keeps the newer commit and sweeps the stale locker**.
+Pull the plug at *any* microsecond: before the seal lands, boot ignores the incomplete extent and the **old file remains 100% intact**; after the seal lands, a 3-pass descending-`seq` mount **automatically keeps the newer commit and reclaims all stale slots**.
 
 ### 2. Byte-Exact OCD Heap Sweeping (Coalescing Free-List)
 MCUs have no virtual memory (MMU). Without coalescing, repeated allocations shatter RAM into unusable tiny holes.  
@@ -95,21 +97,32 @@ Moly's global allocator keeps all free blocks strictly sorted by physical addres
 
 ### 3. Polite Eviction & The Graveyard Flag (Zero-Leak Task Teardown)
 Killing a running task faces two classic OS paradoxes:
-- **Hard-killing leaks garbage**: If you immediately delete a script task's record, Rust's `Drop` destructors never run — every heap string or AST it held becomes an orphaned ghost leak.
-- **A task cannot bury itself**: The `dealloc` function freeing the task's stack is *currently running on that very stack* — you can't saw off the tree branch you're standing on!
+- **Hard-killing leaks garbage**: Deleting a task mid-flight skips Rust's `Drop` destructors, leaking every heap string or buffer it held.
+- **A task cannot bury itself**: The `dealloc` call freeing the task's stack is *currently running on that very stack* — you can't saw off the tree branch you're standing on!
 
 Moly solves both with a 4-step ritual:
 1. **Eviction Notice (`cancelled = true`)**: `kill <id>` marks the task cancelled, wakes it from sleep/IPC, and boosts its priority.
 2. **Tidy Up**: The task unwinds cleanly, running every Rust `Drop` destructor (**0-byte leak**).
 3. **Leave a Will & Raise a Flag**: It marks itself `Terminated`, raises `NEED_REAP = true`, and yields immediately without touching its own stack.
-4. **Deferred Burial (`reap_terminated`)**: The next living task (`ps` / `spawn` / `kill`) sees the flag raised and safely frees the terminated task's stack back into the heap!
+4. **Deferred Burial (`reap_terminated`)**: The next living task (`idle` / `ps` / `spawn` / `kill`) sees the flag raised and safely frees the terminated task's stack back into the heap.
 
 ---
 
-## 🎃 Why "Moly"?
+## 🫀 Heart #5: The Blast-Proof Glass Room & Cross-Chip Passport (Wasm32 `.mapp` Sandbox)
 
-Many open-source operating systems carry a bit of personal charm — Linux has Tux the penguin, Rust has Ferris the crab, Plan 9 has Glenda the bunny.
+*Source: [`crates/moly-core/src/mapp/`](../crates/moly-core/src/mapp/) · [`crates/moly-sdk/src/lib.rs`](../crates/moly-sdk/src/lib.rs) · [`tools/moly-cli/moly.py`](../tools/moly-cli/moly.py)*
 
-**Moly** is named after an original character created by the author years ago: a quiet, deadpan little girl wearing a tiny pumpkin hairpin 🎃 and an oversized maid outfit — calm on the outside, meticulous while baking pumpkin pie, yet quietly proud when praised. Looking back at Moly OS v1.0.0, the kernel turned out to mirror her personality to a tee: minimal, deadpan, uncompromisingly tidy, yet effortlessly commanding multiple CPU architectures and native wireless silicon.
+Lightweight scripts (`.moly`) are great for glue logic, but when you need complex protocols, DSP filters, or real `crates.io` `no_std` libraries, you want **standard Rust** — without sacrificing zero-reflash hot deployment or risking a whole-board crash.
 
-In three words: **Cute, Free, Powerful. 🎃**
+Moly OS's 5th heart is a **zero-dependency pure `no_std` Rust Wasm32 sandbox (`.mapp`)**:
+
+### 1. One Diplomatic Passport Across Every CPU Architecture
+Write standard `#![no_std] #![forbid(unsafe_code)]` Rust apps against [`moly-sdk`](../crates/moly-sdk/src/lib.rs) (using either Moly Studio or multi-file Cargo projects via [`moly-cli`](../tools/moly-cli/moly.py)) and compile them in ~1 second into a compact `.mapp` binary:
+- **Compile Once, Run on 4 Chips**: The **exact same Wasm32 binary** executes unmodified on **ESP32-C3 (RV32)**, **ARM Cortex-M3**, **RV32 `virt`**, and **64-bit SiFive FU540 (RV64)** with zero kernel reflashing.
+- **Self-Organizing Multi-MCU Roles (`board::caps()`)**: Drop the identical `mesh_node.mapp` binary onto a heterogeneous cluster — Wi-Fi-capable boards automatically promote themselves to `GATEWAY` (bridging MQTT/HTTP), while non-Wi-Fi boards run as `WORKER` nodes communicating over `uart1` / `ipc`.
+
+### 2. The Blast-Proof Glass Room (Memory & Panic Isolation)
+In traditional bare-metal firmware, a single out-of-bounds write or `panic!()` takes down the entire microcontroller.  
+Inside a `.mapp` sandbox:
+- Every guest runs in its own lazily-grown linear memory with **strict bounds checks on every load, store, and host pointer** — guest code can never touch kernel RAM.
+- Even a deliberate Rust `panic!()` or divide-by-zero is contained cleanly inside the glass room as a caught `Trap`, freeing 100% of sandbox memory (**0-byte kernel leak**) while the 1000 Hz scheduler, Wi-Fi link, and sibling tasks keep running without skipping a single beat.

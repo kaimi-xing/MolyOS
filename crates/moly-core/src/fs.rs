@@ -1,14 +1,16 @@
-//! `MolyFS` — Power-loss-safe, CRC32-verified on-chip SPI Flash file system.
+//! `MolyFS v2` — Power-loss-safe, CRC32-verified on-chip SPI Flash file system.
 //!
 //! Designed for zero-reflash IoT development (upload/download/autorun `.moly`
-//! scripts today, and future `.mapp` compiled binaries in the exact same container):
-//! - Divides the board's Flash FS partition (512 KiB on ESP32-C3) into fixed
-//!   16 KiB slots (32 slots = 32 files, up to 16,256 bytes per file).
-//! - Copy-on-write atomic overwrites: writes the new revision (`seq + 1`) to a
-//!   free slot and commits its CRC32 header BEFORE erasing the previous slot,
-//!   so power loss mid-write can never corrupt an existing file.
-//! - Keeps only a lightweight metadata table in RAM (~2 KiB); payloads are read
-//!   directly from SPI Flash on demand.
+//! scripts, compiled Rust `.mapp` binaries, and persistent sensor CSV logs):
+//! - Divides the board's Flash FS partition (1,024 KiB on ESP32-C3) into 16 KiB
+//!   allocation slots (64 slots total).
+//! - Supports contiguous multi-slot extents (`1..=4` slots = up to 65,408 B per
+//!   file) so small scripts consume only 1 slot while heavy Rust `.mapp` apps or
+//!   data logs seamlessly span up to 4 contiguous slots.
+//! - Copy-on-write atomic overwrites with a full multi-slot occupancy bitmap:
+//!   streams the new revision (`seq + 1`) into a disjoint contiguous free run in
+//!   4 KiB sector chunks (only 4 KiB peak RAM scratch!) and commits the 128 B
+//!   CRC32 header LAST before invalidating all slots of the replaced revision.
 
 use alloc::string::String;
 use alloc::vec;
@@ -18,16 +20,28 @@ use crate::hal;
 use crate::sync::IrqSpinLock;
 
 pub const SLOT_SIZE: usize = 16 * 1024; // 4 x 4 KiB SPI Flash sectors
+pub const MAX_SPAN_SLOTS: usize = 4; // Up to 4 contiguous slots (~64 KiB) per file
 pub const SECTOR_SIZE: usize = 4096;
 pub const HEADER_SIZE: usize = 128;
-pub const MAX_FILE_SIZE: usize = SLOT_SIZE - HEADER_SIZE; // 16,256 bytes
+pub const MAX_FILE_SIZE: usize = MAX_SPAN_SLOTS * SLOT_SIZE - HEADER_SIZE; // 65,408 bytes
 pub const MAX_NAME_LEN: usize = 48;
 
 pub const FLAG_AUTORUN: u16 = 0x0001;
 pub const FLAG_BINARY: u16 = 0x0002;
 
-const MFS_MAGIC: u32 = 0x4D46_5331; // "MFS1"
-const MFS_VERSION: u16 = 1;
+const MFS_MAGIC: u32 = 0x4D46_5332; // "MFS2"
+const MFS_VERSION: u16 = 2;
+
+/// Number of contiguous 16 KiB slots required for a file of `size` bytes (`1..=4`).
+pub const fn slots_for_size(size: usize) -> usize {
+    let total = HEADER_SIZE + size;
+    let s = (total + SLOT_SIZE - 1) / SLOT_SIZE;
+    if s == 0 {
+        1
+    } else {
+        s
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct FileEntry {
@@ -37,6 +51,7 @@ pub struct FileEntry {
     pub crc32: u32,
     pub seq: u32,
     pub slot: usize,
+    pub span: usize,
 }
 
 impl FileEntry {
@@ -53,6 +68,7 @@ impl FileEntry {
 pub struct FsStats {
     pub base: u32,
     pub total_bytes: u32,
+    pub file_count: usize,
     pub max_slots: usize,
     pub used_slots: usize,
     pub used_bytes: usize,
@@ -81,10 +97,37 @@ impl FsInner {
         self.base + (slot as u32) * (SLOT_SIZE as u32)
     }
 
-    fn find_free_slot(&self) -> Option<usize> {
-        for s in 0..self.max_slots {
-            if !self.entries.iter().any(|e| e.slot == s) {
-                return Some(s);
+    /// Build a full occupancy bitmap covering ALL slots (`slot..slot+span`) of every live file.
+    fn occupied_bitmap(&self) -> Vec<bool> {
+        let mut occ = vec![false; self.max_slots];
+        for e in &self.entries {
+            let end = e.slot.saturating_add(e.span).min(self.max_slots);
+            for s in e.slot..end {
+                occ[s] = true;
+            }
+        }
+        occ
+    }
+
+    /// Find `need` contiguous unoccupied slots (100% disjoint from all live extents).
+    fn find_free_run(&self, need: usize) -> Option<usize> {
+        if need == 0 || need > self.max_slots {
+            return None;
+        }
+        let occ = self.occupied_bitmap();
+        let mut run_start = 0usize;
+        let mut run_len = 0usize;
+        for (idx, &used) in occ.iter().enumerate() {
+            if !used {
+                if run_len == 0 {
+                    run_start = idx;
+                }
+                run_len += 1;
+                if run_len >= need {
+                    return Some(run_start);
+                }
+            } else {
+                run_len = 0;
             }
         }
         None
@@ -124,7 +167,7 @@ pub fn validate_name(name: &str) -> Result<(), &'static str> {
     Ok(())
 }
 
-fn parse_header(hdr: &[u8], slot: usize) -> Option<FileEntry> {
+fn parse_header(hdr: &[u8], slot: usize, max_slots: usize) -> Option<FileEntry> {
     if hdr.len() < HEADER_SIZE {
         return None;
     }
@@ -141,7 +184,14 @@ fn parse_header(hdr: &[u8], slot: usize) -> Option<FileEntry> {
     let stored_crc = u32::from_le_bytes([hdr[12], hdr[13], hdr[14], hdr[15]]);
     let seq = u32::from_le_bytes([hdr[16], hdr[17], hdr[18], hdr[19]]);
     let name_len = hdr[20] as usize;
+    let span = hdr[21] as usize;
     if data_len > MAX_FILE_SIZE || name_len == 0 || name_len > MAX_NAME_LEN {
+        return None;
+    }
+    if span == 0 || span > MAX_SPAN_SLOTS || span != slots_for_size(data_len) {
+        return None;
+    }
+    if slot.saturating_add(span) > max_slots {
         return None;
     }
     let name_str = core::str::from_utf8(&hdr[24..24 + name_len]).ok()?;
@@ -155,6 +205,7 @@ fn parse_header(hdr: &[u8], slot: usize) -> Option<FileEntry> {
         crc32: stored_crc,
         seq,
         slot,
+        span,
     })
 }
 
@@ -168,55 +219,98 @@ fn encode_header(entry: &FileEntry, out: &mut [u8]) {
     out[16..20].copy_from_slice(&entry.seq.to_le_bytes());
     let nb = entry.name.as_bytes();
     out[20] = nb.len() as u8;
-    out[21] = 0;
+    out[21] = entry.span as u8;
     out[22] = 0;
     out[23] = 0;
     out[24..24 + nb.len()].copy_from_slice(nb);
 }
 
-fn read_slot_payload(slot_off: u32, size: usize) -> Result<Vec<u8>, &'static str> {
+/// Stream-read a file's payload from Flash in 4 KiB chunks (4 KiB peak scratch RAM).
+fn read_extent_payload(slot_off: u32, size: usize) -> Result<Vec<u8>, &'static str> {
     if size == 0 {
         return Ok(Vec::new());
     }
-    let aligned_len = (size + 3) & !3;
-    let mut words = vec![0u32; aligned_len / 4];
-    let bytes_mut = unsafe {
-        core::slice::from_raw_parts_mut(words.as_mut_ptr() as *mut u8, aligned_len)
+    let mut out = Vec::with_capacity(size);
+    let mut chunk_words = vec![0u32; SECTOR_SIZE / 4];
+    let chunk_bytes = unsafe {
+        core::slice::from_raw_parts_mut(chunk_words.as_mut_ptr() as *mut u8, SECTOR_SIZE)
     };
-    hal::flash_read(slot_off + HEADER_SIZE as u32, bytes_mut)?;
-    Ok(bytes_mut[..size].to_vec())
+
+    let mut rem = size;
+    let mut flash_off = slot_off + HEADER_SIZE as u32;
+    while rem > 0 {
+        let take = rem.min(SECTOR_SIZE);
+        let aligned = (take + 3) & !3;
+        hal::flash_read(flash_off, &mut chunk_bytes[..aligned])?;
+        out.extend_from_slice(&chunk_bytes[..take]);
+        flash_off += take as u32;
+        rem -= take;
+    }
+    Ok(out)
 }
 
-fn write_slot(slot_off: u32, entry: &FileEntry, data: &[u8]) -> Result<(), &'static str> {
+/// Erase the header sector of EVERY slot in `start_slot..start_slot+span` so no
+/// stale or ghost headers can remain anywhere in an invalidated/deleted extent.
+fn invalidate_extent(base: u32, start_slot: usize, span: usize) -> Result<(), &'static str> {
+    for s in 0..span {
+        let off = base + ((start_slot + s) as u32) * (SLOT_SIZE as u32);
+        hal::flash_erase_sector(off)?;
+    }
+    Ok(())
+}
+
+/// Stream-write an extent in 4 KiB sector chunks (only 4 KiB scratch RAM even for 64 KiB files).
+/// Erases all required sectors first, writes payload sectors 1..N, writes sector 0 payload,
+/// and commits the 128 B CRC32 header LAST so mid-write power loss never leaves a corrupt file.
+fn write_extent(slot_off: u32, entry: &FileEntry, data: &[u8]) -> Result<(), &'static str> {
     let total_raw = HEADER_SIZE + data.len();
     let sectors_needed = (total_raw + SECTOR_SIZE - 1) / SECTOR_SIZE;
+
+    // Erase all 4 KiB sectors to be written (automatically covers every slot header in `0..entry.span`)
     for s in 0..sectors_needed {
         hal::flash_erase_sector(slot_off + (s as u32) * (SECTOR_SIZE as u32))?;
     }
 
-    let aligned_len = (total_raw + 3) & !3;
-    let mut words = vec![0xFFFF_FFFFu32; aligned_len / 4];
-    let buf = unsafe {
-        core::slice::from_raw_parts_mut(words.as_mut_ptr() as *mut u8, aligned_len)
+    let mut sec_words = vec![0xFFFF_FFFFu32; SECTOR_SIZE / 4];
+    let sec_buf = unsafe {
+        core::slice::from_raw_parts_mut(sec_words.as_mut_ptr() as *mut u8, SECTOR_SIZE)
     };
 
-    // Write payload first, then header last so power cut before header leaves slot invalid
-    buf[HEADER_SIZE..HEADER_SIZE + data.len()].copy_from_slice(data);
-    if data.len() > 0 {
-        let payload_aligned = (data.len() + 3) & !3;
-        hal::flash_write(
-            slot_off + HEADER_SIZE as u32,
-            &buf[HEADER_SIZE..HEADER_SIZE + payload_aligned],
-        )?;
+    // 1. Write payload bytes residing in sectors 1..sectors_needed
+    let first_sec_cap = SECTOR_SIZE - HEADER_SIZE;
+    if data.len() > first_sec_cap {
+        let mut data_pos = first_sec_cap;
+        let mut sec_idx = 1usize;
+        while data_pos < data.len() {
+            let take = (data.len() - data_pos).min(SECTOR_SIZE);
+            let aligned = (take + 3) & !3;
+            sec_buf[..aligned].fill(0xFF);
+            sec_buf[..take].copy_from_slice(&data[data_pos..data_pos + take]);
+            hal::flash_write(
+                slot_off + (sec_idx as u32) * (SECTOR_SIZE as u32),
+                &sec_buf[..aligned],
+            )?;
+            data_pos += take;
+            sec_idx += 1;
+        }
     }
 
-    encode_header(entry, &mut buf[..HEADER_SIZE]);
-    hal::flash_write(slot_off, &buf[..HEADER_SIZE])?;
+    // 2. Write payload bytes residing in sector 0 ([HEADER_SIZE..])
+    let sec0_data_len = data.len().min(first_sec_cap);
+    if sec0_data_len > 0 {
+        let aligned = (sec0_data_len + 3) & !3;
+        sec_buf[..aligned].fill(0xFF);
+        sec_buf[..sec0_data_len].copy_from_slice(&data[..sec0_data_len]);
+        hal::flash_write(slot_off + HEADER_SIZE as u32, &sec_buf[..aligned])?;
+    }
+
+    // 3. Commit 128 B CRC32 header LAST at sector 0 offset 0
+    encode_header(entry, &mut sec_buf[..HEADER_SIZE]);
+    hal::flash_write(slot_off, &sec_buf[..HEADER_SIZE])?;
     Ok(())
 }
 
-/// Zero-stack-scratch insertion sort for small MolyFS directories (<= 32 slots).
-/// Avoids Rust's `alloc::slice::sort_by` (driftsort) which reserves a 4 KiB stack buffer!
+/// Zero-stack-scratch insertion sort by filename (avoids Rust's 4 KiB driftsort frame).
 fn sort_entries_by_name(entries: &mut [FileEntry]) {
     for i in 1..entries.len() {
         let mut j = i;
@@ -227,94 +321,118 @@ fn sort_entries_by_name(entries: &mut [FileEntry]) {
     }
 }
 
-/// Mount `MolyFS` at boot by scanning all 16 KiB slots and verifying payload CRC32.
-/// Resolves any interrupted copy-on-write duplicate by keeping the highest `seq`.
+/// Zero-stack-scratch insertion sort by `seq` descending (newest revision first).
+fn sort_entries_by_seq_desc(entries: &mut [FileEntry]) {
+    for i in 1..entries.len() {
+        let mut j = i;
+        while j > 0 && entries[j].seq > entries[j - 1].seq {
+            entries.swap(j, j - 1);
+            j -= 1;
+        }
+    }
+}
+
+/// Mount `MolyFS v2` at boot by scanning all 16 KiB slots and verifying payload CRC32.
+///
+/// Uses a 3-pass sequence-ordered mount:
+/// 1. Collect all slots whose `MFS2` header and full extent payload pass CRC32.
+/// 2. Sort candidates descending by `seq` and accept only disjoint extents (guaranteeing
+///    that continuation-slot bytes can never masquerade as headers, and interrupted COW
+///    duplicates always resolve to the newest revision).
+/// 3. Invalidate stale/corrupt slots strictly outside every accepted live extent.
 pub fn init() -> FsStats {
+    let empty_stats = FsStats {
+        base: 0,
+        total_bytes: 0,
+        file_count: 0,
+        max_slots: 0,
+        used_slots: 0,
+        used_bytes: 0,
+    };
     let Some(geo) = hal::flash_geometry() else {
-        let mut inner = FS.lock();
-        *inner = FsInner::empty();
-        return FsStats {
-            base: 0,
-            total_bytes: 0,
-            max_slots: 0,
-            used_slots: 0,
-            used_bytes: 0,
-        };
+        *FS.lock() = FsInner::empty();
+        return empty_stats;
     };
     if geo.sector_size as usize != SECTOR_SIZE || geo.write_align > 4 {
-        let mut inner = FS.lock();
-        *inner = FsInner::empty();
-        return FsStats {
-            base: 0,
-            total_bytes: 0,
-            max_slots: 0,
-            used_slots: 0,
-            used_bytes: 0,
-        };
+        *FS.lock() = FsInner::empty();
+        return empty_stats;
     }
     let (base, size) = hal::flash_fs_region();
     let max_slots = (size as usize) / SLOT_SIZE;
     if max_slots == 0 {
-        let mut inner = FS.lock();
-        *inner = FsInner::empty();
-        return FsStats {
-            base: 0,
-            total_bytes: 0,
-            max_slots: 0,
-            used_slots: 0,
-            used_bytes: 0,
-        };
+        *FS.lock() = FsInner::empty();
+        return empty_stats;
     }
-    let mut valid: Vec<FileEntry> = Vec::new();
-    let mut stale_slots: Vec<u32> = Vec::new();
-    let mut max_seq: u32 = 0;
+
+    let mut candidates: Vec<FileEntry> = Vec::new();
+    let mut corrupt_slots: Vec<usize> = Vec::new();
 
     let mut hdr_words = [0u32; HEADER_SIZE / 4];
     let hdr_bytes = unsafe {
         core::slice::from_raw_parts_mut(hdr_words.as_mut_ptr() as *mut u8, HEADER_SIZE)
     };
 
+    // Pass 1: Discover all CRC32-verified candidate extents
     for slot in 0..max_slots {
         let off = base + (slot as u32) * (SLOT_SIZE as u32);
         if hal::flash_read(off, hdr_bytes).is_err() {
             continue;
         }
-        let Some(entry) = parse_header(hdr_bytes, slot) else {
+        let Some(entry) = parse_header(hdr_bytes, slot, max_slots) else {
             continue;
         };
-        let Ok(payload) = read_slot_payload(off, entry.size) else {
+        let Ok(payload) = read_extent_payload(off, entry.size) else {
             continue;
         };
         if crc32(&payload) != entry.crc32 {
-            stale_slots.push(off);
+            corrupt_slots.push(slot);
             continue;
         }
+        candidates.push(entry);
+    }
+
+    // Pass 2: Accept highest-`seq` non-overlapping revision per filename
+    sort_entries_by_seq_desc(&mut candidates);
+    let mut valid: Vec<FileEntry> = Vec::new();
+    let mut occupied = vec![false; max_slots];
+    let mut stale_extents: Vec<(usize, usize)> = Vec::new();
+    let mut max_seq: u32 = 0;
+
+    for entry in candidates {
         if entry.seq > max_seq {
             max_seq = entry.seq;
         }
-
-        if let Some(pos) = valid.iter().position(|e| e.name == entry.name) {
-            if entry.seq > valid[pos].seq {
-                let old_off = base + (valid[pos].slot as u32) * (SLOT_SIZE as u32);
-                stale_slots.push(old_off);
-                valid[pos] = entry;
-            } else {
-                stale_slots.push(off);
-            }
-        } else {
-            valid.push(entry);
+        let overlaps = (entry.slot..entry.slot + entry.span).any(|s| occupied[s]);
+        let dup_name = valid.iter().any(|e| e.name == entry.name);
+        if overlaps || dup_name {
+            stale_extents.push((entry.slot, entry.span));
+            continue;
         }
+        for s in entry.slot..entry.slot + entry.span {
+            occupied[s] = true;
+        }
+        valid.push(entry);
     }
 
-    // Clean up any stale/duplicate slots left by a mid-write power loss
-    for off in stale_slots {
-        let _ = hal::flash_erase_sector(off);
+    // Pass 3: Reclaim stale/corrupt slots strictly outside any accepted live extent
+    for slot in corrupt_slots {
+        if !occupied[slot] {
+            let _ = hal::flash_erase_sector(base + (slot as u32) * (SLOT_SIZE as u32));
+        }
+    }
+    for (start, span) in stale_extents {
+        for s in start..start + span {
+            if !occupied[s] {
+                let _ = hal::flash_erase_sector(base + (s as u32) * (SLOT_SIZE as u32));
+            }
+        }
     }
 
     sort_entries_by_name(&mut valid);
 
     let used_bytes: usize = valid.iter().map(|e| e.size).sum();
-    let used_slots = valid.len();
+    let used_slots: usize = valid.iter().map(|e| e.span).sum();
+    let file_count = valid.len();
     {
         let mut inner = FS.lock();
         inner.base = base;
@@ -327,6 +445,7 @@ pub fn init() -> FsStats {
     FsStats {
         base,
         total_bytes: size,
+        file_count,
         max_slots,
         used_slots,
         used_bytes,
@@ -338,8 +457,9 @@ pub fn stats() -> FsStats {
     FsStats {
         base: inner.base,
         total_bytes: inner.size,
+        file_count: inner.entries.len(),
         max_slots: inner.max_slots,
-        used_slots: inner.entries.len(),
+        used_slots: inner.entries.iter().map(|e| e.span).sum(),
         used_bytes: inner.entries.iter().map(|e| e.size).sum(),
     }
 }
@@ -368,7 +488,7 @@ pub fn read(name: &str) -> Result<(FileEntry, Vec<u8>), &'static str> {
         let off = inner.slot_offset(e.slot);
         (e, off)
     };
-    let data = read_slot_payload(slot_off, entry.size)?;
+    let data = read_extent_payload(slot_off, entry.size)?;
     if crc32(&data) != entry.crc32 {
         return Err("file CRC32 mismatch on Flash");
     }
@@ -381,38 +501,52 @@ pub fn read_text(name: &str) -> Result<(FileEntry, String), &'static str> {
     Ok((entry, text))
 }
 
-/// Atomically create or overwrite a file in `MolyFS` using copy-on-write across slots.
+/// Atomically create or overwrite a file in `MolyFS v2` using copy-on-write across contiguous slots.
 pub fn write(name: &str, data: &[u8], flags: u16) -> Result<FileEntry, &'static str> {
     validate_name(name)?;
     if data.len() > MAX_FILE_SIZE {
-        return Err("file exceeds 16,256-byte slot limit");
+        return Err("file exceeds 65,408-byte MolyFS v2 limit");
     }
+    let need_span = slots_for_size(data.len());
 
-    let (target_slot, target_off, old_slot_off, seq) = {
+    let (base, target_slot, target_off, old_extent, seq) = {
         let inner = FS.lock();
         if inner.max_slots == 0 {
             return Err("MolyFS unsupported on this board (no Flash FS partition)");
         }
         let existing = inner.entries.iter().find(|e| e.name == name).cloned();
-        let free = inner.find_free_slot();
-        match (existing, free) {
+        let free_run = inner.find_free_run(need_span);
+        match (existing, free_run) {
             (Some(old), Some(new_slot)) => (
+                inner.base,
                 new_slot,
                 inner.slot_offset(new_slot),
-                Some(inner.slot_offset(old.slot)),
+                Some((old.slot, old.span)),
                 inner.next_seq,
             ),
-            (Some(old), None) => {
-                // Disk completely full (32/32): overwrite in place as fallback
-                (old.slot, inner.slot_offset(old.slot), None, inner.next_seq)
+            (Some(old), None) if need_span <= old.span => {
+                // Disk completely full: safe in-place overwrite when new size fits inside old extent
+                let trailing = if old.span > need_span {
+                    Some((old.slot + need_span, old.span - need_span))
+                } else {
+                    None
+                };
+                (
+                    inner.base,
+                    old.slot,
+                    inner.slot_offset(old.slot),
+                    trailing,
+                    inner.next_seq,
+                )
             }
             (None, Some(new_slot)) => (
+                inner.base,
                 new_slot,
                 inner.slot_offset(new_slot),
                 None,
                 inner.next_seq,
             ),
-            (None, None) => return Err("MolyFS full (32/32 file slots occupied)"),
+            _ => return Err("MolyFS full (not enough contiguous 16 KiB slots)"),
         }
     };
 
@@ -423,13 +557,14 @@ pub fn write(name: &str, data: &[u8], flags: u16) -> Result<FileEntry, &'static 
         crc32: crc32(data),
         seq,
         slot: target_slot,
+        span: need_span,
     };
 
-    write_slot(target_off, &entry, data)?;
+    write_extent(target_off, &entry, data)?;
 
-    // Invalidate old slot only AFTER the new slot is completely committed
-    if let Some(old_off) = old_slot_off {
-        let _ = hal::flash_erase_sector(old_off);
+    // Invalidate ALL slots of the replaced revision only AFTER the new extent is committed
+    if let Some((old_slot, old_span)) = old_extent {
+        let _ = invalidate_extent(base, old_slot, old_span);
     }
 
     {
@@ -465,7 +600,7 @@ pub fn append(name: &str, extra: &[u8]) -> Result<FileEntry, &'static str> {
     match read(name) {
         Ok((entry, mut data)) => {
             if data.len().saturating_add(extra.len()) > MAX_FILE_SIZE {
-                return Err("file exceeds 16,256-byte slot limit after append");
+                return Err("file exceeds 65,408-byte MolyFS v2 limit after append");
             }
             data.extend_from_slice(extra);
             write(name, &data, entry.flags)
@@ -484,7 +619,7 @@ pub fn copy(src: &str, dst: &str) -> Result<FileEntry, &'static str> {
     write(dst, &data, entry.flags & !FLAG_AUTORUN)
 }
 
-/// Rename/move `old_name` to `new_name` atomically (writes new slot first, then deletes old slot).
+/// Rename/move `old_name` to `new_name` atomically (writes new extent first, then deletes old extent).
 pub fn rename(old_name: &str, new_name: &str) -> Result<FileEntry, &'static str> {
     validate_name(new_name)?;
     if old_name == new_name {
@@ -497,7 +632,7 @@ pub fn rename(old_name: &str, new_name: &str) -> Result<FileEntry, &'static str>
 }
 
 pub fn delete(name: &str) -> Result<(), &'static str> {
-    let slot_off = {
+    let (base, slot, span) = {
         let mut inner = FS.lock();
         let pos = inner
             .entries
@@ -505,25 +640,21 @@ pub fn delete(name: &str) -> Result<(), &'static str> {
             .position(|e| e.name == name)
             .ok_or("file not found")?;
         let removed = inner.entries.remove(pos);
-        inner.slot_offset(removed.slot)
+        (inner.base, removed.slot, removed.span)
     };
-    hal::flash_erase_sector(slot_off)
+    invalidate_extent(base, slot, span)
 }
 
 pub fn format() -> Result<usize, &'static str> {
-    let offsets: Vec<u32> = {
+    let (base, extents): (u32, Vec<(usize, usize)>) = {
         let mut inner = FS.lock();
-        let offs = inner
-            .entries
-            .iter()
-            .map(|e| inner.slot_offset(e.slot))
-            .collect();
+        let exts = inner.entries.iter().map(|e| (e.slot, e.span)).collect();
         inner.entries.clear();
-        offs
+        (inner.base, exts)
     };
-    let count = offsets.len();
-    for off in offsets {
-        hal::flash_erase_sector(off)?;
+    let count = extents.len();
+    for (slot, span) in extents {
+        invalidate_extent(base, slot, span)?;
     }
     Ok(count)
 }

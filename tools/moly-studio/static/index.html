@@ -4,18 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Moly Studio — Moly OS Hardware Workbench</title>
-  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="icon" type="image/svg+xml" href="/static/moly-logo.svg" />
+  <link rel="stylesheet" href="/static/style.css?v=1.3.0" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <button class="btn btn-icon btn-sidebar-toggle" id="btnToggleSidebar" data-i18n-title="sidebar.toggle" title="收起 / 展开侧边栏 (Ctrl+B)">◧</button>
-      <div class="brand-logo">M</div>
+      <button class="brand-logo" id="btnMolyCharm" type="button" title="Moly OS" aria-label="Moly OS">
+        <img src="/static/moly-logo.svg" alt="Moly OS" />
+      </button>
       <div class="brand-text">
         <div class="brand-title">
           Moly Studio
-          <span class="pill pill-ver" id="osVersionBadge">v1.2.0</span>
-          <button class="pumpkin-charm" id="btnMolyCharm" type="button" title="Moly — Cute · Free · Powerful 🎃" aria-label="Moly charm">🎃</button>
+          <span class="pill pill-ver" id="osVersionBadge">v1.3.0</span>
         </div>
         <div class="brand-sub" id="brandSubtitle" data-i18n="brand.sub">跨架构物联网抢占式操作系统工作台</div>
       </div>
@@ -415,6 +417,7 @@
                 <option value="ble_wifi_batch" data-i18n="tpl.ble_wifi_batch">ble_wifi_batch.moly（科研分时采集：BLE RSSI → MolyFS → Wi-Fi 批量上报）</option>
                 <option value="rust_hello_mapp" data-i18n="tpl.rust_hello_mapp">🦀 hello.rs（标准 Rust → 跨架构 Wasm32 .mapp 沙箱）</option>
                 <option value="rust_sensor_mapp" data-i18n="tpl.rust_sensor_mapp">🦀 dht20_rust.rs（标准 Rust I2C DHT20 + 波形遥测 .mapp）</option>
+                <option value="rust_mesh_mapp" data-i18n="tpl.rust_mesh_mapp">🦀 mesh_node.rs（标准 Rust 跨芯片自组织节点 .mapp）</option>
               </select>
             </div>
             <div class="row" style="gap:5px; flex-wrap:wrap;">
@@ -450,7 +453,7 @@
     </section>
   </main>
 
-  <script src="/static/app.js?v=1.2.0"></script>
-  <script src="/static/iot_v1.js?v=1.2.0"></script>
+  <script src="/static/app.js?v=1.3.0"></script>
+  <script src="/static/iot_v1.js?v=1.3.0"></script>
 </body>
 </html>

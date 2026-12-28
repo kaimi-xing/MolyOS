@@ -1,8 +1,8 @@
-# Moly OS v1.2.0 开发与跨芯片移植文档（开发者手册）
+# Moly OS v1.3.0 开发与跨芯片移植文档（开发者手册）
 
-> **内核架构设计 · `HAL v1` 冻结契约 · `moly-net` / `moly-osal` / `moly-sdk` 复用层 · Wasm32 `.mapp` 沙箱 · 跨架构移植实战**
+> **可裁剪微内核架构 · `HAL v1` 冻结契约 · `MolyFS v2` · `moly-net` / `moly-osal` / `moly-sdk` 复用层 · Wasm32 `.mapp` 沙箱 · 跨架构移植实战**
 >
-> **版本**：`v1.2.0` ｜ **作者**：`kaimi-xing` ｜ **文档语言**：中文 / [English](DEVELOPER_GUIDE_EN.md) ｜ **使用手册**：[用户手册（中文）](USER_GUIDE_ZH.md) / [User Guide (EN)](USER_GUIDE_EN.md)
+> **版本**：`v1.3.0` ｜ **作者**：`kaimi-xing` ｜ **文档语言**：中文 / [English](DEVELOPER_GUIDE_EN.md) ｜ **使用手册**：[用户手册（中文）](USER_GUIDE_ZH.md) / [User Guide (EN)](USER_GUIDE_EN.md)
 
 ---
 
@@ -83,14 +83,14 @@ flowchart TD
 
 1. **Flash KV（`crates/moly-core/src/kv.rs`）**
    - 魔数 `0x4D4F_4C59 ("MOLY")`，版本号 `1`，`4 KiB` 扇区 + `16 B` 头部（含 CRC32），单键最长 `64 B`、单值最长 `256 B`。
-2. **`MolyFS`（`crates/moly-core/src/fs.rs`）**
-   - 魔数 `0x4D46_5331 ("MFS1")`，按固定 **`16 KiB` 槽位**（`4 × 4 KiB` Flash 扇区）组织：前 `128 B` 为元数据头（文件名最多 48 B、载荷长度、标志位 `FLAG_AUTORUN=0x01`/`FLAG_BINARY=0x02`、递增版本号 `seq`、CRC32），后 **`16,256 B`** 为载荷数据。
-   - **写时复制（Copy-on-Write）防断电机制**：覆写已有文件时，内核先找一个空闲槽位写入新载荷与 `seq + 1` 的完整 CRC32 头部，**确认新槽位提交成功后才擦除旧槽位**；即使写入瞬间突然断电，开机扫描仍会回退到旧版本完好副本。
-   - 内存占用极低：RAM 仅常驻约 `2 KiB` 元数据索引表，文件内容按需直读 SPI Flash。
+2. **`MolyFS v2`（`crates/moly-core/src/fs.rs`）**
+   - 魔数 `0x4D46_5332 ("MFS2")`，版本号 `2`，以 **`16 KiB` 为基本分配块**（`4 × 4 KiB` Flash 扇区），支持 **`1..=4` 个连续块扩展**（单文件最大 **`65,408 B`**，ESP32-C3 分区 `0x300000..0x400000` 共 `64` 块 = `1,024 KiB`）。
+   - **完整占位图 + 流式 4 KiB 写时复制（Copy-on-Write）**：写入前扫描全部 `64` 块占位图寻找不重叠的连续空闲区间，按 4 KiB 扇区流式写入载荷（即使写 64 KiB 文件，峰值额外堆内存也仅 `4 KiB`），最后提交 `128 B` CRC32 头部后再擦除旧版本的全部连续块；开机采用 3 趟按 `seq` 降序挂载，天然防断电、防副槽伪头部。
+   - **Cargo `[features]` 模块化裁剪**：`moly-core` 提供 `default = ["shell", "repl", "mapp"]`（`repl` 自动依赖 `shell`，`mapp` 可完全独立无壳运行）；在 ARM Cortex-M3 上实测 `--no-default-features` 纯微内核 `.text` 仅 **`28.7 KiB`**，`--features mapp` 无头部署核仅 **`88.5 KiB`**。
 
 ### 2.5 Rust-Lite 硬件交互引擎（`crates/moly-core/src/repl/`）
 
-- 轻量化三段式执行管线：`lexer.rs`（词法）→ `parser.rs`（递归下降 AST，支持多行括号续行）→ `eval.rs`（求值器）。
+- 轻量化三段式执行管线：`lexer.rs`（词法，带精确行号）→ `parser.rs`（混合语句 + 扁平 Pratt 优先级爬升表达式解析器，最大嵌套深度 32，防止栈溢出）→ `eval.rs`（求值器）。
 - 协作取消机制：循环、睡眠与阻塞 I/O 均检查 `uart::foreground_cancel_flag()`（前台 `Ctrl+C`）与 `task::is_current_cancelled()`（后台 `kill`），确保任何用户死循环都能毫秒级安全退出并 100% 回收堆对象。
 
 ---

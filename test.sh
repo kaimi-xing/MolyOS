@@ -37,9 +37,10 @@ u1_rx_buf = bytearray()
 stop_flag = False
 replied_at = False
 replied_hex = False
+replied_mesh = False
 
 def virtual_iot_module():
-    global replied_at, replied_hex
+    global replied_at, replied_hex, replied_mesh
     srv.settimeout(12.0)
     try:
         conn, _ = srv.accept()
@@ -58,6 +59,9 @@ def virtual_iot_module():
             if not replied_hex and bytes([0xAA, 0x55, 0x01, 0x0D]) in u1_rx_buf:
                 replied_hex = True
                 conn.sendall(bytes([0x55, 0xAA, 0x99, 0x0D]))
+            if not replied_mesh and b"PING:MOLY\r\n" in u1_rx_buf:
+                replied_mesh = True
+                conn.sendall(b"PONG:PEER\r\n")
         except socket.timeout:
             pass
         except Exception:
@@ -108,7 +112,7 @@ def check(suite, desc, cond, detail=""):
 boot_raw = read_for(1.5)
 boot_moly = boot_raw.split(b"Loaded app from partition at offset 0x10000")[-1]
 boot_txt = boot_moly.decode("utf-8", errors="replace")
-check("T1-Boot", "ESP32-C3 ROM -> 2nd-stage -> Moly OS v1.2.0 booted", "Moly OS v1.2.0" in boot_txt and "moly>" in boot_txt, boot_txt[-200:])
+check("T1-Boot", "ESP32-C3 ROM -> 2nd-stage -> Moly OS v1.3.0 booted", "Moly OS v1.3.0" in boot_txt and "moly>" in boot_txt, boot_txt[-200:])
 check("T1-Boot", "Default plain-text mode emits 0 ANSI ESC bytes", b"\x1b" not in boot_moly)
 info_txt = cmd("info", 0.3).decode("utf-8", errors="replace")
 check("T1-Boot", "`info` reports ESP32-C3 160MHz / 400KiB / 1000Hz / HAL ABI v1.0", "ESP32-C3" in info_txt and "160 MHz" in info_txt and "1000 Hz" in info_txt and "HAL ABI     : v1.0" in info_txt)
@@ -328,7 +332,7 @@ reb2 = cmd("reboot", 1.8).decode("utf-8", errors="replace")
 ps_reb = cmd("ps", 0.3).decode("utf-8", errors="replace")
 kv_mfs = cmd("kv get mfs_boot", 0.25).decode("utf-8", errors="replace")
 check("T18-Autorun", "MolyFS file survives reboot & auto-starts concurrently (`auto_demo.moly`)",
-      "MolyFS: 1/32 files" in reb2 and "Autorun: 1 task(s)" in reb2 and "auto_demo.moly" in ps_reb and "ran_ok" in kv_mfs,
+      "MolyFS: 1 file(s) (1/64 slots)" in reb2 and "Autorun: 1 task(s)" in reb2 and "auto_demo.moly" in ps_reb and "ran_ok" in kv_mfs,
       reb2[-250:] + ps_reb + kv_mfs)
 
 # Clean up autorun file & format check
@@ -524,6 +528,48 @@ if _hello_p.exists() and _trap_p.exists():
           "MFS_UPLOAD_OK trap.mapp" in up_t and "Trapped:" in ex_t and "unreachable" in ex_t and "PASS: zero leak & complete coalescing!" in mem_after,
           ex_t[-200:] + mem_after[-200:])
 
+    # T33: MolyFS v2 multi-slot extents (>16 KiB: 24 KiB 2-slot -> COW 36 KiB 3-slot -> full reclaim)
+    big_24k = bytes((i * 37 + 13) & 0xFF for i in range(24576))
+    big_36k = bytes((i * 73 + 5) & 0xFF for i in range(36000))
+    def _upload_large(fname, raw):
+        r0 = cmd(f"fs upload {fname} 2", 0.35).decode("utf-8", errors="replace")
+        if "MFS_UPLOAD_READY" not in r0:
+            return r0
+        enc = _b64.b64encode(raw).decode("ascii")
+        for i in range(0, len(enc), 120):
+            os.write(master, (enc[i:i+120] + "\r").encode("ascii"))
+            time.sleep(0.012)
+        crc = _zlib.crc32(raw) & 0xFFFFFFFF
+        return cmd(f"EOF {crc:08X}", 1.4).decode("utf-8", errors="replace")
+
+    up_24 = _upload_large("big.bin", big_24k)
+    ls_24 = cmd("ls --raw", 0.35).decode("utf-8", errors="replace")
+    up_36 = _upload_large("big.bin", big_36k)
+    ls_36 = cmd("ls --raw", 0.35).decode("utf-8", errors="replace")
+    cmd("rm big.bin", 0.4)
+    ls_0 = cmd("ls --raw", 0.35).decode("utf-8", errors="replace")
+    check("T33-MolyFS-v2-MultiSlot", "24 KiB (2-slot) -> COW 36 KiB (3-slot) -> rm reclaims all slots @ 0x300000 (1024 KiB)",
+          f"MFS_UPLOAD_OK big.bin 24576 2 {_zlib.crc32(big_24k) & 0xFFFFFFFF:08X}" in up_24
+          and "S 2 64 24576 1048576" in ls_24
+          and f"MFS_UPLOAD_OK big.bin 36000 2 {_zlib.crc32(big_36k) & 0xFFFFFFFF:08X}" in up_36
+          and "S 3 64 36000 1048576" in ls_36
+          and "S 0 64 0 1048576" in ls_0,
+          up_24[-120:] + ls_24 + up_36[-120:] + ls_36 + ls_0)
+
+    # T34: Cross-chip self-organizing `.mapp` (board::caps -> GATEWAY, IPC round-trip, UART1 peer ping-pong)
+    _mesh_p = _pl.Path("examples/mapp-mesh-node/target/wasm32-unknown-unknown/release/mapp_mesh_node.wasm")
+    if _mesh_p.exists():
+        up_m = _upload_bin("mesh.mapp", _mesh_p.read_bytes())
+        ex_m = cmd("mapp exec mesh.mapp", 1.2).decode("utf-8", errors="replace")
+        cmd("rm mesh.mapp", 0.3)
+        check("T34-Mapp-MeshNode", "Cross-chip `.mapp` self-detects GATEWAY role, passes IPC & UART1 peer ping-pong",
+              "MFS_UPLOAD_OK mesh.mapp" in up_m
+              and "role=GATEWAY" in ex_m
+              and "ipc_roundtrip=OK" in ex_m
+              and "uart1_peer='PONG:PEER'" in ex_m
+              and "code=0" in ex_m,
+              up_m[-120:] + ex_m[-300:])
+
 stop_flag = True
 proc.terminate()
 try:
@@ -535,7 +581,7 @@ srv.close()
 
 passed = sum(1 for r in results if r[1] == "PASS")
 total = len(results)
-print(f"\n=== MOLY OS v1.2.0 REGRESSION SUITE: {passed}/{total} PASSED ===")
+print(f"\n=== MOLY OS v1.3.0 REGRESSION SUITE: {passed}/{total} PASSED ===")
 sys.exit(0 if passed == total else 1)
 PY
 rm -f "$TEST_FLASH"

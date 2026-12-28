@@ -340,8 +340,11 @@ fn execute_source(src: &str, env: &mut Env) {
 /// Parse & launch a `.moly` script or `.mapp` Wasm32 binary stored in `MolyFS` as a background task.
 pub fn run_file_bg(name: &str) -> Result<usize, &'static str> {
     let (entry, raw) = crate::fs::read(name)?;
-    if entry.is_binary() || crate::mapp::is_wasm_binary(&raw) {
+    if entry.is_binary() || raw.starts_with(b"\0asm") {
+        #[cfg(feature = "mapp")]
         return crate::mapp::run_bytes_bg(name, raw);
+        #[cfg(not(feature = "mapp"))]
+        return Err("binary .mapp execution requires `mapp` kernel feature");
     }
     let src = String::from_utf8(raw).map_err(|_| "file is binary (not valid UTF-8)")?;
     let tokens = lexer::tokenize(&src).map_err(|e| {
@@ -367,7 +370,8 @@ pub fn run_file_bg(name: &str) -> Result<usize, &'static str> {
 /// Parse & run a `.moly` script or `.mapp` Wasm32 binary stored in `MolyFS` synchronously (`Ctrl+C` abortable).
 pub fn run_file_fg(name: &str) -> Result<Val, &'static str> {
     let (entry, raw) = crate::fs::read(name)?;
-    if entry.is_binary() || crate::mapp::is_wasm_binary(&raw) {
+    if entry.is_binary() || raw.starts_with(b"\0asm") {
+        #[cfg(feature = "mapp")]
         return match crate::mapp::run_bytes_fg(name, &raw) {
             Ok((code, _ram)) => Ok(Val::Int(code as i64)),
             Err(e) => {
@@ -375,6 +379,8 @@ pub fn run_file_fg(name: &str) -> Result<Val, &'static str> {
                 Err("mapp execution trapped")
             }
         };
+        #[cfg(not(feature = "mapp"))]
+        return Err("binary .mapp execution requires `mapp` kernel feature");
     }
     let src = String::from_utf8(raw).map_err(|_| "file is binary (not valid UTF-8)")?;
     let tokens = lexer::tokenize(&src).map_err(|e| {

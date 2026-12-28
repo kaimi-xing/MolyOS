@@ -89,7 +89,7 @@ pub fn http_post(url: &str, body: &str, timeout_ms: u32) -> Result<HttpResponse,
 
 fn validate_http_url(url: &str) -> Result<(), &'static str> {
     if url.starts_with("https://") {
-        return Err("HTTPS/TLS not yet enabled in v1.2.0 (use http:// URL)");
+        return Err("HTTPS/TLS not yet enabled in v1.3.0 (use http:// URL)");
     }
     if !url.starts_with("http://") || url.len() <= 7 {
         return Err("invalid URL (expected http://host[:port]/path)");
@@ -195,13 +195,13 @@ pub fn fetch_to_fs(url: &str, filename: &str) -> Result<fs::FileEntry, &'static 
         (&decoded, true)
     } else {
         let raw = resp.body.as_bytes();
-        let bin = crate::mapp::is_wasm_binary(raw)
+        let bin = raw.starts_with(b"\0asm")
             || filename.ends_with(".mapp")
             || filename.ends_with(".wasm");
         (raw, bin)
     };
     if payload.len() > fs::MAX_FILE_SIZE {
-        return Err("downloaded file exceeds 16256 B MolyFS limit");
+        return Err("downloaded file exceeds 65408 B MolyFS v2 limit");
     }
     let mut flags = fs::get_entry(filename).map(|e| e.flags).unwrap_or(0);
     if is_bin {

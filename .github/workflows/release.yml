@@ -22,8 +22,10 @@ jobs:
       - name: Run static architecture & hygiene guard (22 checks)
         run: bash check-arch.sh
 
-      - name: Verify Moly Studio Python syntax
-        run: python3 -m py_compile tools/moly-studio/server.py
+      - name: Verify Moly Studio & CLI Python syntax
+        run: |
+          python3 -m py_compile tools/moly-studio/server.py
+          python3 -m py_compile tools/moly-cli/moly.py
 
   multi-arch-qemu:
     name: Cross-ISA QEMU Suites (RV32 / ARM Cortex-M3 / RV64)
@@ -59,11 +61,18 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-multiarch-
 
-      - name: Build cross-ISA Wasm32 Rust .mapp fixtures (mapp-hello & mapp-trap-test)
+      - name: Gate 2b — Verify Cargo feature modularity (bare microkernel & headless mapp)
+        run: |
+          CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo check -p moly-core --release --target riscv32imc-unknown-none-elf --no-default-features
+          CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo check -p moly-core --release --target riscv32imc-unknown-none-elf --no-default-features --features mapp
+          CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo check -p moly-core --release --target riscv32imc-unknown-none-elf --no-default-features --features shell
+
+      - name: Build cross-ISA Wasm32 Rust .mapp fixtures (hello, trap-test, mesh-node)
         run: |
           (cd examples/mapp-hello && cargo build --release)
           (cd examples/mapp-trap-test && cargo build --release)
-          ls -lh examples/mapp-hello/target/wasm32-unknown-unknown/release/mapp_hello.wasm examples/mapp-trap-test/target/wasm32-unknown-unknown/release/mapp_trap_test.wasm
+          (cd examples/mapp-mesh-node && cargo build --release)
+          ls -lh examples/mapp-hello/target/wasm32-unknown-unknown/release/mapp_hello.wasm examples/mapp-trap-test/target/wasm32-unknown-unknown/release/mapp_trap_test.wasm examples/mapp-mesh-node/target/wasm32-unknown-unknown/release/mapp_mesh_node.wasm
 
       - name: Gate 3 — QEMU RISC-V 32 virt (27 tests)
         run: |
@@ -160,11 +169,11 @@ jobs:
           Pre-built 4 MiB merged Flash image for **Seeed Studio XIAO ESP32-C3**, ESP32-C3 DevKitM-1, Wokwi, and Espressif QEMU.
 
           ### Highlights
-          - **Write Once, Run Everywhere — Zero-Dep Wasm32 `.mapp` Sandbox + `moly-sdk`**: Compile standard \`#![no_std] #![forbid(unsafe_code)]\` Rust apps with \`cargo build --target wasm32-unknown-unknown --release\` into 2–8 KiB \`.mapp\` binaries and hot-deploy over serial, RAM stream, or cable-free LAN OTA across **ESP32-C3, ARM Cortex-M3, RV32, and 64-bit RV64** with strict memory isolation, panic trap containment, and 0-byte kernel leak.
-          - **Pure \`no_std\` Rust 1000 Hz Preemptive Kernel**: 5-level priority + 5 ms RR scheduler, coalescing heap, zero-leak task teardown, copy-on-write CRC32 \`MolyFS\` (512 KiB), persistent Flash KV (24 KiB), and Rust-Lite hardware REPL (with \`line N:\` errors and \`+=\`/\`-=\`).
-          - **Native Single-Chip Wireless (Zero FreeRTOS / Zero ESP-IDF)**: 2.4 GHz Wi-Fi (WPA2/WPA3) + \`smoltcp\` TCP/IP/DHCP/DNS/UDP/HTTP/1.1 + SNTP + pure-Rust MQTT 3.1.1 + BLE 5.0 scanner & discoverable beacon advertiser (\`ble::adv_start\`) + \`HAL v1\` \`PowerOps\` (clock-scaled WFI light sleep & RTC timer deep sleep).
-          - **Frozen \`HAL v1\` ABI (13 Core + 10 Optional Slots) Proven Across 3 CPU ISAs & 4 Chips**: ESP32-C3, QEMU RV32 \`virt\`, ARM V2M-MPS2 AN385 (Cortex-M3), and 64-bit SiFive Freedom U540.
-          - **Moly Studio ${GITHUB_REF_NAME} Trilingual Workbench (\`EN / 中文 / 日本語\`)**: 1-click flashing, **🦀 Build & Run \`.mapp\`** local/WSL2 Rust compiler integration, 4-board QEMU hot-switching, Wi-Fi/KV/NTP/BLE/MQTT console, cable-free LAN OTA (for both \`.moly\` and \`.mapp\`), and real-time HTML5 Canvas telemetry chart.
+          - **Modular Cargo \`[features]\` Microkernel (\`28.7 KiB\` Bare Footprint)**: Opt-in \`shell\` / \`repl\` / \`mapp\` features statically gated in CI — bare microkernel compiles to \`28.7 KiB\`, headless \`.mapp\` node to \`88.5 KiB\` (measured on ARM Cortex-M3), while default dev builds keep full Shell + REPL + Wasm32 sandbox.
+          - **4 MiB Flash Map & \`MolyFS v2\` (1 MiB @ \`0x300000\`, Up to 64 KiB Multi-Slot Extents)**: 1,504 KiB \`app_0\` + 1,504 KiB reserved \`app_1\` (for future A/B kernel OTA rollback) + 1,024 KiB \`MolyFS v2\` (64 × 16 KiB slots, 1..4 contiguous slots/file, full occupancy bitmap, 4 KiB streaming COW, NVS KV preserved at \`0x9000\`).
+          - **Cross-Chip Self-Organizing Wasm32 \`.mapp\` Sandbox + \`moly-sdk\` + \`moly-cli\`**: Expanded host ABI with \`board::caps/name/arch\`, direct inter-MCU \`uart1\`, blocking \`ipc\`, and bidirectional \`http\`/\`mqtt\`. The exact same compiled Rust binary auto-detects \`GATEWAY\` on ESP32-C3 and \`WORKER\` on ARM Cortex-M3 / RV32 / 64-bit RV64! Plus standalone \`tools/moly-cli/moly.py\` (\`new\` / \`build\` / \`push\` / \`info\`) for multi-file Cargo projects.
+          - **Native Single-Chip Wireless (Zero FreeRTOS / Zero ESP-IDF)**: 2.4 GHz Wi-Fi (WPA2/WPA3) + \`smoltcp\` TCP/IP/DHCP/DNS/UDP/HTTP/1.1 + SNTP + pure-Rust MQTT 3.1.1 + BLE 5.0 scanner & beacon advertiser + \`HAL v1\` \`PowerOps\` (clock-scaled WFI light sleep & RTC timer deep sleep).
+          - **Moly Studio ${GITHUB_REF_NAME} Trilingual Workbench (\`EN / 中文 / 日本語\`)**: Official SVG logo & favicon, 1-click flashing, **🦀 Build & Run \`.mapp\`**, 4-board QEMU hot-switching, auto-refreshing task explorer, Wi-Fi/KV/NTP/BLE/MQTT console, cable-free LAN OTA (up to 64 KiB), and real-time HTML5 Canvas telemetry chart.
 
           ### One-Click Flash via Moly Studio
           Run \`python tools/moly-studio/server.py\` (or \`moly-studio.bat\`) → **GitHub Updates** → **Check** → **Download** \`moly-esp32c3-flash.bin\` → **Flash to ESP32-C3**.

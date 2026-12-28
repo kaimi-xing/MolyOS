@@ -13,7 +13,13 @@ path = "src/main.rs"
 test = false
 bench = false
 
+[features]
+default = ["shell", "repl", "mapp"]
+shell = ["moly-core/shell"]
+repl = ["moly-core/repl"]
+mapp = ["moly-core/mapp"]
+
 [dependencies]
-moly-core = { path = "../../crates/moly-core" }
+moly-core = { path = "../../crates/moly-core", default-features = false }
 moly-arch-riscv64 = { path = "../../crates/moly-arch-riscv64" }
 moly-app = { path = "../../crates/moly-app" }

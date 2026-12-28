@@ -8,4 +8,4 @@ repository.workspace = true
 description = "Chip-agnostic C-RTOS OSAL compatibility primitives (heap, semaphores, mutexes, queues, software timers, C tasks) built on moly-core"
 
 [dependencies]
-moly-core = { path = "../moly-core" }
+moly-core = { path = "../moly-core", default-features = false }

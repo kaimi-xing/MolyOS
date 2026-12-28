@@ -7,5 +7,13 @@ license.workspace = true
 repository.workspace = true
 description = "Zero-dependency no_std+alloc preemptive IoT OS kernel for Moly OS"
 
+# Modular compile-time features: keep the ~3,500-LOC microkernel strictly decoupled
+# from interactive Shell, Rust-Lite REPL, and Wasm32 `.mapp` runtime.
+[features]
+default = ["shell", "repl", "mapp"]
+shell = []
+repl = ["shell"]
+mapp = []
+
 # 100% zero external dependencies! Pure Rust core + alloc.
 [dependencies]

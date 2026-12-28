@@ -8,4 +8,4 @@ repository.workspace = true
 description = "32-bit RISC-V (RV32IMC) trap vector and preemptive context switch layer for Moly OS"
 
 [dependencies]
-moly-core = { path = "../moly-core" }
+moly-core = { path = "../moly-core", default-features = false }

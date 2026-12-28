@@ -43,7 +43,8 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-STUDIO_VERSION = "1.2.0"
+STUDIO_VERSION = "1.3.0"
+MAX_MFS_FILE_SIZE = 65408  # MolyFS v2: up to 4 contiguous 16 KiB slots (~64 KiB)
 STUDIO_DIR = Path(__file__).resolve().parent
 STATIC_DIR = STUDIO_DIR / "static"
 PROJECT_ROOT = STUDIO_DIR.parent.parent
@@ -397,11 +398,11 @@ class TerminalBridge:
         text = self._utf8_decoder.decode(raw, final=False)
         q = self._rpc_queue
         if q is not None:
-            clean = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", text).replace("\r\n", "\n").replace("\r", "\n")
-            self._rpc_line_buf += clean
+            self._rpc_line_buf += text.replace("\r\n", "\n").replace("\r", "\n")
             while "\n" in self._rpc_line_buf:
-                line, self._rpc_line_buf = self._rpc_line_buf.split("\n", 1)
-                q.put(line)
+                raw_line, self._rpc_line_buf = self._rpc_line_buf.split("\n", 1)
+                clean_line = re.sub(r"\x1b\[[0-9;?]*[A-Za-z]", "", raw_line)
+                q.put(clean_line)
             if self._rpc_suppress_ui:
                 return
 
@@ -517,8 +518,11 @@ class TerminalBridge:
     ) -> dict[str, Any]:
         if not self.connected:
             raise HTTPException(status_code=409, detail="Not connected to a serial port or local QEMU")
-        if len(raw_bytes) > 16256:
-            raise HTTPException(status_code=400, detail="File exceeds 16,256-byte single-slot limit")
+        if len(raw_bytes) > MAX_MFS_FILE_SIZE:
+            raise HTTPException(
+                status_code=400,
+                detail=f"File exceeds {MAX_MFS_FILE_SIZE:,}-byte MolyFS v2 limit",
+            )
         crc = zlib.crc32(raw_bytes) & 0xFFFFFFFF
         b64 = base64.b64encode(raw_bytes).decode("ascii")
         flags = (1 if autorun else 0) | (2 if binary else 0)
@@ -586,8 +590,11 @@ class TerminalBridge:
         """Stream a compiled Wasm32 `.mapp` straight into RAM on ANY board (even RAM-only chips!)."""
         if not self.connected:
             raise HTTPException(status_code=409, detail="Not connected to a serial port or local QEMU")
-        if len(raw_bytes) > 16256:
-            raise HTTPException(status_code=400, detail=".mapp binary exceeds 16,256-byte limit")
+        if len(raw_bytes) > MAX_MFS_FILE_SIZE:
+            raise HTTPException(
+                status_code=400,
+                detail=f".mapp binary exceeds {MAX_MFS_FILE_SIZE:,}-byte limit",
+            )
         crc = zlib.crc32(raw_bytes) & 0xFFFFFFFF
         b64 = base64.b64encode(raw_bytes).decode("ascii")
         t0 = time.perf_counter()
@@ -1163,8 +1170,11 @@ class TerminalBridge:
         run_after: bool = False,
     ) -> dict[str, Any]:
         clean_name = validate_ota_filename(name)
-        if len(raw) > 16256:
-            raise HTTPException(status_code=400, detail="File exceeds 16,256-byte single-slot limit")
+        if len(raw) > MAX_MFS_FILE_SIZE:
+            raise HTTPException(
+                status_code=400,
+                detail=f"File exceeds {MAX_MFS_FILE_SIZE:,}-byte MolyFS v2 limit",
+            )
         staged_payload = (
             ("MAPP_B64:" + base64.b64encode(raw).decode("ascii")).encode("ascii") if is_binary else raw
         )
@@ -1241,6 +1251,8 @@ class TerminalBridge:
 
         if done == "IN_REPL":
             raise HTTPException(status_code=409, detail="Currently in repl> mode; run `exit` back to moly> first")
+        if done and "task not found" in done:
+            raise HTTPException(status_code=404, detail=f"Task #{task_id} already exited (no longer running)")
         if not done or "Error:" in done:
             raise HTTPException(status_code=400, detail=done or "Operation timed out")
         verb = {"pause": "Paused", "resume": "Resumed", "kill": "Stopped"}[action]
@@ -1788,10 +1800,10 @@ def compile_rust_to_mapp(source: str, raw_name: str) -> tuple[str, bytes, float]
                 raise HTTPException(status_code=500, detail="Compiled .wasm output not found")
             wasm_bytes = wasm_path.read_bytes()
 
-    if len(wasm_bytes) > 16256:
+    if len(wasm_bytes) > MAX_MFS_FILE_SIZE:
         raise HTTPException(
             status_code=400,
-            detail=f"Compiled {mapp_name} is {len(wasm_bytes)} B (exceeds 16,256 B single-slot MolyFS limit)",
+            detail=f"Compiled {mapp_name} is {len(wasm_bytes)} B (exceeds {MAX_MFS_FILE_SIZE:,} B MolyFS v2 limit)",
         )
 
     dt_ms = round((time.perf_counter() - t0) * 1000.0, 1)

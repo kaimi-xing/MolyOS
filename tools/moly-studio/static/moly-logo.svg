@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <pattern id="moly-hatch" width="9.5" height="9.5" patternUnits="userSpaceOnUse" patternTransform="rotate(42)">
+      <line x1="4.75" y1="0" x2="4.75" y2="9.5" stroke="#F97316" stroke-width="3" opacity="0.72"/>
+    </pattern>
+    <mask id="moly-bow-cutout">
+      <rect width="128" height="128" fill="#FFFFFF"/>
+      <g transform="translate(93, 49) rotate(26) scale(0.92)">
+        <path d="M-2 0C-9 -10-20 -11-20 0C-20 11-9 10-2 0Z" fill="#000000" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+        <path d="M2 0C9 -10 20 -11 20 0C20 11 9 10 2 0Z" fill="#000000" stroke="#000000" stroke-width="10" stroke-linejoin="round"/>
+        <path d="M-3 4L-9 14" stroke="#000000" stroke-width="9" stroke-linecap="round"/>
+        <path d="M3 4L9 14" stroke="#000000" stroke-width="9" stroke-linecap="round"/>
+      </g>
+    </mask>
+  </defs>
+  <!-- Tapered minimalist pumpkin stalk -->
+  <path d="M56 46C55 36 52 29 46 26C50 22 56 22 61 26C65 30 67 37 68 46" stroke="#34D399" stroke-width="5.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 3-lobe squat fairytale pumpkin with manga 45-degree hatching (clean alpha cutout behind bow) -->
+  <g mask="url(#moly-bow-cutout)">
+    <path d="M62 46C55 46 50 47.5 47 50C38 45 22 48 14 60C7 70 7 84 12 94C18 105 28 110 38 110C43 110 46 109 49 107C53 110.5 57.5 112 62 112C66.5 112 71 110.5 75 107C78 109 81 110 86 110C96 110 106 105 112 94C117 84 117 70 110 60C102 48 86 45 77 50C74 47.5 69 46 62 46Z" fill="url(#moly-hatch)" stroke="#F97316" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <!-- Crisp hollow minimalist pink hairpin bow -->
+  <g transform="translate(93, 49) rotate(26) scale(0.92)">
+    <path d="M-3 4L-9 14" stroke="#F472B6" stroke-width="5" stroke-linecap="round"/>
+    <path d="M3 4L9 14" stroke="#F472B6" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-2 0C-9 -10-20 -11-20 0C-20 11-9 10-2 0Z" stroke="#F472B6" stroke-width="5.2" stroke-linejoin="round"/>
+    <path d="M2 0C9 -10 20 -11 20 0C20 11 9 10 2 0Z" stroke="#F472B6" stroke-width="5.2" stroke-linejoin="round"/>
+  </g>
+</svg>

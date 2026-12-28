@@ -136,6 +136,7 @@
       'tpl.ble_wifi_batch': 'ble_wifi_batch.moly（科研分时采集：BLE RSSI → MolyFS → Wi-Fi 上报）',
       'tpl.rust_hello_mapp': '🦀 hello.rs（标准 Rust → 跨架构 Wasm32 .mapp）',
       'tpl.rust_sensor_mapp': '🦀 dht20_rust.rs（标准 Rust I2C DHT20 遥测 .mapp）',
+      'tpl.rust_mesh_mapp': '🦀 mesh_node.rs（标准 Rust 跨芯片自组织节点 .mapp）',
       'ed.compileMapp': '🦀 编译运行 .mapp',
       'ed.compileMappTitle': '调用本机或 WSL2 的 cargo 将标准 Rust 编译成跨架构 .mapp 并直接热运行',
       'fs.newBtn': '+ 新建',
@@ -330,6 +331,7 @@
       'tpl.ble_wifi_batch': 'ble_wifi_batch.moly（時分割 BLE RSSI 収集 → MolyFS → Wi-Fi 一括送信）',
       'tpl.rust_hello_mapp': '🦀 hello.rs（標準 Rust → クロス ISA Wasm32 .mapp）',
       'tpl.rust_sensor_mapp': '🦀 dht20_rust.rs（標準 Rust I2C DHT20 計測 .mapp）',
+      'tpl.rust_mesh_mapp': '🦀 mesh_node.rs（標準 Rust クロスチップ自律ノード .mapp）',
       'ed.compileMapp': '🦀 ビルド実行 .mapp',
       'ed.compileMappTitle': 'ローカル / WSL2 の cargo で標準 Rust を Wasm32 .mapp にビルドして即時実行',
       'fs.newBtn': '+ 新規',
@@ -524,6 +526,7 @@
       'tpl.ble_wifi_batch': 'ble_wifi_batch.moly (Time-Sliced BLE RSSI -> MolyFS -> Wi-Fi Batch)',
       'tpl.rust_hello_mapp': '🦀 hello.rs (Standard Rust -> Cross-ISA Wasm32 .mapp)',
       'tpl.rust_sensor_mapp': '🦀 dht20_rust.rs (Standard Rust I2C DHT20 Telemetry .mapp)',
+      'tpl.rust_mesh_mapp': '🦀 mesh_node.rs (Standard Rust Cross-Chip Self-Organizing .mapp)',
       'ed.compileMapp': '🦀 Build & Run .mapp',
       'ed.compileMappTitle': 'Compile standard Rust via local/WSL2 cargo into a sandboxed cross-ISA .mapp and run immediately',
       'fs.newBtn': '+ New',
@@ -1073,6 +1076,44 @@
         '}',
       ].join('\n'),
     },
+
+    rust_mesh_mapp: {
+      name: 'mesh_node.rs',
+      autorun: false,
+      code: [
+        '//! Cross-chip self-organizing `.mapp`: auto-detects board role (GATEWAY vs WORKER)',
+        '#![no_std]',
+        '#![forbid(unsafe_code)]',
+        '',
+        'use moly_sdk::{board, evt, ipc, println, uart1};',
+        '',
+        'moly_sdk::app!(main);',
+        '',
+        'fn main() -> i32 {',
+        '    let mut nb = [0u8; 48];',
+        '    let mut ab = [0u8; 32];',
+        '    let bname = board::name(&mut nb);',
+        '    let barch = board::arch(&mut ab);',
+        '    let role = if board::has_cap(board::caps::WIFI) { "GATEWAY" } else { "WORKER" };',
+        '    println!("[mesh] board=\'{}\' arch=\'{}\' caps=0x{:04X} role={}", bname, barch, board::caps(), role);',
+        '    evt::kv_str("mesh_node", "role", role);',
+        '    let _ = ipc::send("mesh", role);',
+        '    let mut ib = [0u8; 32];',
+        '    if let Ok(Some(n)) = ipc::recv("mesh", &mut ib, 200) {',
+        '        println!("[mesh] ipc_echo={}", core::str::from_utf8(&ib[..n]).unwrap_or("?"));',
+        '    }',
+        '    if board::has_cap(board::caps::UART1) && uart1::on(115_200, None, None).is_ok() {',
+        '        let _ = uart1::send(b"PING:MOLY\\r\\n");',
+        '        let mut rx = [0u8; 64];',
+        '        if let Ok(n) = uart1::recv(&mut rx, 400) {',
+        '            if n > 0 { println!("[mesh] uart1_peer={}", core::str::from_utf8(&rx[..n]).unwrap_or("<bin>").trim()); }',
+        '        }',
+        '        uart1::off();',
+        '    }',
+        '    0',
+        '}',
+      ].join('\n'),
+    },
   };
 
   // --- 应用语言切换（实时全页面刷新，无需重载） ---
@@ -1253,6 +1294,9 @@
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
     wsTerm = new WebSocket(`${proto}://${location.host}/ws/terminal`);
 
+    let rxExitTail = '';
+    let taskRefreshTimer = null;
+
     wsTerm.onmessage = (ev) => {
       const msg = JSON.parse(ev.data);
       if (msg.type === 'rx') {
@@ -1261,6 +1305,18 @@
           inRepl = true;
         } else if (plain.includes('moly>')) {
           inRepl = false;
+        }
+        rxExitTail = (rxExitTail + plain).slice(-96);
+        if (
+          connState.connected &&
+          (rxExitTail.includes('Exited (') || rxExitTail.includes('Trapped:'))
+        ) {
+          rxExitTail = '';
+          if (taskRefreshTimer) clearTimeout(taskRefreshTimer);
+          taskRefreshTimer = setTimeout(() => {
+            taskRefreshTimer = null;
+            if (connState.connected && !inRepl) refreshTasks(true);
+          }, 260);
         }
         if (window.MolyStudio && window.MolyStudio.onRxPlain) {
           window.MolyStudio.onRxPlain(plain);
@@ -1458,6 +1514,7 @@
       const data = await res.json();
       if (!res.ok) {
         appendSysLine(data.detail || t('msg.errGeneric', { err: res.status }), 'term-warn');
+        await refreshTasks(true);
         return;
       }
       await refreshTasks(true);
@@ -1476,6 +1533,7 @@
       const data = await res.json();
       if (!res.ok) {
         appendSysLine(data.detail || t('msg.errGeneric', { err: res.status }), 'term-warn');
+        await refreshTasks(true);
         return;
       }
       await refreshTasks(true);

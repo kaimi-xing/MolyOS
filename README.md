@@ -1,9 +1,13 @@
-# Moly OS
+<p align="center">
+  <img src="assets/moly-logo.svg" width="96" height="96" alt="Moly OS Logo" />
+</p>
 
-> **A bare-metal, cross-architecture preemptive IoT operating system in pure `no_std` Rust — featuring a 1000 Hz scheduler, native single-chip Wi-Fi / MQTT 3.1.1 / SNTP / BLE 5.0 (zero FreeRTOS / zero ESP-IDF), power-loss-safe `MolyFS`, a live Rust-Lite hardware REPL, a frozen `HAL v1` proven across 3 CPU ISAs & 4 chips, and the trilingual Moly Studio workbench.**
+<h1 align="center">Moly OS</h1>
+
+> **A bare-metal, cross-architecture preemptive IoT operating system in pure `no_std` Rust — featuring a 1000 Hz scheduler (`28.7 KiB` bare microkernel), native single-chip Wi-Fi / MQTT 3.1.1 / SNTP / BLE 5.0 (zero FreeRTOS / zero ESP-IDF), power-loss-safe `MolyFS v2`, zero-dep Wasm32 `.mapp` sandbox + `moly-cli`, a live Rust-Lite hardware REPL, a frozen `HAL v1` proven across 3 CPU ISAs & 4 chips, and the trilingual Moly Studio workbench.**
 
 [![CI & Release](https://github.com/kaimi-xing/MolyOS/actions/workflows/release.yml/badge.svg)](https://github.com/kaimi-xing/MolyOS/actions/workflows/release.yml)
-[![Version](https://img.shields.io/badge/version-v1.2.0-blue.svg)](https://github.com/kaimi-xing/MolyOS/releases)
+[![Version](https://img.shields.io/badge/version-v1.3.0-blue.svg)](https://github.com/kaimi-xing/MolyOS/releases)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](LICENSE-MIT)
 [![HAL v1](https://img.shields.io/badge/HAL%20v1-RV32%20%7C%20ARM%20Cortex--M3%20%7C%20RV64-emerald.svg)](HAL_PORTING_GUIDE.md)
 [![Moly Studio](https://img.shields.io/badge/Moly%20Studio-EN%20%7C%20中文%20%7C%20日本語-cyan.svg)](tools/moly-studio/)
@@ -26,12 +30,12 @@ IoT microcontroller development usually forces a frustrating trade-off:
 - **Scripting runtimes (MicroPython / CircuitPython)** feel great for quick experiments, but suffer from single-threaded blocking, GC pauses, and weak hard-real-time concurrency.
 - **Traditional bare-metal C / RTOS firmware** is fast and deterministic, but forces a slow edit → compile → flash → reboot cycle just to toggle a pin, tune a servo angle, or test an MQTT payload.
 
-**Moly OS v1.2.0 aims to combine both worlds cleanly in `no_std` Rust:**
+**Moly OS v1.3.0 aims to combine both worlds cleanly in `no_std` Rust:**
 
-1. **Deterministic 1000 Hz Preemptive Kernel**: 5 priority levels + 5 ms round-robin slicing, coalescing dynamic heap, zero GC pauses, stack high-water-mark tracking, and verified **0-byte leak** cooperative task teardown.
-2. **Write Once, Run Everywhere — Zero-Dep Wasm32 `.mapp` Sandbox + `moly-sdk`**: Compile standard `#![no_std] #![forbid(unsafe_code)]` Rust apps (`cargo build --target wasm32-unknown-unknown --release`) into 2–8 KiB `.mapp` binaries and hot-deploy them over serial, RAM stream, or cable-free LAN OTA across **ESP32-C3, ARM Cortex-M3, RV32, and 64-bit RV64** — with strict memory bounds checks, Rust `panic!()` trap containment, and 0-byte kernel leak!
-3. **Native Single-Chip Wireless — Zero FreeRTOS, Zero ESP-IDF**: On ESP32-C3, Moly OS's own scheduler directly drives 2.4 GHz Wi-Fi (WPA2/WPA3), `smoltcp` IPv4/DHCP/DNS/UDP/HTTP/1.1, SNTP, pure-Rust MQTT 3.1.1, and **BLE 5.0 scanning + discoverable beacon advertising (`ble::adv_start`)** via our reusable 109-line `moly-osal` shim.
-4. **Frozen Cross-Architecture `HAL v1` (13 Core + 10 Optional Slots)**: Zero chip dependencies in `moly-core`, `moly-net`, `moly-osal`, and `moly-sdk` (statically enforced by `check-arch.sh`), including hardware power management (`PowerOps`: clock-scaled WFI light sleep + RTC timer deep sleep). Proven unmodified across **3 CPU architectures and 4 distinct chips**.
+1. **Deterministic 1000 Hz Preemptive Microkernel (`28.7 KiB` Bare Footprint)**: 5 priority levels + 5 ms round-robin slicing, coalescing dynamic heap, zero GC pauses, stack high-water-mark tracking, verified **0-byte leak** teardown, and compile-time Cargo `[features]` (`shell` / `repl` / `mapp`) so production or tiny-MCU nodes can strip away interactive runtimes cleanly.
+2. **Write Once, Self-Organize Everywhere — Wasm32 `.mapp` Sandbox + `moly-sdk` + `moly-cli`**: Compile standard multi-file `#![no_std] #![forbid(unsafe_code)]` Rust Cargo projects (`python tools/moly-cli/moly.py push . --port COM9 --run`) into compact `.mapp` binaries with full peripheral, IPC, UART1, HTTP/MQTT, and runtime `board::caps()` introspection — the **exact same binary** auto-becomes a `GATEWAY` on Wi-Fi boards (ESP32-C3) and a `WORKER` on non-Wi-Fi boards (ARM Cortex-M3 / RV32 / RV64)!
+3. **Power-Loss-Safe `MolyFS v2` (1 MiB Partition, Up to 64 KiB Multi-Slot Extents)**: Copy-on-write atomic SPI Flash file system @ `0x300000` (with 1.5 MiB `app_0` + 1.5 MiB reserved `app_1` for future A/B kernel OTA), contiguous `1..=4 × 16 KiB` extents, 4 KiB streaming RAM scratch, and CRC32 verification.
+4. **Native Single-Chip Wireless & Frozen `HAL v1` (13 Core + 10 Optional Slots)**: On ESP32-C3, Moly OS's own scheduler directly drives 2.4 GHz Wi-Fi (WPA2/WPA3), `smoltcp` IPv4/DHCP/DNS/UDP/HTTP/1.1, SNTP, pure-Rust MQTT 3.1.1, BLE 5.0 scanning + beacon advertising, and hardware power management (`PowerOps`) — zero FreeRTOS, zero ESP-IDF, zero chip deps in `moly-core` / `moly-net` / `moly-osal` / `moly-sdk`.
 
 ---
 
@@ -43,18 +47,29 @@ New to Moly OS? Start at whichever tier matches your task — no lock-in:
 | :--- | :--- | :--- | :---: | :--- |
 | **L1: Plug & Probe** | Instant pin toggling, I2C scanning, Wi-Fi/BLE/power checks | `moly>` / `repl>` | No | Type live over USB serial |
 | **L2: Zero-Reflash Glue** | 10–100 line sensor loggers, autorun IoT loops, BLE→Wi-Fi batching | `.moly` *(lightweight Rust-Lite, like MCU `bash`)* | No | 76 ms serial upload or 200 ms LAN OTA |
-| **L3: Native Rust Apps** | Heavy protocols, high-rate IMU/RFID drivers, `crates.io` libraries, fault-isolated sandboxing | Standard `no_std` Rust (`moly-sdk`) | Yes (`cargo`) | **🦀 Build & Run `.mapp`** (2–8 KiB Wasm32, serial / RAM stream / LAN OTA across all 4 chips!) |
+| **L3: Native Rust Apps** | Heavy protocols, multi-file Cargo projects, `crates.io` `no_std` libraries, cross-chip self-organizing nodes | Standard `no_std` Rust (`moly-sdk`) | Yes (`cargo`) | **Studio 🦀 Build & Run** or **`moly-cli`** (`moly.py push . --port COM9 --run`, up to 64 KiB `.mapp` across all 4 chips!) |
 
 ---
 
-## Verified Cross-Chip Matrix (`v1.2.0`)
+## Verified Cross-Chip Matrix (`v1.3.0`)
 
 | Target Board | CPU ISA | Peripherals & Capabilities | Verification |
 | :--- | :--- | :--- | :---: |
-| **Espressif ESP32-C3** *(Real XIAO Silicon + QEMU)* | 32-bit RISC-V (`riscv32imc`, 160 MHz) | All 10 `HAL v1` sub-tables + Wasm32 `.mapp` sandbox (`MolyFS` + LAN OTA) | **53/53 QEMU + Real Silicon** |
-| **QEMU RISC-V 32 `virt`** | 32-bit RISC-V (`riscv32imc`) | Core 13 hooks + Wasm32 `.mapp` RAM stream & trap isolation | **27/27 CI** |
-| **ARM V2M-MPS2 AN385** | 32-bit ARM Cortex-M3 (`thumbv7m`, 25 MHz) | Core 13 hooks + Wasm32 `.mapp` RAM stream & trap isolation | **27/27 CI** |
-| **SiFive Freedom U540** | 64-bit RISC-V (`riscv64imac`, 1 GHz) | Core 13 hooks + 16-pin SiFive GPIO0 + Wasm32 `.mapp` RAM stream | **29/29 CI** |
+| **Espressif ESP32-C3** *(Real XIAO Silicon + QEMU)* | 32-bit RISC-V (`riscv32imc`, 160 MHz) | All 10 `HAL v1` sub-tables + `MolyFS v2` (1 MiB / 64 KiB extents) + Wasm32 `.mapp` `GATEWAY` + UART1 peer | **55/55 QEMU + Real Silicon** |
+| **QEMU RISC-V 32 `virt`** | 32-bit RISC-V (`riscv32imc`) | Core 13 hooks + Wasm32 `.mapp` RAM stream, trap isolation & `WORKER` role | **28/28 CI** |
+| **ARM V2M-MPS2 AN385** | 32-bit ARM Cortex-M3 (`thumbv7m`, 25 MHz) | Core 13 hooks + Wasm32 `.mapp` RAM stream, trap isolation & `WORKER` role | **28/28 CI** |
+| **SiFive Freedom U540** | 64-bit RISC-V (`riscv64imac`, 1 GHz) | Core 13 hooks + 16-pin SiFive GPIO0 + Wasm32 `.mapp` RAM stream & `WORKER` role | **30/30 CI** |
+
+### Modular Kernel Profiles (Measured on ARM Cortex-M3 `thumbv7m-none-eabi`)
+
+`moly-core` exposes opt-in Cargo `[features]` (`default = ["shell", "repl", "mapp"]`, statically gated in CI):
+
+| Build Profile | Cargo Flags | Flash `.text` | Use Case |
+| :--- | :--- | ---: | :--- |
+| **Bare Microkernel** | `--no-default-features` | **`28.7 KiB`** | Ultra-slim 1000 Hz RTOS + heap + IPC + HAL v1 + MolyFS v2 |
+| **Headless `.mapp` Node** | `--no-default-features --features mapp` | **`88.5 KiB`** | Production / field sensor nodes auto-running sandboxed Rust `.mapp` |
+| **Shell-Only Node** | `--no-default-features --features shell` | **`111.9 KiB`** | Interactive CLI diagnostics without script/Wasm runtimes |
+| **Full Dev Edition** | *(default)* | **`218.2 KiB`** | Interactive Shell + Rust-Lite REPL + Wasm32 `.mapp` sandbox |
 
 ---
 
@@ -72,7 +87,7 @@ New to Moly OS? Start at whichever tier matches your task — no lock-in:
 
 ## Layered Architecture
 
-> 🎃 **Prefer a 3-minute intuitive walkthrough over raw code?** Read **[How Moly OS Works: The 4 Hearts Explained](docs/HOW_IT_WORKS_EN.md)** ([中文版](docs/HOW_IT_WORKS_ZH.md)) — covering the "Police Raid" ISR rule, the "Truman Show" Wi-Fi shim, the 4-label `LinkOps` machine, and Copy-on-Write `MolyFS`.
+> **Prefer a 3-minute intuitive walkthrough over raw code?** Read **[How Moly OS Works: The 5 Hearts Explained](docs/HOW_IT_WORKS_EN.md)** ([中文版](docs/HOW_IT_WORKS_ZH.md)) — covering the "Police Raid" ISR rule, the "Truman Show" Wi-Fi shim, the 4-label `LinkOps` machine, Copy-on-Write `MolyFS v2`, and the cross-chip Wasm32 `.mapp` glass room.
 
 ```text
 MolyOS/
@@ -87,13 +102,16 @@ MolyOS/
 │   └── moly-sdk/            # Safe `#![no_std]` Rust SDK for zero-reflash cross-ISA `.mapp` apps
 ├── examples/
 │   ├── mapp-hello/          # Standard safe Rust `.mapp` demo (4.8 KiB, runs on all 4 chips!)
-│   └── mapp-trap-test/      # Sandbox panic/fault-isolation verification app (2.6 KiB)
+│   ├── mapp-trap-test/      # Sandbox panic/fault-isolation verification app (2.6 KiB)
+│   └── mapp-mesh-node/      # Cross-chip self-organizing `.mapp` (board::caps + IPC + UART1 peer, 7.5 KiB)
 ├── boards/
-│   ├── esp32c3/             # Full IoT BSP (all 10 HAL v1 sub-tables + 109-line radio/compat.rs)
-│   ├── qemu-virt/           # Minimal 13-hook RISC-V 32 reference BSP (~318 lines)
-│   ├── mps2-an385/          # Minimal 13-hook ARM Cortex-M3 reference BSP (~293 lines)
-│   └── sifive-u/            # 64-bit RISC-V + hardware 16-pin GPIO0 reference BSP (~450 lines)
-├── tools/moly-studio/       # Zero-build trilingual (EN/中文/日本語) FastAPI + HTML5 Workbench
+│   ├── esp32c3/             # Full IoT BSP (all 10 HAL v1 sub-tables, 4 MB Flash map + 109-line radio/compat.rs)
+│   ├── qemu-virt/           # Minimal 13-hook RISC-V 32 reference BSP (~315 lines)
+│   ├── mps2-an385/          # Minimal 13-hook ARM Cortex-M3 reference BSP (~290 lines)
+│   └── sifive-u/            # 64-bit RISC-V + hardware 16-pin GPIO0 reference BSP (~447 lines)
+├── tools/
+│   ├── moly-studio/         # Zero-build trilingual (EN/中文/日本語) FastAPI + HTML5 Workbench
+│   └── moly-cli/            # Standalone CLI (`moly.py new | build | push | info`) for multi-file Cargo `.mapp` projects
 ├── docs/                    # Complete bilingual User Guides & Developer/Porting Guides
 ├── check-arch.sh            # 22-check static architecture & hygiene guard
 └── test*.sh                 # Automated QEMU regression suites across all 4 boards
@@ -126,13 +144,18 @@ rustup target add riscv32imc-unknown-none-elf riscv64imac-unknown-none-elf thumb
 # 2. Run static architecture guard (22 checks)
 bash check-arch.sh
 
-# 3. Build cross-ISA Rust .mapp fixtures & run all 4 QEMU test suites (158/158)
+# 3. Build cross-ISA Rust .mapp fixtures & run all 4 QEMU test suites (163/163)
 (cd examples/mapp-hello && cargo build --release)
 (cd examples/mapp-trap-test && cargo build --release)
-bash test-virt.sh        # QEMU RISC-V 32 virt (27/27)
-bash test-arm-cm3.sh     # ARM Cortex-M3 MPS2-AN385 (27/27)
-bash test-sifive-u.sh    # 64-bit SiFive FU540 (29/29)
-bash test.sh             # ESP32-C3 full suite (53/53, requires espflash + Espressif QEMU)
+(cd examples/mapp-mesh-node && cargo build --release)
+bash test-virt.sh        # QEMU RISC-V 32 virt (28/28)
+bash test-arm-cm3.sh     # ARM Cortex-M3 MPS2-AN385 (28/28)
+bash test-sifive-u.sh    # 64-bit SiFive FU540 (30/30)
+bash test.sh             # ESP32-C3 full suite (55/55, requires espflash + Espressif QEMU)
+
+# 4. Scaffold, build, and push a multi-file Rust `.mapp` project from the terminal
+python tools/moly-cli/moly.py new my-node
+python tools/moly-cli/moly.py push my-node --port COM9 --run
 ```
 
 ---

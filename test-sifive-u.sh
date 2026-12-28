@@ -6,7 +6,7 @@ export PATH="$HOME/.cargo/bin:$PATH"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/moly-os-target}"
 ELF="$CARGO_TARGET_DIR/riscv64imac-unknown-none-elf/release/moly-sifive-u"
 
-echo "=== [1/2] Building Moly OS v1.2.0 for 64-bit SiFive Freedom U540 (riscv64imac) ==="
+echo "=== [1/2] Building Moly OS v1.3.0 for 64-bit SiFive Freedom U540 (riscv64imac) ==="
 cd "$PROJECT_DIR"
 cargo build --release --target riscv64imac-unknown-none-elf -p moly-board-sifive-u
 
@@ -81,7 +81,7 @@ def check(name, cond, detail=""):
 
 try:
     ok, boot_txt = read_until("moly> ", timeout=8.0)
-    check("S1-Boot-Banner", ok and "Moly OS v1.2.0" in boot_txt and "SiFive Freedom U540 (HiFive Unleashed)" in boot_txt, boot_txt[-300:])
+    check("S1-Boot-Banner", ok and "Moly OS v1.3.0" in boot_txt and "SiFive Freedom U540 (HiFive Unleashed)" in boot_txt, boot_txt[-300:])
     check("S1-GPIO-Caps", "GPIO 0..15" in boot_txt and "MolyFS: disabled" in boot_txt, boot_txt[-300:])
 
     ok, out = send_cmd("info")
@@ -185,6 +185,10 @@ try:
         check("S9-Mapp-Hello-RV64", ok_h and "fib(10)=55" in out_h and "deg=118" in out_h and "MAPP_OK exit=42" in out_h, out_h[-300:])
         ok_t, out_t = stream_mapp("trap.mapp", trap_wasm.read_bytes())
         check("S9-Mapp-Trap-Contained", ok_t and "MAPP_TRAP" in out_t and "unreachable" in out_t and "FATAL" not in out_t, out_t[-300:])
+        mesh_wasm = pathlib.Path("examples/mapp-mesh-node/target/wasm32-unknown-unknown/release/mapp_mesh_node.wasm")
+        if mesh_wasm.exists():
+            ok_mn, out_mn = stream_mapp("mesh.mapp", mesh_wasm.read_bytes())
+            check("S9-Mapp-Mesh-Worker", ok_mn and "role=WORKER" in out_mn and "ipc_roundtrip=OK" in out_mn and "MAPP_OK exit=0" in out_mn, out_mn[-300:])
         ok_m, out_m = send_cmd("mem test")
         check("S9-Mapp-ZeroLeak", ok_m and "PASS: zero leak & complete coalescing!" in out_m, out_m[-200:])
 

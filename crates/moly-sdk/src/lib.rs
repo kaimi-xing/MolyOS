@@ -100,6 +100,66 @@ pub mod raw {
         pub fn moly_ble_scan(duration_ms: i32) -> i32;
         pub fn moly_ble_adv_start(name_ptr: *const u8, name_len: i32, interval_ms: i32) -> i32;
         pub fn moly_ble_adv_stop() -> i32;
+
+        pub fn moly_board_caps() -> i32;
+        pub fn moly_board_name(out_ptr: *mut u8, out_cap: i32) -> i32;
+        pub fn moly_board_arch(out_ptr: *mut u8, out_cap: i32) -> i32;
+
+        pub fn moly_uart1_on(baud: i32, tx_pin: i32, rx_pin: i32) -> i32;
+        pub fn moly_uart1_off() -> i32;
+        pub fn moly_uart1_send(ptr: *const u8, len: i32) -> i32;
+        pub fn moly_uart1_recv(out_ptr: *mut u8, out_cap: i32, timeout_ms: i32) -> i32;
+
+        pub fn moly_ipc_send(
+            topic_ptr: *const u8,
+            topic_len: i32,
+            payload_ptr: *const u8,
+            payload_len: i32,
+        ) -> i32;
+        pub fn moly_ipc_recv(
+            topic_ptr: *const u8,
+            topic_len: i32,
+            out_ptr: *mut u8,
+            out_cap: i32,
+            timeout_ms: i32,
+        ) -> i32;
+
+        pub fn moly_http_get(
+            url_ptr: *const u8,
+            url_len: i32,
+            out_ptr: *mut u8,
+            out_cap: i32,
+            timeout_ms: i32,
+        ) -> i32;
+        pub fn moly_http_post(
+            url_ptr: *const u8,
+            url_len: i32,
+            body_ptr: *const u8,
+            body_len: i32,
+            out_ptr: *mut u8,
+            out_cap: i32,
+            timeout_ms: i32,
+        ) -> i32;
+        pub fn moly_mqtt_connect(
+            host_ptr: *const u8,
+            host_len: i32,
+            port: i32,
+            client_id_ptr: *const u8,
+            client_id_len: i32,
+            user_ptr: *const u8,
+            user_len: i32,
+            pass_ptr: *const u8,
+            pass_len: i32,
+        ) -> i32;
+        pub fn moly_mqtt_sub(topic_ptr: *const u8, topic_len: i32) -> i32;
+        pub fn moly_mqtt_recv(
+            topic_out_ptr: *mut u8,
+            topic_cap: i32,
+            payload_out_ptr: *mut u8,
+            payload_cap: i32,
+            timeout_ms: i32,
+        ) -> i32;
+        pub fn moly_mqtt_close() -> i32;
     }
 }
 
@@ -522,5 +582,220 @@ pub mod wireless {
 
     pub fn ble_adv_stop() -> Result<(), ()> {
         if unsafe { raw::moly_ble_adv_stop() } == 0 { Ok(()) } else { Err(()) }
+    }
+
+    pub fn http_get(url: &str, out: &mut [u8], timeout_ms: u32) -> Result<usize, i32> {
+        let rc = unsafe {
+            raw::moly_http_get(
+                url.as_ptr(),
+                url.len() as i32,
+                out.as_mut_ptr(),
+                out.len() as i32,
+                timeout_ms as i32,
+            )
+        };
+        if rc >= 0 { Ok(rc as usize) } else { Err(rc) }
+    }
+
+    pub fn http_post(url: &str, body: &str, out: &mut [u8], timeout_ms: u32) -> Result<usize, i32> {
+        let rc = unsafe {
+            raw::moly_http_post(
+                url.as_ptr(),
+                url.len() as i32,
+                body.as_ptr(),
+                body.len() as i32,
+                out.as_mut_ptr(),
+                out.len() as i32,
+                timeout_ms as i32,
+            )
+        };
+        if rc >= 0 { Ok(rc as usize) } else { Err(rc) }
+    }
+
+    pub fn mqtt_connect(
+        host: &str,
+        port: u16,
+        client_id: &str,
+        user: Option<&str>,
+        pass: Option<&str>,
+    ) -> Result<(), ()> {
+        let (u_ptr, u_len) = match user {
+            Some(s) => (s.as_ptr(), s.len() as i32),
+            None => (core::ptr::null(), 0),
+        };
+        let (p_ptr, p_len) = match pass {
+            Some(s) => (s.as_ptr(), s.len() as i32),
+            None => (core::ptr::null(), 0),
+        };
+        let rc = unsafe {
+            raw::moly_mqtt_connect(
+                host.as_ptr(),
+                host.len() as i32,
+                port as i32,
+                client_id.as_ptr(),
+                client_id.len() as i32,
+                u_ptr,
+                u_len,
+                p_ptr,
+                p_len,
+            )
+        };
+        if rc == 0 { Ok(()) } else { Err(()) }
+    }
+
+    pub fn mqtt_sub(topic: &str) -> Result<(), ()> {
+        let rc = unsafe { raw::moly_mqtt_sub(topic.as_ptr(), topic.len() as i32) };
+        if rc == 0 { Ok(()) } else { Err(()) }
+    }
+
+    /// Receive the next subscribed MQTT message. Returns `Ok(Some((topic_len, payload_len)))`,
+    /// `Ok(None)` on timeout, or `Err(())` on transport error.
+    pub fn mqtt_recv(
+        topic_buf: &mut [u8],
+        payload_buf: &mut [u8],
+        timeout_ms: u32,
+    ) -> Result<Option<(usize, usize)>, ()> {
+        let rc = unsafe {
+            raw::moly_mqtt_recv(
+                topic_buf.as_mut_ptr(),
+                topic_buf.len() as i32,
+                payload_buf.as_mut_ptr(),
+                payload_buf.len() as i32,
+                timeout_ms as i32,
+            )
+        };
+        if rc >= 0 {
+            let tn = ((rc as u32) >> 16) as usize;
+            let pn = ((rc as u32) & 0xFFFF) as usize;
+            Ok(Some((tn, pn)))
+        } else if rc == -1 {
+            Ok(None)
+        } else {
+            Err(())
+        }
+    }
+
+    pub fn mqtt_close() -> Result<(), ()> {
+        if unsafe { raw::moly_mqtt_close() } == 0 { Ok(()) } else { Err(()) }
+    }
+}
+
+/// Board & HAL v1 capability introspection for cross-chip self-organizing `.mapp` apps.
+pub mod board {
+    use super::raw;
+
+    pub mod caps {
+        pub const GPIO: u32 = 1 << 0;
+        pub const GPIO_EXTI: u32 = 1 << 1;
+        pub const UART1: u32 = 1 << 2;
+        pub const SPI: u32 = 1 << 3;
+        pub const PWM: u32 = 1 << 4;
+        pub const I2C: u32 = 1 << 5;
+        pub const ADC: u32 = 1 << 6;
+        pub const FLASH_KV: u32 = 1 << 7;
+        pub const FLASH_FS: u32 = 1 << 8;
+        pub const WDT: u32 = 1 << 9;
+        pub const WIFI: u32 = 1 << 10;
+        pub const NET: u32 = 1 << 11;
+        pub const MQTT: u32 = 1 << 12;
+        pub const BLE: u32 = 1 << 13;
+        pub const POWER: u32 = 1 << 14;
+    }
+
+    #[inline]
+    pub fn caps() -> u32 {
+        unsafe { raw::moly_board_caps() as u32 }
+    }
+
+    #[inline]
+    pub fn has_cap(flag: u32) -> bool {
+        (caps() & flag) == flag
+    }
+
+    pub fn name(buf: &mut [u8]) -> &str {
+        let n = unsafe { raw::moly_board_name(buf.as_mut_ptr(), buf.len() as i32) };
+        if n > 0 {
+            core::str::from_utf8(&buf[..(n as usize).min(buf.len())]).unwrap_or("unknown")
+        } else {
+            "unknown"
+        }
+    }
+
+    pub fn arch(buf: &mut [u8]) -> &str {
+        let n = unsafe { raw::moly_board_arch(buf.as_mut_ptr(), buf.len() as i32) };
+        if n > 0 {
+            core::str::from_utf8(&buf[..(n as usize).min(buf.len())]).unwrap_or("unknown")
+        } else {
+            "unknown"
+        }
+    }
+}
+
+/// Auxiliary UART1 bus for direct 3-wire inter-MCU communication (`TX<->RX`, `GND`).
+pub mod uart1 {
+    use super::raw;
+
+    pub fn on(baud: u32, tx_pin: Option<u8>, rx_pin: Option<u8>) -> Result<(), ()> {
+        let tx = tx_pin.map(|p| p as i32).unwrap_or(-1);
+        let rx = rx_pin.map(|p| p as i32).unwrap_or(-1);
+        if unsafe { raw::moly_uart1_on(baud as i32, tx, rx) } == 0 {
+            Ok(())
+        } else {
+            Err(())
+        }
+    }
+
+    pub fn off() {
+        unsafe {
+            let _ = raw::moly_uart1_off();
+        }
+    }
+
+    pub fn send(data: &[u8]) -> Result<usize, ()> {
+        let rc = unsafe { raw::moly_uart1_send(data.as_ptr(), data.len() as i32) };
+        if rc >= 0 { Ok(rc as usize) } else { Err(()) }
+    }
+
+    pub fn recv(out: &mut [u8], timeout_ms: u32) -> Result<usize, ()> {
+        let rc = unsafe { raw::moly_uart1_recv(out.as_mut_ptr(), out.len() as i32, timeout_ms as i32) };
+        if rc >= 0 { Ok(rc as usize) } else { Err(()) }
+    }
+}
+
+/// Blocking named IPC channels for multi-task / multi-`.mapp` collaboration on the same board.
+pub mod ipc {
+    use super::raw;
+
+    pub fn send(topic: &str, payload: &str) -> Result<(), ()> {
+        let rc = unsafe {
+            raw::moly_ipc_send(
+                topic.as_ptr(),
+                topic.len() as i32,
+                payload.as_ptr(),
+                payload.len() as i32,
+            )
+        };
+        if rc == 0 { Ok(()) } else { Err(()) }
+    }
+
+    /// Receive a UTF-8 message from `topic`. Returns `Ok(Some(len))`, `Ok(None)` on timeout,
+    /// or `Err(())` if cancelled/errored.
+    pub fn recv(topic: &str, out: &mut [u8], timeout_ms: u32) -> Result<Option<usize>, ()> {
+        let rc = unsafe {
+            raw::moly_ipc_recv(
+                topic.as_ptr(),
+                topic.len() as i32,
+                out.as_mut_ptr(),
+                out.len() as i32,
+                timeout_ms as i32,
+            )
+        };
+        if rc >= 0 {
+            Ok(Some(rc as usize))
+        } else if rc == -1 {
+            Ok(None)
+        } else {
+            Err(())
+        }
     }
 }

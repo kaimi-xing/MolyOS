@@ -1,8 +1,8 @@
-# Moly OS v1.2.0 Developer & Cross-Chip Porting Guide
+# Moly OS v1.3.0 Developer & Cross-Chip Porting Guide
 
-> **Kernel Architecture · Frozen `HAL v1` ABI · `moly-net` / `moly-osal` / `moly-sdk` Layers · Wasm32 `.mapp` Sandbox · Board Porting Playbook**
+> **Modular Microkernel Architecture · Frozen `HAL v1` ABI · `MolyFS v2` · `moly-net` / `moly-osal` / `moly-sdk` Layers · Wasm32 `.mapp` Sandbox · Board Porting Playbook**
 >
-> **Version**: `v1.2.0` | **Author**: `kaimi-xing` | **Language**: [中文](DEVELOPER_GUIDE_ZH.md) / English | **User Manual**: [User Guide (EN)](USER_GUIDE_EN.md) / [用户手册（中文）](USER_GUIDE_ZH.md)
+> **Version**: `v1.3.0` | **Author**: `kaimi-xing` | **Language**: [中文](DEVELOPER_GUIDE_ZH.md) / English | **User Manual**: [User Guide (EN)](USER_GUIDE_EN.md) / [用户手册（中文）](USER_GUIDE_ZH.md)
 
 ---
 
@@ -83,14 +83,14 @@ flowchart TD
 
 1. **Flash KV (`crates/moly-core/src/kv.rs`)**:
    - Magic `0x4D4F_4C59 ("MOLY")`, version `1`, `4 KiB` sector + 16-byte header with CRC32; max key 64 B, max value 256 B.
-2. **`MolyFS` (`crates/moly-core/src/fs.rs`)**:
-   - Magic `0x4D46_5331 ("MFS1")`, organized into fixed **`16 KiB` slots** (`4 × 4 KiB` Flash sectors): `128 B` header (filename ≤ 48 B, payload length, flags `FLAG_AUTORUN=0x01`/`FLAG_BINARY=0x02`, monotonic `seq`, CRC32) + up to **`16,256 B`** payload.
-   - **Copy-on-Write Atomic Overwrite**: Updating an existing file writes the full payload and `seq + 1` CRC32 header into a free slot **before** erasing the old slot, guaranteeing crash/power-loss resilience.
-   - Only ~2 KiB of metadata lives in RAM; file payloads are read directly from SPI Flash on demand.
+2. **`MolyFS v2` (`crates/moly-core/src/fs.rs`)**:
+   - Magic `0x4D46_5332 ("MFS2")`, version `2`, built on **`16 KiB` allocation units** (`4 × 4 KiB` Flash sectors) with **`1..=4` contiguous multi-slot extents** (up to **`65,408 B`** per file; `64` slots = `1,024 KiB` @ `0x300000` on ESP32-C3).
+   - **Full Occupancy Bitmap + 4 KiB Streaming Copy-on-Write**: Allocates disjoint contiguous runs using a full multi-slot occupancy bitmap, streams writes in 4 KiB sector chunks (4 KiB peak scratch RAM even for 64 KiB files), commits the 128 B CRC32 header LAST, and invalidates all slots of the replaced extent. Boot uses a 3-pass descending-`seq` mount immune to power cuts and continuation-slot false headers.
+   - **Modular Cargo `[features]`**: `moly-core` defines `default = ["shell", "repl", "mapp"]` (`repl` implies `shell`; `mapp` runs standalone headless). Measured on ARM Cortex-M3: `--no-default-features` bare microkernel `.text` is **`28.7 KiB`**, headless `--features mapp` is **`88.5 KiB`**.
 
 ### 2.5 Rust-Lite Engine (`crates/moly-core/src/repl/`)
 
-- Compact 3-stage pipeline: `lexer.rs` → `parser.rs` (recursive-descent AST supporting multi-line brace continuation) → `eval.rs`.
+- Compact 3-stage pipeline: `lexer.rs` (with line spans) → `parser.rs` (hybrid statement + flat Pratt precedence-climbing expression parser bounded to depth 32) → `eval.rs`.
 - Loops, sleeps, and blocking I/O check `uart::foreground_cancel_flag()` (`Ctrl+C`) and `task::is_current_cancelled()` (`kill`), ensuring instant cooperative cancellation with full heap cleanup.
 
 ---

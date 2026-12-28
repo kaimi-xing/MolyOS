@@ -1,8 +1,8 @@
-# Moly OS v1.2.0 User Guide
+# Moly OS v1.3.0 User Guide
 
-> **Cross-Architecture Bare-Metal Preemptive IoT OS · Native Rust Wasm32 Sandbox (`.mapp`) · Trilingual Moly Studio v1.2.0 Workbench**
+> **Cross-Architecture Bare-Metal Preemptive IoT OS · Modular Cargo Features · `MolyFS v2` (1 MiB) · Native Rust Wasm32 Sandbox (`.mapp`) & `moly-cli` · Trilingual Moly Studio v1.3.0 Workbench**
 >
-> **Version**: `v1.2.0` | **Author**: `kaimi-xing` | **Language**: [中文](USER_GUIDE_ZH.md) / English | **Developer & Porting Docs**: [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md) / [开发者文档（中文）](DEVELOPER_GUIDE_ZH.md)
+> **Version**: `v1.3.0` | **Author**: `kaimi-xing` | **Language**: [中文](USER_GUIDE_ZH.md) / English | **Developer & Porting Docs**: [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md) / [开发者文档（中文）](DEVELOPER_GUIDE_ZH.md)
 
 ---
 
@@ -25,7 +25,7 @@
 
 - **Hard-Real-Time Preemptive Kernel**: 1000 Hz hardware-timer preemption, 5 priority levels + 5 ms round-robin time-slicing, zero GC pauses, and verified 0-byte leak cooperative task reaping.
 - **Live `repl>` Hardware Stream Mode**: Interactively test GPIO, PWM, I2C, SPI, ADC, UART1, Wi-Fi, MQTT, and BLE straight over serial — with multi-line paste, concurrent background `spawn`, and millisecond `Ctrl+C` interruption.
-- **Flash Once, Develop Wirelessly (`MolyFS` + LAN OTA)**: Flash the kernel binary once; afterwards upload `.moly` programs to the `512 KiB` copy-on-write on-chip `MolyFS` in **~76 ms** over serial, or push updates cable-free over Wi-Fi via **📡 LAN OTA**.
+- **Flash Once, Develop Wirelessly (`MolyFS v2` + LAN OTA)**: Flash the kernel binary once; afterwards upload `.moly` or `.mapp` programs (up to `65,408 B`) to the `1,024 KiB` copy-on-write on-chip `MolyFS v2` over serial, or push updates cable-free over Wi-Fi via **📡 LAN OTA**.
 - **Native Single-Chip Wireless Stack (ESP32-C3)**: Zero FreeRTOS and zero ESP-IDF — Moly OS's own scheduler directly drives 2.4 GHz Wi-Fi (WPA2/WPA3), `smoltcp` TCP/IP (DHCPv4/DNS/UDP/HTTP/1.1), SNTP, MQTT 3.1.1, and BLE 5.0 scanning.
 - **Cross-Architecture `HAL v1` Portability**: Proven across **4 chips and 3 CPU ISAs** (`ESP32-C3` RV32IMC, `QEMU virt` RV32IMC, `ARM Cortex-M3` Thumb-2, and 64-bit `SiFive Freedom U540` RV64IMAC) with automatic graceful degradation for unsupported peripherals.
 
@@ -120,7 +120,7 @@ Under **1. Device Connection -> Local QEMU**:
 
 ### 4.3 `MolyFS` Explorer & Live Task Control
 
-- **Files Tab**: Browse all files in `512 KiB` on-chip Flash (up to 32 files, `16,256 B` max per file). Click a filename to edit, toggle boot **AUTO**, **Run**, **Pause**, **Stop**, or **Delete**.
+- **Files Tab**: Browse all files in `1,024 KiB` on-chip `MolyFS v2` (`64 × 16 KiB` contiguous multi-slot extents, `65,408 B` max per file). Click a filename to edit, toggle boot **AUTO**, **Run**, **Pause**, **Stop**, or **Delete**.
 - **Tasks Tab**: Inspect live kernel (`SYS`-protected) and user tasks with CPU ms, stack high-water mark, pause/resume/kill, or **■ Stop All**.
 - **Code Editor**:
   - Includes 9 ready-to-run `.moly` templates (8-peripheral combo, LEDs, IR-to-servo, DHT20 monitor, fault-tolerant CSV logger, Wi-Fi cloud uploader, MQTT bidirectional control).
@@ -382,14 +382,21 @@ loop {
 
 ---
 
-## 7.5 🦀 Native Rust Sandbox Apps (`.mapp` / `moly-sdk`, New in `v1.2.0`)
+## 7.5 🦀 Native Rust Sandbox Apps (`.mapp` / `moly-sdk` / `moly-cli`, Enhanced in `v1.3.0`)
 
-Starting with `v1.2.0`, Moly OS includes a zero-dependency pure `no_std` Rust **Wasm32 sandbox engine** (`crates/moly-core/src/mapp/`). Standard Rust apps written against `moly-sdk` compile down to `2–5 KiB` `.mapp` binaries that run **unchanged across ESP32-C3, ARM Cortex-M3, RV32, and RV64** without reflashing the kernel — with strict bounds-checked memory and `panic!()` trap isolation (zero kernel crash, zero heap leak).
+Moly OS includes a zero-dependency pure `no_std` Rust **Wasm32 sandbox engine** (`crates/moly-core/src/mapp/`). Standard Rust apps written against `moly-sdk` compile into compact `.mapp` binaries (up to `64 KiB` in `MolyFS v2`) that run **unchanged across ESP32-C3, ARM Cortex-M3, RV32, and RV64** — now with runtime `board::caps()` self-organization (`GATEWAY` vs `WORKER`), direct inter-MCU `uart1`, blocking `ipc`, and bidirectional `http` / `mqtt`!
 
-### One-Click Workflow in Moly Studio
-1. Select **`🦀 Rust Sandbox: Hello World (.mapp)`** or **`🦀 Rust Sandbox: DHT20 Telemetry (.mapp)`** from the template dropdown.
-2. Click **`🦀 Build & Run .mapp`**: Studio compiles with local/WSL2 `cargo` (~300 ms incremental), uploads to `MolyFS` on Flash-equipped boards (ESP32-C3), or streams directly into RAM via `mapp stream` on RAM-only boards (ARM Cortex-M3 / RV64).
-3. Clicking **`📡 LAN OTA`** on a `.rs` file automatically compiles it to `.mapp` and pushes it over Wi-Fi!
+### Option A: One-Click Workflow in Moly Studio
+1. Select **`🦀 hello.rs`**, **`🦀 dht20_rust.rs`**, or **`🦀 mesh_node.rs`** (cross-chip self-organizing node) from the template dropdown.
+2. Click **`🦀 Build & Run .mapp`**: Studio compiles via local/WSL2 `cargo`, commits to `MolyFS v2` on Flash boards, or streams directly into RAM via `mapp stream` on RAM-only chips.
+
+### Option B: Multi-File Cargo Projects via `moly-cli` (`v1.3.0`)
+```bash
+python tools/moly-cli/moly.py new my-node
+python tools/moly-cli/moly.py build my-node
+python tools/moly-cli/moly.py push my-node --port COM9 --run
+python tools/moly-cli/moly.py push my-node --ota --run
+```
 
 ### `mapp` Shell Commands
 - `mapp info <file.mapp>` — Inspect Wasm32 module sections, imports, and exports
@@ -410,10 +417,11 @@ Starting with `v1.2.0`, Moly OS includes a zero-dependency pure `no_std` Rust **
 
 | Offset | Size | Purpose |
 | :--- | :--- | :--- |
-| `0x0000_0000` | `64 KiB` | Bootloader + partition table |
-| `0x0000_9000` | `24 KiB` | **Flash KV** (CRC32 persistent key-value store) |
-| `0x0001_0000` | `~3 MiB` | **Moly OS Kernel Firmware** (`v1.2.0` incl. pure-Rust Wasm32 sandbox occupies `~790 KiB`) |
-| `0x0031_0000` | `512 KiB` | **`MolyFS`** (32 × 16 KiB copy-on-write CRC32 slots) |
+| `0x0000_0000` | `36 KiB` | Bootloader + partition table |
+| `0x0000_9000` | `24 KiB` | **Flash KV** (CRC32 persistent key-value store, preserved across upgrades) |
+| `0x0001_0000` | `1,504 KiB` | **`app_0` Primary Kernel Slot** (`v1.3.0` full build occupies `~820 KiB`) |
+| `0x0018_8000` | `1,504 KiB` | **`app_1` Reserved Slot** (for future A/B kernel OTA rollback) |
+| `0x0030_0000` | `1,024 KiB` | **`MolyFS v2`** (`64 × 16 KiB` contiguous multi-slot COW extents, up to `65,408 B`/file) |
 
 ### 8.3 Troubleshooting FAQ
 

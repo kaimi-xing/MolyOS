@@ -13,8 +13,9 @@ use crate::adc;
 use crate::evt;
 use crate::fs;
 use crate::gpio;
-use crate::hal::GpioMode;
+use crate::hal::{self, GpioMode};
 use crate::i2c;
+use crate::ipc::{self, IpcMsg};
 use crate::kv;
 use crate::mapp::parser::WasmVal;
 use crate::mapp::vm::LinearMemory;
@@ -25,6 +26,7 @@ use crate::spi;
 use crate::sys;
 use crate::task;
 use crate::time;
+use crate::uart1;
 
 fn read_guest_bytes<'a>(mem: &'a mut LinearMemory, ptr: i32, len: i32) -> Result<&'a [u8], String> {
     if ptr < 0 || len < 0 {
@@ -353,6 +355,167 @@ pub fn invoke_host(
         }
         "moly_ble_adv_stop" => {
             let rc = if net::ble_adv_stop().is_ok() { 0 } else { -1 };
+            Ok(Some(WasmVal::I32(rc)))
+        }
+
+        // --- Board Introspection (Cross-Chip Self-Organizing .mapp) ---
+        "moly_board_caps" => Ok(Some(WasmVal::I32(hal::caps().0 as i32))),
+        "moly_board_name" => {
+            let out_ptr = arg_i32(args, 0)?;
+            let out_cap = arg_i32(args, 1)?;
+            let n = write_guest_bytes(mem, out_ptr, out_cap, hal::info().board_name.as_bytes())?;
+            Ok(Some(WasmVal::I32(n)))
+        }
+        "moly_board_arch" => {
+            let out_ptr = arg_i32(args, 0)?;
+            let out_cap = arg_i32(args, 1)?;
+            let n = write_guest_bytes(mem, out_ptr, out_cap, hal::info().arch_name.as_bytes())?;
+            Ok(Some(WasmVal::I32(n)))
+        }
+
+        // --- Auxiliary UART1 Bus (Direct Inter-MCU Serial Link) ---
+        "moly_uart1_on" => {
+            let baud = arg_i32(args, 0)?.clamp(1_200, 2_000_000) as u32;
+            let tx_i = arg_i32(args, 1)?;
+            let rx_i = arg_i32(args, 2)?;
+            let tx = if tx_i < 0 { None } else { Some(tx_i as u8) };
+            let rx = if rx_i < 0 { None } else { Some(rx_i as u8) };
+            let rc = if uart1::on(baud, tx, rx).is_ok() { 0 } else { -1 };
+            Ok(Some(WasmVal::I32(rc)))
+        }
+        "moly_uart1_off" => {
+            uart1::off();
+            Ok(Some(WasmVal::I32(0)))
+        }
+        "moly_uart1_send" => {
+            let data = alloc::vec::Vec::from(read_guest_bytes(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?);
+            let rc = match uart1::send_bytes(&data) {
+                Ok(n) => n as i32,
+                Err(_) => -1,
+            };
+            Ok(Some(WasmVal::I32(rc)))
+        }
+        "moly_uart1_recv" => {
+            let out_ptr = arg_i32(args, 0)?;
+            let out_cap = arg_i32(args, 1)?;
+            let timeout_ms = arg_i32(args, 2)?.clamp(0, 30_000) as u64;
+            match uart1::recv_bytes(timeout_ms, cancel) {
+                Ok(bytes) => Ok(Some(WasmVal::I32(write_guest_bytes(mem, out_ptr, out_cap, &bytes)?))),
+                Err("interrupted (Ctrl+C)") => Ok(Some(WasmVal::I32(-2))),
+                Err(_) => Ok(Some(WasmVal::I32(-1))),
+            }
+        }
+
+        // --- Blocking IPC Named Queues (Multi-Task / Multi-.mapp Coordination) ---
+        "moly_ipc_send" => {
+            let topic = String::from(read_guest_str(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?);
+            let payload = String::from(read_guest_str(mem, arg_i32(args, 2)?, arg_i32(args, 3)?)?);
+            let rc = if ipc::send(&topic, IpcMsg::Str(payload)).is_ok() { 0 } else { -1 };
+            Ok(Some(WasmVal::I32(rc)))
+        }
+        "moly_ipc_recv" => {
+            let topic = String::from(read_guest_str(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?);
+            let out_ptr = arg_i32(args, 2)?;
+            let out_cap = arg_i32(args, 3)?;
+            let timeout_ms = arg_i32(args, 4)?.clamp(0, 60_000) as u64;
+            match ipc::recv(&topic, timeout_ms, cancel) {
+                Ok(Some(IpcMsg::Str(s))) => {
+                    Ok(Some(WasmVal::I32(write_guest_bytes(mem, out_ptr, out_cap, s.as_bytes())?)))
+                }
+                Ok(Some(IpcMsg::Int(v))) => {
+                    let s = format!("{}", v);
+                    Ok(Some(WasmVal::I32(write_guest_bytes(mem, out_ptr, out_cap, s.as_bytes())?)))
+                }
+                Ok(None) => Ok(Some(WasmVal::I32(-1))),
+                Err(_) => Ok(Some(WasmVal::I32(-2))),
+            }
+        }
+
+        // --- Bidirectional HTTP & MQTT Client ---
+        "moly_http_get" => {
+            let url = String::from(read_guest_str(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?);
+            let out_ptr = arg_i32(args, 2)?;
+            let out_cap = arg_i32(args, 3)?;
+            let timeout_ms = arg_i32(args, 4)?.clamp(1_000, 30_000) as u32;
+            match net::http_get(&url, timeout_ms) {
+                Ok(resp) if (200..300).contains(&resp.status) => {
+                    Ok(Some(WasmVal::I32(write_guest_bytes(mem, out_ptr, out_cap, resp.body.as_bytes())?)))
+                }
+                Ok(resp) => Ok(Some(WasmVal::I32(-(resp.status as i32)))),
+                Err(_) => Ok(Some(WasmVal::I32(-1))),
+            }
+        }
+        "moly_http_post" => {
+            let url = String::from(read_guest_str(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?);
+            let body = String::from(read_guest_str(mem, arg_i32(args, 2)?, arg_i32(args, 3)?)?);
+            let out_ptr = arg_i32(args, 4)?;
+            let out_cap = arg_i32(args, 5)?;
+            let timeout_ms = arg_i32(args, 6)?.clamp(1_000, 30_000) as u32;
+            match net::http_post(&url, &body, timeout_ms) {
+                Ok(resp) if (200..300).contains(&resp.status) => {
+                    Ok(Some(WasmVal::I32(write_guest_bytes(mem, out_ptr, out_cap, resp.body.as_bytes())?)))
+                }
+                Ok(resp) => Ok(Some(WasmVal::I32(-(resp.status as i32)))),
+                Err(_) => Ok(Some(WasmVal::I32(-1))),
+            }
+        }
+        "moly_mqtt_connect" => {
+            let host = String::from(read_guest_str(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?);
+            let port = arg_i32(args, 2)?.clamp(1, 65_535) as u16;
+            let cid = String::from(read_guest_str(mem, arg_i32(args, 3)?, arg_i32(args, 4)?)?);
+            let u_ptr = arg_i32(args, 5)?;
+            let u_len = arg_i32(args, 6)?;
+            let p_ptr = arg_i32(args, 7)?;
+            let p_len = arg_i32(args, 8)?;
+            let user = if u_len > 0 {
+                Some(String::from(read_guest_str(mem, u_ptr, u_len)?))
+            } else {
+                None
+            };
+            let pass = if p_len > 0 {
+                Some(String::from(read_guest_str(mem, p_ptr, p_len)?))
+            } else {
+                None
+            };
+            let rc = if net::mqtt_connect(
+                &host,
+                port,
+                &cid,
+                user.as_deref(),
+                pass.as_deref(),
+                10_000,
+            )
+            .is_ok()
+            {
+                0
+            } else {
+                -1
+            };
+            Ok(Some(WasmVal::I32(rc)))
+        }
+        "moly_mqtt_sub" => {
+            let topic = String::from(read_guest_str(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?);
+            let rc = if net::mqtt_subscribe(&topic).is_ok() { 0 } else { -1 };
+            Ok(Some(WasmVal::I32(rc)))
+        }
+        "moly_mqtt_recv" => {
+            let topic_ptr = arg_i32(args, 0)?;
+            let topic_cap = arg_i32(args, 1)?;
+            let payload_ptr = arg_i32(args, 2)?;
+            let payload_cap = arg_i32(args, 3)?;
+            let timeout_ms = arg_i32(args, 4)?.clamp(0, 60_000) as u32;
+            match net::mqtt_recv(timeout_ms) {
+                Ok(Some((topic, payload))) => {
+                    let tn = write_guest_bytes(mem, topic_ptr, topic_cap, topic.as_bytes())? & 0x7FFF;
+                    let pn = write_guest_bytes(mem, payload_ptr, payload_cap, payload.as_bytes())? & 0xFFFF;
+                    Ok(Some(WasmVal::I32((tn << 16) | pn)))
+                }
+                Ok(None) => Ok(Some(WasmVal::I32(-1))),
+                Err(_) => Ok(Some(WasmVal::I32(-2))),
+            }
+        }
+        "moly_mqtt_close" => {
+            let rc = if net::mqtt_close().is_ok() { 0 } else { -1 };
             Ok(Some(WasmVal::I32(rc)))
         }
 

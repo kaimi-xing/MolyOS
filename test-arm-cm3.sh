@@ -6,7 +6,7 @@ export PATH="$HOME/.cargo/bin:$PATH"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/moly-os-target}"
 ELF="$CARGO_TARGET_DIR/thumbv7m-none-eabi/release/moly-mps2-an385"
 
-echo "=== [1/2] Building Moly OS v1.2.0 for ARM Cortex-M3 (V2M-MPS2 AN385 / thumbv7m-none-eabi) ==="
+echo "=== [1/2] Building Moly OS v1.3.0 for ARM Cortex-M3 (V2M-MPS2 AN385 / thumbv7m-none-eabi) ==="
 cd "$PROJECT_DIR"
 cargo build --release --target thumbv7m-none-eabi -p moly-board-mps2-an385
 
@@ -80,7 +80,7 @@ def check(name, cond, detail=""):
 
 try:
     ok, boot_txt = read_until("moly> ", timeout=8.0)
-    check("A1-Boot-Banner", ok and "Moly OS v1.2.0" in boot_txt and "ARM V2M-MPS2 AN385 (Cortex-M3)" in boot_txt, boot_txt[-300:])
+    check("A1-Boot-Banner", ok and "Moly OS v1.3.0" in boot_txt and "ARM V2M-MPS2 AN385 (Cortex-M3)" in boot_txt, boot_txt[-300:])
     check("A1-CoreOnly-Caps", "Core-Only (UART0/Timer/Heap)" in boot_txt and "MolyFS: disabled" in boot_txt, boot_txt[-300:])
 
     ok, out = send_cmd("info")
@@ -170,6 +170,10 @@ try:
         check("A8-Mapp-Hello-ARM", ok_h and "fib(10)=55" in out_h and "deg=118" in out_h and "MAPP_OK exit=42" in out_h, out_h[-300:])
         ok_t, out_t = stream_mapp("trap.mapp", trap_wasm.read_bytes())
         check("A8-Mapp-Trap-Contained", ok_t and "MAPP_TRAP" in out_t and "unreachable" in out_t and "HARDFAULT" not in out_t, out_t[-300:])
+        mesh_wasm = pathlib.Path("examples/mapp-mesh-node/target/wasm32-unknown-unknown/release/mapp_mesh_node.wasm")
+        if mesh_wasm.exists():
+            ok_mn, out_mn = stream_mapp("mesh.mapp", mesh_wasm.read_bytes())
+            check("A8-Mapp-Mesh-Worker", ok_mn and "role=WORKER" in out_mn and "ipc_roundtrip=OK" in out_mn and "MAPP_OK exit=0" in out_mn, out_mn[-300:])
         ok_m, out_m = send_cmd("mem test")
         check("A8-Mapp-ZeroLeak", ok_m and "PASS: zero leak & complete coalescing!" in out_m, out_m[-200:])
 

@@ -8,4 +8,4 @@ repository.workspace = true
 description = "Board-agnostic Rust IoT applications running on Moly OS"
 
 [dependencies]
-moly-core = { path = "../moly-core" }
+moly-core = { path = "../moly-core", default-features = false }
