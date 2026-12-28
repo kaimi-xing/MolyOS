@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+title: "Moly OS"
+message: "If you use Moly OS in your research, coursework, or embedded systems work, please cite it using the metadata from this file."
+type: software
+authors:
+  - name: "kaimi-xing"
+repository-code: "https://github.com/kaimi-xing/MolyOS"
+url: "https://github.com/kaimi-xing/MolyOS"
+abstract: "A modular, zero-dependency no_std Rust preemptive IoT operating system across RISC-V 32 (ESP32-C3 / QEMU virt), ARM Cortex-M, and 64-bit RISC-V, featuring a 1000 Hz priority+RR scheduler, zero-FreeRTOS native Wi-Fi/BLE/MQTT/LAN OTA, power-safe copy-on-write MolyFS v2, a live Rust-Lite hardware REPL, and a cross-architecture WebAssembly (.mapp) sandbox."
+keywords:
+  - rust
+  - no-std
+  - rtos
+  - operating-system
+  - embedded
+  - iot
+  - esp32-c3
+  - riscv
+  - arm-cortex-m
+  - webassembly
+  - mqtt
+license:
+  - MIT
+  - Apache-2.0
+version: "1.3.0"
+date-released: "2026-12-28"
