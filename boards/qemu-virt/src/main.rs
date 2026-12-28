@@ -1,4 +1,4 @@
-//! Generic RISC-V 32 QEMU `virt` Board Support Package (BSP) for Moly OS v1.0.0.
+//! Generic RISC-V 32 QEMU `virt` Board Support Package (BSP) for Moly OS.
 //!
 //! Zero Espressif dependencies — demonstrates true cross-chip portability of
 //! `moly-core` + `moly-arch-riscv32` + `moly-app` using the frozen `HAL v1`
@@ -10,8 +10,6 @@
 
 #![no_std]
 #![no_main]
-
-extern crate alloc;
 
 use core::arch::{asm, global_asm};
 use core::panic::PanicInfo;

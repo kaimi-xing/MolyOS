@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Moly OS v0.5.1 automated full-system regression test suite on Espressif QEMU (ESP32-C3).
+# Moly OS automated full-system regression test suite on Espressif QEMU (ESP32-C3).
 # Verifies: Boot, Console ANSI filter, Heap coalescing, Preemptive scheduling, GPIO,
 # Calc, Multi-line paste & Rust-Lite REPL, Dual-UART1 (text & HEX), Blocking IPC,
-# Hardware RNG, SPI Flash KV persistence ACROSS real hardware reboot, PWM, I2C, and ADC.
+# Hardware RNG, SPI Flash KV persistence ACROSS real hardware reboot, PWM, I2C, ADC,
+# MolyFS autorun, SPI loopback, JSON/Event telemetry, Wi-Fi/BLE/Power HAL, and Wasm32 .mapp.
 
 if [ -f "$HOME/.cargo/env" ]; then
   # shellcheck disable=SC1090

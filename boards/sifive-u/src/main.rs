@@ -1,5 +1,5 @@
 //! 64-bit SiFive Freedom U540 (`sifive_u`, `riscv64imac-unknown-none-elf`) BSP
-//! for Moly OS v1.0.0.
+//! for Moly OS.
 //!
 //! Proves 32-bit -> 64-bit cross-width portability AND non-Espressif hardware
 //! peripheral sub-tables (`GpioOps`) under frozen `HAL v1` (`MOLY_HAL_ABI_V1`):
@@ -10,8 +10,6 @@
 
 #![no_std]
 #![no_main]
-
-extern crate alloc;
 
 use core::arch::{asm, global_asm};
 use core::panic::PanicInfo;

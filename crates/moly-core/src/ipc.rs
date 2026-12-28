@@ -75,14 +75,6 @@ pub fn send(topic: &str, msg: IpcMsg) -> Result<(), &'static str> {
     Ok(())
 }
 
-/// Non-blocking pop from a named IPC channel.
-pub fn try_recv(topic: &str) -> Option<IpcMsg> {
-    let mut list = CHANNELS.lock();
-    list.iter_mut()
-        .find(|c| c.name == topic)
-        .and_then(|c| c.queue.pop_front())
-}
-
 /// Blocking receive from a named IPC channel up to `timeout_ms` (0 = non-blocking).
 /// Sleeps with 0% CPU and wakes immediately when a sender posts or `Ctrl+C` fires.
 pub fn recv(

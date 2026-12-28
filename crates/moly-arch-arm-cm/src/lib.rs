@@ -64,7 +64,7 @@ pub struct ContextFrame {
     pub xpsr: u32,
 }
 
-const CONTEXT_FRAME_SIZE: usize = core::mem::size_of::<ContextFrame>();
+const CONTEXT_FRAME_SIZE: usize = size_of::<ContextFrame>();
 
 #[cfg(target_arch = "arm")]
 global_asm!(

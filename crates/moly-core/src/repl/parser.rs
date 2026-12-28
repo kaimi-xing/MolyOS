@@ -1,4 +1,5 @@
-//! Recursive-descent parser for Moly OS's Rust-Lite hardware REPL.
+//! Hybrid statement + flat Pratt (precedence-climbing) expression parser for
+//! Moly OS's Rust-Lite hardware REPL, bounded to `MAX_PARSE_DEPTH` (32) levels.
 //!
 //! Supports optional trailing semicolons, `{ ... }` blocks, `let [mut]`,
 //! `if/else`, `for i in a..b`, `while`, `loop`, `break`, `spawn("name", { ... })`,

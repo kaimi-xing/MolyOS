@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import codecs
+from contextlib import asynccontextmanager
 import json
 import os
 import queue
@@ -97,7 +98,7 @@ def get_local_os_version() -> str:
         m = re.search(r'^version\s*=\s*"([^"]+)"', text, re.MULTILINE)
         if m:
             return m.group(1)
-    return "0.5.1"
+    return STUDIO_VERSION
 
 
 def classify_usb_port(p: Any) -> dict[str, Any]:
@@ -245,6 +246,17 @@ class TerminalBridge:
 
     def disconnect(self, reason: str = "Disconnected") -> None:
         self._stop_evt.set()
+        # Wake any in-flight Win32 pyserial read before joining the reader thread so
+        # `close()` never tears down `_overlapped_read` underneath an active `ser.read()`.
+        with self._io_lock:
+            ser_to_cancel = self._ser
+        if ser_to_cancel is not None and hasattr(ser_to_cancel, "cancel_read"):
+            try:
+                ser_to_cancel.cancel_read()
+            except Exception:
+                pass
+        if self._thread and self._thread.is_alive() and self._thread is not threading.current_thread():
+            self._thread.join(timeout=0.6)
         with self._io_lock:
             if self._ser is not None:
                 try:
@@ -263,7 +275,7 @@ class TerminalBridge:
                     pass
                 self._sock = None
         if self._thread and self._thread.is_alive() and self._thread is not threading.current_thread():
-            self._thread.join(timeout=1.5)
+            self._thread.join(timeout=1.0)
         self._thread = None
         self.connected = False
         self.mode = "idle"
@@ -1248,7 +1260,7 @@ class TerminalBridge:
                 chunk = ser.read(max(1, min(n, 2048)))
                 if chunk:
                     self._emit_rx(chunk)
-            except (serial.SerialException, OSError) as exc:
+            except (serial.SerialException, OSError, AttributeError, TypeError, ValueError) as exc:
                 if self._stop_evt.is_set():
                     break
                 with self._io_lock:
@@ -1444,20 +1456,21 @@ class QemuManager:
         return self.status()
 
 
-app = FastAPI(title="Moly Studio", version=STUDIO_VERSION)
 bridge = TerminalBridge()
 qemu_mgr = QemuManager()
 
 
-@app.on_event("startup")
-async def _on_startup() -> None:
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
     bridge.bind_loop(asyncio.get_running_loop())
+    try:
+        yield
+    finally:
+        bridge.disconnect("Server shutting down")
+        qemu_mgr.stop()
 
 
-@app.on_event("shutdown")
-async def _on_shutdown() -> None:
-    bridge.disconnect("Server shutting down")
-    qemu_mgr.stop()
+app = FastAPI(title="Moly Studio", version=STUDIO_VERSION, lifespan=_lifespan)
 
 
 @app.get("/")

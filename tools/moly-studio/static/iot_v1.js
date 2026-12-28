@@ -1,5 +1,5 @@
 /**
- * Moly Studio v1.0.0 — IoT & Multi-Board Extension Module
+ * Moly Studio — IoT & Multi-Board Extension Module
  *
  * Adds:
  * - Multi-Board HAL v1 Capability Auto-Probe (ESP32-C3 / QEMU virt / ARM Cortex-M3 / SiFive U540)

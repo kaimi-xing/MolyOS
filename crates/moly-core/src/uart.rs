@@ -74,15 +74,6 @@ pub fn on_rx_irq() -> bool {
     received
 }
 
-/// Non-blocking read of one raw byte (also drains any pending hardware FIFO bytes).
-pub fn try_read_byte() -> Option<u8> {
-    let mut ring = RX_RING.lock();
-    while let Some(b) = hal::uart_read_byte() {
-        ring.push(b);
-    }
-    ring.pop()
-}
-
 /// Blocking read of one raw byte — atomically blocks inside the preemptive scheduler
 /// with 0% CPU usage until the UART RX interrupt delivers data.
 pub fn read_byte_blocking() -> u8 {

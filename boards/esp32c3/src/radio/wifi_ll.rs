@@ -245,7 +245,7 @@ unsafe extern "C" fn event_post(
         }
         wifi_event_t_WIFI_EVENT_STA_CONNECTED => {
             if !event_data.is_null()
-                && event_data_size >= core::mem::size_of::<wifi_event_sta_connected_t>()
+                && event_data_size >= size_of::<wifi_event_sta_connected_t>()
             {
                 let ev = &*(event_data as *const wifi_event_sta_connected_t);
                 let slen = (ev.ssid_len as usize).min(32);
@@ -260,7 +260,7 @@ unsafe extern "C" fn event_post(
         }
         wifi_event_t_WIFI_EVENT_STA_DISCONNECTED => {
             if !event_data.is_null()
-                && event_data_size >= core::mem::size_of::<wifi_event_sta_disconnected_t>()
+                && event_data_size >= size_of::<wifi_event_sta_disconnected_t>()
             {
                 let ev = &*(event_data as *const wifi_event_sta_disconnected_t);
                 LAST_DISCONNECT_REASON.store(ev.reason as i32, Ordering::Release);

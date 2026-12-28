@@ -22,7 +22,6 @@ const ADC_ATTEN_11DB: u8 = 3;
 
 /// ESP32-C3 internal analog I2C (REGI2C) slave & SAR1 register fields (`soc/regi2c_saradc.h`).
 const I2C_SAR_ADC: u8 = 0x69;
-const I2C_SAR_ADC_HOSTID: u8 = 0;
 
 const ADC_SAR1_INITIAL_CODE_LOW_ADDR: u8 = 0x0;
 const ADC_SAR1_INITIAL_CODE_LOW_MSB: u8 = 7;
@@ -46,9 +45,10 @@ const ADC_SAR1_ENCAL_GND_LSB: u8 = 5;
 
 /// Internal Analog I2C Master (`I2C_ANA_MST0`) direct MMIO registers (`esp32c3` silicon).
 ///
-/// We drive `I2C_ANA_MST0` directly instead of calling ROM `rom_i2c_writeReg_Mask` (`0x4000_1960`),
-/// because the ROM wrapper dereferences a `g_phyFuns` pointer in DRAM `0x3FCD_F5B8` that is
-/// uninitialized on bare-metal cold boot before Wi-Fi/BLE PHY initialization!
+/// Driving `I2C_ANA_MST0` directly instead of calling ROM `rom_i2c_writeReg_Mask` (`0x4000_1960`)
+/// keeps ADC calibration self-contained (no dependency on the ROM's private `g_phyFuns` table),
+/// enforces bounded 2 ms busy timeouts, and explicitly guards `APB_CTRL.WIFI_CLK_EN` clocks
+/// across Wi-Fi/BLE PHY power transitions.
 const I2C_ANA_MST0_CTRL: *mut u32 = 0x6000_E000 as *mut u32;
 const I2C_MST_BUSY_BIT: u32 = 1 << 25;
 const I2C_MST_CMD_READ: u32 = 0x0400_0000;
@@ -92,11 +92,10 @@ unsafe fn wait_i2c_mst0_idle() -> Result<(), &'static str> {
     Ok(())
 }
 
-/// Direct hardware MMIO read-modify-write on `I2C_SAR_ADC` (`block = 0x69`, `host_id = 0`).
+/// Direct hardware MMIO read-modify-write on `I2C_SAR_ADC` (`block = 0x69`, host 0).
 /// Zero ROM function-pointer table dependencies; strictly bounded by 2 ms hardware timeouts.
 unsafe fn regi2c_write_mask(
     block: u8,
-    _host_id: u8,
     reg_add: u8,
     msb: u8,
     lsb: u8,
@@ -160,7 +159,6 @@ unsafe fn set_sar1_init_code(code: u16) -> Result<(), &'static str> {
     let lsb = (clamped & 0xFF) as u8;
     regi2c_write_mask(
         I2C_SAR_ADC,
-        I2C_SAR_ADC_HOSTID,
         ADC_SAR1_INITIAL_CODE_HIGH_ADDR,
         ADC_SAR1_INITIAL_CODE_HIGH_MSB,
         ADC_SAR1_INITIAL_CODE_HIGH_LSB,
@@ -168,7 +166,6 @@ unsafe fn set_sar1_init_code(code: u16) -> Result<(), &'static str> {
     )?;
     regi2c_write_mask(
         I2C_SAR_ADC,
-        I2C_SAR_ADC_HOSTID,
         ADC_SAR1_INITIAL_CODE_LOW_ADDR,
         ADC_SAR1_INITIAL_CODE_LOW_MSB,
         ADC_SAR1_INITIAL_CODE_LOW_LSB,
@@ -266,7 +263,6 @@ unsafe fn calibrate_sar1_once() -> Result<u16, &'static str> {
     // 2. Configure nominal SAR1 reference & sample cycles, then short SAR1 input to internal GND
     regi2c_write_mask(
         I2C_SAR_ADC,
-        I2C_SAR_ADC_HOSTID,
         ADC_SAR1_DREF_ADDR,
         ADC_SAR1_DREF_MSB,
         ADC_SAR1_DREF_LSB,
@@ -274,7 +270,6 @@ unsafe fn calibrate_sar1_once() -> Result<u16, &'static str> {
     )?;
     regi2c_write_mask(
         I2C_SAR_ADC,
-        I2C_SAR_ADC_HOSTID,
         ADC_SAR1_SAMPLE_CYCLE_ADDR,
         ADC_SAR1_SAMPLE_CYCLE_MSB,
         ADC_SAR1_SAMPLE_CYCLE_LSB,
@@ -282,7 +277,6 @@ unsafe fn calibrate_sar1_once() -> Result<u16, &'static str> {
     )?;
     regi2c_write_mask(
         I2C_SAR_ADC,
-        I2C_SAR_ADC_HOSTID,
         ADC_SAR1_ENCAL_GND_ADDR,
         ADC_SAR1_ENCAL_GND_MSB,
         ADC_SAR1_ENCAL_GND_LSB,
@@ -338,7 +332,6 @@ unsafe fn calibrate_sar1_once() -> Result<u16, &'static str> {
     // 4. Always disconnect internal GND even if an error occurred
     let _ = regi2c_write_mask(
         I2C_SAR_ADC,
-        I2C_SAR_ADC_HOSTID,
         ADC_SAR1_ENCAL_GND_ADDR,
         ADC_SAR1_ENCAL_GND_MSB,
         ADC_SAR1_ENCAL_GND_LSB,

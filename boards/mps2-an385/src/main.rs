@@ -1,5 +1,5 @@
 //! ARM Cortex-M3 (`V2M-MPS2 AN385`, `thumbv7m-none-eabi`) Board Support Package
-//! for Moly OS v1.0.0.
+//! for Moly OS.
 //!
 //! Proves true cross-ISA portability of `moly-core` + `moly-app` across completely
 //! different CPU architectures (RISC-V 32 -> ARM Thumb-2 Cortex-M3) using `HAL v1`:
@@ -10,8 +10,6 @@
 
 #![no_std]
 #![no_main]
-
-extern crate alloc;
 
 use core::panic::PanicInfo;
 use core::ptr::{read_volatile, write_volatile};

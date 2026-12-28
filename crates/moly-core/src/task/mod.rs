@@ -18,7 +18,6 @@ use crate::hal;
 use crate::sync::IrqSpinLock;
 
 pub const MAX_TASKS: usize = 24;
-pub const DEFAULT_STACK_SIZE: usize = 4096;
 pub const DEFAULT_SLICE_TICKS: u32 = 5; // 5 ms time slice at 1 kHz tick
 
 pub const PRIO_IDLE: u8 = 0;

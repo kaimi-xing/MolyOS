@@ -12,7 +12,7 @@ pub struct TrapFrame {
     pub _pad: [usize; 2],  // pad to 36*8 = 288 bytes (16-byte ABI alignment)
 }
 
-pub const TRAP_FRAME_SIZE: usize = core::mem::size_of::<TrapFrame>();
+pub const TRAP_FRAME_SIZE: usize = size_of::<TrapFrame>();
 
 // `MPP = 3` (M-Mode, bits 12:11) | `MPIE = 1` (bit 7) -> `mret` enters M-Mode with MIE=1
 const INITIAL_MSTATUS: usize = (0b11 << 11) | (1 << 7);

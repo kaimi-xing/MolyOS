@@ -653,13 +653,21 @@ pub fn http_request(
 
     let req_str = if let Some(b) = body {
         format!(
-            "{} {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: MolyOS/1.0.0\r\nContent-Type: text/plain\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-            method, parsed.path, parsed.host, b.len(), b
+            "{} {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: MolyOS/{}\r\nContent-Type: text/plain\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+            method,
+            parsed.path,
+            parsed.host,
+            env!("CARGO_PKG_VERSION"),
+            b.len(),
+            b
         )
     } else {
         format!(
-            "{} {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: MolyOS/1.0.0\r\nAccept: */*\r\nConnection: close\r\n\r\n",
-            method, parsed.path, parsed.host
+            "{} {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: MolyOS/{}\r\nAccept: */*\r\nConnection: close\r\n\r\n",
+            method,
+            parsed.path,
+            parsed.host,
+            env!("CARGO_PKG_VERSION")
         )
     };
     let req_bytes = req_str.as_bytes();

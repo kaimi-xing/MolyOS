@@ -91,12 +91,12 @@ pub unsafe extern "C" fn queue_create(queue_len: u32, item_size: u32) -> *mut c_
     } else {
         (queue_len, item_size)
     };
-    moly_osal::queue_create_raw(len, sz)
+    queue_create_raw(len, sz)
 }
 
 pub unsafe extern "C" fn wifi_create_queue(queue_len: c_int, item_size: c_int) -> *mut c_void {
     // Espressif Wi-Fi expects a double-pointer (`wifi_static_queue_t` whose first word is QueueHandle_t)
-    let inner = moly_osal::queue_create_raw(queue_len.max(1) as u32, item_size.max(1) as u32);
+    let inner = queue_create_raw(queue_len.max(1) as u32, item_size.max(1) as u32);
     let wrapper = Box::new(inner);
     Box::into_raw(wrapper) as *mut c_void
 }
@@ -104,6 +104,6 @@ pub unsafe extern "C" fn wifi_create_queue(queue_len: c_int, item_size: c_int) -
 pub unsafe extern "C" fn wifi_delete_queue(queue: *mut c_void) {
     if !queue.is_null() {
         let wrapper = Box::from_raw(queue as *mut *mut c_void);
-        moly_osal::queue_delete(*wrapper);
+        queue_delete(*wrapper);
     }
 }
