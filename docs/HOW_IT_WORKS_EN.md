@@ -24,7 +24,7 @@ Now suppose Task A and the police share one UART buffer (`RX_RING`) guarded by *
 - **Moly's Iron Rule (`IrqSpinLock`)**:
   > Before touching shared state: **bolt the door FIRST (disable IRQs) → grab the key → finish fast → put the key back FIRST (unlock) → unbolt the door LAST (re-enable IRQs)!**
   >
-  > If the police knock while the door is bolted, they wait impatiently outside in the hardware queue (*Pending IRQ*). The nanosecond Task A puts the key back and unbolts the door, **the police wave their search warrant, shove past waiting Tasks B, C, and D no matter how high their software priority is, snatch the key first, kick in the door, and raid the scene (hardware IRQ preemption)** — fast, ruthless, and 100% deadlock-free!  
+  > If the police knock while the door is bolted, they wait impatiently outside in the hardware queue (*Pending IRQ*). The nanosecond Task A puts the key back and unbolts the door, **the police wave their search warrant, shove past waiting Tasks B, C, and D no matter how high their software priority is, snatch the key first, kick in the door, and raid the scene (hardware IRQ preemption)** — quick, clean, and deadlock-free.  
   > Side note: when I ported this to ARM Cortex-M3, I actually unbolted the door two instructions before dropping the key and caught a live "police-in-your-face" deadlock in QEMU — so I ended up welding `compiler_fence(SeqCst)` door-bolts into every architecture.
 
 ### 3. Why Does One Kernel Run on Multiple CPU Architectures?
@@ -32,7 +32,7 @@ Because the generic kernel (`moly-core`) never touches raw CPU internals — it 
 
 ---
 
-## 🫀 Heart #2: The Truman Show for Radio Operators & The Bossy Tagging Machine
+## 🫀 Heart #2: The Truman Show for Radio Operators & The 4-Label Tagging Machine
 
 *Source: [`crates/moly-osal/src/lib.rs`](../crates/moly-osal/src/lib.rs) · [`boards/esp32c3/src/radio/compat.rs`](../boards/esp32c3/src/radio/compat.rs) · [`crates/moly-net/src/lib.rs`](../crates/moly-net/src/lib.rs)*
 
@@ -41,13 +41,13 @@ You can blink LEDs straight from a datasheet, but 2.4 GHz Wi-Fi and BLE 5.0 RF c
 
 Think of those blobs as a **specialized Radio Operator** who only knows how to run his own radio rig and **has zero clue who is commanding him from outside** — his ears only recognize factory-hardcoded FreeRTOS-style C orders (`malloc`, semaphores, mutexes, queues, timers).
 - Normally, keeping him happy means hauling an entire FreeRTOS army base into your microcontroller;
-- Moly OS builds a tiny pure-Rust **"Truman Show" fake army base (`moly-osal`)** wrapped in a thin **renaming adapter (`compat.rs`)** — every time the Radio Operator shouts a FreeRTOS order, Moly's own Rust scheduler and heap answer seamlessly. **Zero FreeRTOS, and the Radio Operator dies convinced he's still living inside FreeRTOS!**
+- Moly OS builds a tiny pure-Rust **"Truman Show" fake army base (`moly-osal`)** wrapped in a thin **renaming adapter (`compat.rs`)** — every time the Radio Operator shouts a FreeRTOS order, Moly's own Rust scheduler and heap answer instead. **No FreeRTOS installed at all, and the Radio Operator dies convinced he's still living inside FreeRTOS.**
 
-### 2. Not a Cable — A Bossy 4-Label Tagging Machine (`LinkOps` → `moly-net`)
+### 2. Not a Cable — A 4-Label Tagging Machine (`LinkOps` → `moly-net`)
 Good news: almost every Wi-Fi and Ethernet radio operator on Earth spits out the **exact same global shipping box** — an **IEEE 802.3 Ethernet frame**.  
 Bad news: every vendor slaps wildly different shipping labels and function names onto that box.
 
-So Moly squats right next to the boxes with a **bossy 4-label tagging machine (`LinkOps`)**:
+So I put a **4-label tagging machine (`LinkOps`)** right between the radio driver and the upper network stack:
 > **Relying on complete trust that the box inside is a standard Ethernet frame**, it ignores whatever quirky vendor name was printed on it and slaps on **4 standard Moly labels**:
 > 1. `is_link_up()` — Is the link alive?
 > 2. `mac_addr()` — What is your hardware MAC?
@@ -58,7 +58,7 @@ Everything above those 4 labels lives in chip-agnostic pure Rust ([`moly-net`](.
 
 ---
 
-## 🫀 Heart #3: The Maxed-Out Blank Survey Form & Ruthless Customs Gate
+## 🫀 Heart #3: The Maxed-Out Blank Survey Form & Automated Customs Gate
 
 *Source: [`crates/moly-core/src/hal.rs`](../crates/moly-core/src/hal.rs) · [`crates/moly-core/Cargo.toml`](../crates/moly-core/Cargo.toml) · [`check-arch.sh`](../check-arch.sh) · [`boards/`](../boards/)*
 
@@ -70,9 +70,9 @@ Why does porting Moly OS to a brand-new chip only take a few hundred lines of Ru
 When a new chip walks through the door, it **introduces itself and checks off what it actually owns**: got the hardware? Check the box (`Some`). Don't have it? Honestly leave it blank (`None`).  
 Run `wifi scan` on a board with no radio? Moly calmly replies *"unsupported on this board"* — no crash, no `#ifdef` macro soup.
 
-### 2. Ruthless Customs Inspection + Snap-Off Lego Bricks
-- **Automated Customs Gate ([`check-arch.sh`](../check-arch.sh))**: Every commit passes through an automated customs scanner; try smuggling even one chip-specific dependency or raw register address into the generic kernel and the gate slams shut.
-- **Snap-Off Lego Features (Cargo `[features]`)**: Interactive shells, REPLs, and the Wasm sandbox are opt-in Lego bricks — pop them off for headless production nodes and the core microkernel stays featherweight forever.
+### 2. Automated Customs Check + Snap-Off Lego Bricks
+- **Automated Customs Gate ([`check-arch.sh`](../check-arch.sh))**: Every commit passes through a scanner; try smuggling a chip-specific dependency or raw register address into the generic kernel and the gate rejects it.
+- **Snap-Off Lego Features (Cargo `[features]`)**: Interactive shells, REPLs, and the Wasm sandbox are opt-in Lego bricks — pop them off for headless nodes and you're left with just the lightweight microkernel.
 
 ---
 
@@ -91,19 +91,19 @@ Yank the power at *any* microsecond: if the seal didn't land, boot ignores the h
 ### 2. Byte-Exact OCD Sweeping (Address-Sorted Coalescing Heap)
 MCUs have no virtual memory (MMU), so long-running heaps shatter into useless swiss-cheese holes.
 
-Moly's memory housekeeper has **extreme OCD**: every free lot is lined up strictly by street address, and the instant anyone moves out (`dealloc`), it checks both neighbors — **if two free lots touch with zero gap (down to the exact byte, `prev_addr + prev_size == cur_addr`), it immediately knocks down the wall between them and merges them into one giant lot.** Not a single byte wasted.
+Moly's memory housekeeper has a bit of **OCD**: every free lot is lined up strictly by street address, and the instant anyone moves out (`dealloc`), it checks both neighbors — **if two free lots touch with zero gap (down to the exact byte, `prev_addr + prev_size == cur_addr`), it immediately knocks down the wall between them and merges them into one big lot**, avoiding tiny unusable holes.
 
 ### 3. "Killing Is Easy, Cleaning Up the Body Is Hard" — Write Your Will & Raise a Flag (Zero-Leak Task Teardown)
-Force-killing a running task runs headfirst into two classic OS paradoxes:
+Force-killing a running task runs into two annoying problems:
 - **Shoot it dead on the spot → the rotting corpse leaks forever**: The task is clutching heap allocations; executing it mid-flight skips Rust's `Drop` cleanup. Passersby see *something* lying on that plot of RAM, can't tell if it's alive or dead, and walk around it forever — permanent memory leak.
-- **A task cannot bury itself before dying**: The function trying to dig the grave and free the stack is *standing on that very stack* — you can't saw off the tree branch you're standing on!  
+- **A task cannot bury itself before dying**: The function trying to dig the grave and free the stack is *standing on that very stack* — you can't saw off the tree branch you're standing on.  
   Of course, there is another way: build an assembly "woodchipper" and let dying tasks jump straight into it (which is basically what Go's `g0` stack does). On a microcontroller, though, RAM is way too precious — reserving extra woodchipper stacks for every CPU architecture and worrying about two tasks jumping in at once just isn't worth it. Servers race for every microsecond; for IoT, letting someone bury the body a beat later is no big deal at all.
 
-So I went with a bossy yet dignified 4-step rule instead:
-1. **Serve the Eviction Notice**: Tell Task A *"Your time is up"* (`cancelled = true`, wake & priority-boost).
+So I went with a simple 4-step process instead:
+1. **Serve the Notice**: Tell Task A *"Your time is up"* (`cancelled = true`, wake & priority-boost).
 2. **Settle Its Affairs**: Task A unwinds cleanly and returns every heap asset it owns (all Rust `Drop` destructors run — **0-byte leak**).
 3. **Write a Will & Raise a Little Flag**: Task A stamps itself `Terminated`, hoists a graveyard flag (`NEED_REAP = true`), and yields immediately without touching the ground under its own feet.
-4. **Passersby Bury It Safely**: The next living task walking by sees the flag waving, confidently buries the corpse, and returns the entire stack plot straight back to the global heap!
+4. **Passersby Bury It**: The next living task walking by sees the flag waving, knows it's safe to bury the corpse, and returns the entire stack plot back to the global heap.
 
 ---
 
@@ -118,8 +118,8 @@ Compile standard Rust into native machine code on your PC instead, and you immed
 
 ### 2. Hand-Building a Pocket Virtual Console Straight From the Spec (`Wasm32`)
 `Wasm32` is basically an international *"Esperanto Spec Book for Universal Game Cartridges."* Instead of dragging a giant C runtime (like WAMR) onto a tiny chip, Moly hand-built a **pocket-sized, zero-dependency pure `no_std` Rust virtual console** containing only the instructions MCUs need — cartridges plug into the front, and a cable out the back plugs straight into Heart #3's `HAL v1` socket:
-- Write standard `#![no_std]` Rust on your PC with full `rustc` type-checking and stamp out a tiny universal cartridge (`.mapp`) in ~1 second;
-- **Drop the exact same `.mapp` cartridge onto ESP32, ARM, or 64-bit RISC-V with zero kernel reflashing and it just plays!**
+- Write standard `#![no_std]` Rust on your PC, compile it with `rustc` as usual, and stamp out a small universal cartridge (`.mapp`);
+- **Drop the exact same `.mapp` cartridge onto ESP32, ARM, or 64-bit RISC-V with zero kernel reflashing and it just plays**;
 - Cartridges can even peek at the host's survey form (`board::caps()`) and auto-pick their job: see Wi-Fi → become the cloud gateway boss; no Wi-Fi → become an edge worker node.
 
 ### 3. A Plain Byte Array as a Fake Universe — Safe Cartridge Eject, Never Fries the Motherboard
