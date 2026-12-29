@@ -1,7 +1,7 @@
 # 3 分钟看懂 Moly OS 的 5 颗心脏
 
 > **Moly OS** 是一套用纯 `no_std` Rust 从零写成的跨架构硬实时物联网操作系统。  
-> 撇开厚重的教材术语，整套系统的核心设计浓缩在这 **5 颗心脏** 里——每一条直觉比喻都直接锚定真实内核源码（当前同步至 **`v1.5.0`**）：
+> 撇开厚重的教材术语，整套系统的核心设计浓缩在这 **5 颗心脏** 里——每一条直觉比喻都直接锚定真实内核源码（当前同步至 **`v1.5.1`**）：
 
 ---
 
@@ -66,14 +66,14 @@ Moly OS 直接在射频驱动和上层协议栈之间架了一台 **4 标签贴�
 
 *对应源码：[`crates/moly-core/src/hal.rs`](../crates/moly-core/src/hal.rs) · [`crates/moly-core/Cargo.toml`](../crates/moly-core/Cargo.toml) · [`check-arch.sh`](../check-arch.sh) · [`boards/`](../boards/)*
 
-### 1. “13 项必填 + 10 项选填”的入职体检表（`HAL v1`）
+### 1. “13 项必填 + 11 项选填”的入职体检表（`HAL v1`）
 为什么 Moly OS 移植到一颗全新单片机只要 ~250–450 行 Rust？因为内核给全天下芯片印了一张冻结契约的**入职体检表（`BoardOps`）**：
 - **13 项基础生命体征（必填）**：报家门、内存堆范围、CPU 切换 6 件套、微秒钟表、随机数、主串口收发、重启。填完这 13 项，**完整的 1000 Hz 抢占内核立刻开机运行**。
-- **10 项顶配外设技能（选填打钩 `Option`）**：GPIO、UART1、SPI、PWM、I2C、ADC、Flash、看门狗、Wi-Fi/BLE 无线、硬件电源休眠（`PowerOps`）。有硬件就填 `Some(...)`，没有就诚实填 `None`。
+- **11 项顶配外设技能（选填打钩 `Option`）**：GPIO、UART1、SPI、PWM、I2C、ADC、Flash、看门狗、Wi-Fi/BLE 无线、硬件电源休眠（`PowerOps`）、A/B 双槽内核 OTA（`OtaOps`）。有硬件就填 `Some(...)`，没有就诚实填 `None`。
 - **体面的优雅降级**：在无 Wi-Fi 的 ARM Cortex-M3 或 SiFive U540 上敲 `wifi scan`，内核冷静返回 `Wi-Fi unsupported on this board`，零死机、零 `#ifdef` 宏地狱。
 
 ### 2. 自动安检门 + 可拔插 Cargo `[features]`（裸核仅 `28.7 KiB`）
-- **22 项自动扫描安检门（[`check-arch.sh`](../check-arch.sh)）**：CI 自动拦阻任何偷偷混入通用 crate 的芯片依赖、裸寄存器地址、非英文内核日志或本机隐私路径。
+- **26 项自动扫描安检门（[`check-arch.sh`](../check-arch.sh)）**：CI 自动拦阻任何偷偷混入通用 crate 的芯片依赖、裸寄存器地址、非英文内核日志或本机隐私路径。
 - **核心与交互彻底解耦（`v1.3.0`）**：`moly-core` 通过 `default = ["shell", "repl", "mapp"]` 拆成乐高积木，并由 CI 强制门禁校验无特征编译：
   - **开发全功能版**：`218.2 KiB`（ARM Cortex-M3 实测）
   - **无头 `.mapp` 生产版**（`--no-default-features --features mapp`）：**`88.5 KiB`**

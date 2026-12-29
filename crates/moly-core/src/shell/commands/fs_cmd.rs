@@ -59,11 +59,36 @@ pub(super) fn cmd_kv(rest: &str) {
                 Err(e) => println!("[kv] Error: {}", e),
             }
         }
+        "status" => {
+            let st = kv::stats();
+            if st.num_slots == 0 {
+                println!("[kv] Flash KV unsupported on this board");
+            } else {
+                let mode = if st.num_slots >= 2 {
+                    "rotating COW (power-loss-safe)"
+                } else {
+                    "single-sector"
+                };
+                match st.active_slot {
+                    Some(slot) => {
+                        let off = st.base + (slot as u32) * 4096;
+                        println!(
+                            "[kv] MKV2 {}-sector {} | slot={}/{} @ 0x{:04x} | seq={} | keys={}",
+                            st.num_slots, mode, slot, st.num_slots, off, st.seq, st.key_count
+                        );
+                    }
+                    None => println!(
+                        "[kv] MKV2 {}-sector {} | unformatted @ 0x{:04x} | keys=0",
+                        st.num_slots, mode, st.base
+                    ),
+                }
+            }
+        }
         "clear" => match kv::clear() {
             Ok(()) => println!("[kv] Cleared Flash KV store"),
             Err(e) => println!("[kv] Error: {}", e),
         },
-        _ => println!("Usage: kv [list | get <k> | set <k> <v> | del <k> | clear]"),
+        _ => println!("Usage: kv [list | status | get <k> | set <k> <v> | del <k> | clear]"),
     }
 }
 

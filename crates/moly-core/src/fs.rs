@@ -97,27 +97,31 @@ impl FsInner {
         self.base + (slot as u32) * (SLOT_SIZE as u32)
     }
 
-    /// Build a full occupancy bitmap covering ALL slots (`slot..slot+span`) of every live file.
-    fn occupied_bitmap(&self) -> Vec<bool> {
-        let mut occ = vec![false; self.max_slots];
+    /// Build a zero-allocation stack occupancy bitmask covering ALL slots (`slot..slot+span`).
+    /// Supports up to 256 slots (4 MiB MolyFS partition) without allocating under `FS.lock()`.
+    fn occupied_mask(&self) -> [u64; 4] {
+        let mut mask = [0u64; 4];
+        let limit = self.max_slots.min(256);
         for e in &self.entries {
-            let end = e.slot.saturating_add(e.span).min(self.max_slots);
+            let end = e.slot.saturating_add(e.span).min(limit);
             for s in e.slot..end {
-                occ[s] = true;
+                mask[s >> 6] |= 1u64 << (s & 63);
             }
         }
-        occ
+        mask
     }
 
-    /// Find `need` contiguous unoccupied slots (100% disjoint from all live extents).
+    /// Find `need` contiguous unoccupied slots (100% disjoint from all live extents, zero heap alloc).
     fn find_free_run(&self, need: usize) -> Option<usize> {
-        if need == 0 || need > self.max_slots {
+        let limit = self.max_slots.min(256);
+        if need == 0 || need > limit {
             return None;
         }
-        let occ = self.occupied_bitmap();
+        let occ = self.occupied_mask();
         let mut run_start = 0usize;
         let mut run_len = 0usize;
-        for (idx, &used) in occ.iter().enumerate() {
+        for idx in 0..limit {
+            let used = (occ[idx >> 6] & (1u64 << (idx & 63))) != 0;
             if !used {
                 if run_len == 0 {
                     run_start = idx;
@@ -514,27 +518,31 @@ pub fn write(name: &str, data: &[u8], flags: u16) -> Result<FileEntry, &'static 
         if inner.max_slots == 0 {
             return Err("MolyFS unsupported on this board (no Flash FS partition)");
         }
-        let existing = inner.entries.iter().find(|e| e.name == name).cloned();
+        let existing = inner
+            .entries
+            .iter()
+            .find(|e| e.name == name)
+            .map(|e| (e.slot, e.span));
         let free_run = inner.find_free_run(need_span);
         match (existing, free_run) {
-            (Some(old), Some(new_slot)) => (
+            (Some((old_slot, old_span)), Some(new_slot)) => (
                 inner.base,
                 new_slot,
                 inner.slot_offset(new_slot),
-                Some((old.slot, old.span)),
+                Some((old_slot, old_span)),
                 inner.next_seq,
             ),
-            (Some(old), None) if need_span <= old.span => {
+            (Some((old_slot, old_span)), None) if need_span <= old_span => {
                 // Disk completely full: safe in-place overwrite when new size fits inside old extent
-                let trailing = if old.span > need_span {
-                    Some((old.slot + need_span, old.span - need_span))
+                let trailing = if old_span > need_span {
+                    Some((old_slot + need_span, old_span - need_span))
                 } else {
                     None
                 };
                 (
                     inner.base,
-                    old.slot,
-                    inner.slot_offset(old.slot),
+                    old_slot,
+                    inner.slot_offset(old_slot),
                     trailing,
                     inner.next_seq,
                 )

@@ -1,11 +1,11 @@
 //! ESP32-C3 SPI Flash driver using official mask-ROM SPI Flash & ICache APIs.
 //!
-//! 4 MiB SPI Flash partition map (`0x0000_0000 .. 0x0040_0000`):
+//! 4 MiB SPI Flash partition map (`0x0000_0000 .. 0x0040_0000`, matches `partitions.csv`):
 //! - Bootloader & partition table (`0x0000_0000 .. 0x0000_9000`, 36 KiB)
-//! - `NVS KV` (`0x0000_9000 .. 0x0000_F000`, 24 KiB — preserved across upgrades)
-//! - `phy_init` / future `otadata` (`0x0000_F000 .. 0x0001_0000`, 4 KiB)
-//! - `app_0` main kernel (`0x0001_0000 .. 0x0018_8000`, 1,504 KiB)
-//! - `app_1` reserved for future A/B kernel OTA (`0x0018_8000 .. 0x0030_0000`, 1,504 KiB)
+//! - `NVS KV` (`0x0000_9000 .. 0x0000_F000`, 24 KiB = 6 x 4 KiB rotating COW sectors, preserved across upgrades)
+//! - `otadata` (`0x0000_F000 .. 0x0001_1000`, 8 KiB = 2 x 4 KiB ESP-IDF ping-pong OTA metadata)
+//! - `ota_0` Kernel Slot A (`0x0002_0000 .. 0x0019_0000`, 1,472 KiB)
+//! - `ota_1` Kernel Slot B (`0x0019_0000 .. 0x0030_0000`, 1,472 KiB)
 //! - `MolyFS v2` (`0x0030_0000 .. 0x0040_0000`, 1,024 KiB = 64 x 16 KiB slots)
 //!
 //! All writes are strictly confined to `NVS KV` and `MolyFS` so bootloader,

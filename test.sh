@@ -112,7 +112,7 @@ def check(suite, desc, cond, detail=""):
 boot_raw = read_for(1.8)
 boot_moly = boot_raw.split(b"Loaded app from partition at offset 0x20000")[-1]
 boot_txt = boot_moly.decode("utf-8", errors="replace")
-check("T1-Boot", "ESP32-C3 ROM -> 2nd-stage -> Moly OS v1.5.0 booted (ota_0 @ 0x20000)", "Moly OS v1.5.0" in boot_txt and "moly>" in boot_txt, boot_txt[-200:])
+check("T1-Boot", "ESP32-C3 ROM -> 2nd-stage -> Moly OS v1.5.1 booted (ota_0 @ 0x20000)", "Moly OS v1.5.1" in boot_txt and "moly>" in boot_txt, boot_txt[-200:])
 check("T1-Boot", "Default plain-text mode emits 0 ANSI ESC bytes", b"\x1b" not in boot_moly)
 info_txt = cmd("info", 0.3).decode("utf-8", errors="replace")
 check("T1-Boot", "`info` reports ESP32-C3 160MHz / 400KiB / 1000Hz / HAL ABI v1.0", "ESP32-C3" in info_txt and "160 MHz" in info_txt and "1000 Hz" in info_txt and "HAL ABI     : v1.0" in info_txt)
@@ -225,23 +225,31 @@ a_to = cmd("adc 0", 0.25).decode("utf-8", errors="replace")
 check("T13-ADC", "ADC1 enforces GPIO0..4 guard & clean 5ms timeout in QEMU",
       "GPIO0..4 only" in a_guard and "timeout" in a_to)
 
-# T14: SPI Flash Persistent KV Store ACROSS REAL HARDWARE REBOOT!
+# T14: Power-Loss-Safe 6-Sector Rotating COW SPI Flash KV ACROSS REAL HARDWARE REBOOT!
 kv_s1 = cmd("kv set node_id moly-c3", 0.35).decode("utf-8", errors="replace")
 kv_s2 = cmd("kv set baud 115200", 0.35).decode("utf-8", errors="replace")
-check("T14-FlashKV", "Write 2 keys to real SPI Flash NVS partition (`0x9000`)",
-      "Saved to Flash" in kv_s1 and "Saved to Flash" in kv_s2, kv_s1 + kv_s2)
+kv_s3 = cmd("kv set baud 921600", 0.35).decode("utf-8", errors="replace")
+kv_st_pre = cmd("kv status", 0.25).decode("utf-8", errors="replace")
+check("T14-FlashKV", "6-sector rotating COW KV commits 3 revisions across distinct sectors (slot=2/6, seq=3)",
+      "Saved to Flash" in kv_s1 and "Saved to Flash" in kv_s2 and "Saved to Flash" in kv_s3
+      and "6-sector rotating COW" in kv_st_pre and "slot=2/6" in kv_st_pre and "seq=3" in kv_st_pre,
+      kv_st_pre)
 
 reb = cmd("reboot", 2.2).decode("utf-8", errors="replace")
-check("T14-FlashKV", "Real `RTC_SW_SYS_RST` reboot loads 2 persisted keys from Flash!",
+check("T14-FlashKV", "Real `RTC_SW_SYS_RST` reboot mounts highest-seq MKV2 sector (2 keys)!",
       "RTC_SW_SYS_RST" in reb and "Flash KV: 2 keys" in reb and "moly>" in reb, reb[-300:])
 
 kv_g1 = cmd("kv get node_id", 0.25).decode("utf-8", errors="replace")
 kv_g2 = cmd("kv get baud", 0.25).decode("utf-8", errors="replace")
-check("T14-FlashKV", "Persisted KV values intact after hardware reboot (`moly-c3`, `115200`)",
-      "node_id = moly-c3" in kv_g1 and "baud = 115200" in kv_g2, kv_g1 + kv_g2)
+kv_st_post = cmd("kv status", 0.25).decode("utf-8", errors="replace")
+check("T14-FlashKV", "Persisted COW KV values & slot/seq intact after hardware reboot (`moly-c3`, `921600`, seq=3)",
+      "node_id = moly-c3" in kv_g1 and "baud = 921600" in kv_g2
+      and "slot=2/6" in kv_st_post and "seq=3" in kv_st_post,
+      kv_g1 + kv_g2 + kv_st_post)
 
-kv_clr = cmd("kv clear", 0.35).decode("utf-8", errors="replace")
-check("T14-FlashKV", "`kv clear` erases Flash KV cleanly", "Cleared Flash KV" in kv_clr)
+kv_clr = cmd("kv clear", 0.45).decode("utf-8", errors="replace")
+check("T14-FlashKV", "`kv clear` commits empty MKV2 revision & scrubs stale Flash sectors",
+      "Cleared Flash KV" in kv_clr)
 
 # T15: Zero-leak cooperative cancellation on repeated REPL `spawn` + `kill` cycles
 # Saturate Shell's 24-entry command history ring with uniform-length entries
@@ -658,7 +666,7 @@ srv.close()
 
 passed = sum(1 for r in results if r[1] == "PASS")
 total = len(results)
-print(f"\n=== MOLY OS v1.5.0 REGRESSION SUITE: {passed}/{total} PASSED ===")
+print(f"\n=== MOLY OS v1.5.1 REGRESSION SUITE: {passed}/{total} PASSED ===")
 sys.exit(0 if passed == total else 1)
 PY
 rm -f "$TEST_FLASH"

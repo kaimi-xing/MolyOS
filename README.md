@@ -7,7 +7,7 @@
 > **A bare-metal, cross-architecture preemptive IoT operating system in pure `no_std` Rust — featuring a 1000 Hz scheduler (`28.7 KiB` bare microkernel), native single-chip Wi-Fi / HTTPS & MQTTS (pure-Rust TLS 1.3) / BLE 5.0 GATT NUS Wi-Fi provisioning (zero FreeRTOS / zero ESP-IDF), Dual-Slot A/B Kernel OTA & rollback, `MolyLink v1` CRC16 heterogeneous multi-MCU clustering, power-loss-safe `MolyFS v2` + `logbuf`, zero-dep Wasm32 `.mapp` sandbox + `moly-cli`, live Rust-Lite REPL, frozen `HAL v1` across 6 boards & 3 CPU ISAs, and the trilingual Moly Studio workbench.**
 
 [![CI & Release](https://github.com/kaimi-xing/MolyOS/actions/workflows/release.yml/badge.svg)](https://github.com/kaimi-xing/MolyOS/actions/workflows/release.yml)
-[![Version](https://img.shields.io/badge/version-v1.5.0-blue.svg)](https://github.com/kaimi-xing/MolyOS/releases)
+[![Version](https://img.shields.io/badge/version-v1.5.1-blue.svg)](https://github.com/kaimi-xing/MolyOS/releases)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25716295.svg)](https://doi.org/10.5281/zenodo.25716295)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](LICENSE-MIT)
 [![HAL v1](https://img.shields.io/badge/HAL%20v1-RV32%20%7C%20ARM%20Cortex--M3%20%7C%20RV64-emerald.svg)](HAL_PORTING_GUIDE.md)
@@ -45,7 +45,7 @@ IoT microcontroller development usually forces a frustrating trade-off:
 - **Scripting runtimes (MicroPython / CircuitPython)** feel great for quick experiments, but suffer from single-threaded blocking, GC pauses, and weak hard-real-time concurrency.
 - **Traditional bare-metal C / RTOS firmware** is fast and deterministic, but forces a slow edit → compile → flash → reboot cycle just to toggle a pin, tune a servo angle, or test an MQTT payload.
 
-**Moly OS v1.5.0 aims to combine both worlds cleanly in `no_std` Rust:**
+**Moly OS v1.5.1 aims to combine both worlds cleanly in `no_std` Rust:**
 
 1. **Deterministic 1000 Hz Preemptive Microkernel (`28.7 KiB` Bare Footprint)**: 5 priority levels + 5 ms round-robin slicing, coalescing dynamic heap, zero GC pauses, verified **0-byte leak** teardown, and compile-time Cargo `[features]` (`shell` / `repl` / `mapp` / `tls`).
 2. **Heterogeneous Multi-MCU Clustering (`MolyLink v1` CRC16) & Studio 3-ISA Virtual Bus**: Connect ESP32-C3 (RV32), ARM Cortex-M3/M4/M33 (STM32 Nucleo-64 / Raspberry Pi Pico 2 / MPS2-AN385), and 64-bit SiFive RV64 over 3-wire `UART1` (or Moly Studio's zero-wire Virtual Crossbar Bus) for peer discovery, remote hardware GPIO RPC, and telemetry fan-in straight to `MolyFS v2` `logbuf` — proven live with **3 simultaneous CPU ISAs** in [`test-cluster.sh`](test-cluster.sh)!
@@ -66,7 +66,7 @@ New to Moly OS? Start at whichever tier matches your task — no lock-in:
 
 ---
 
-## Verified Cross-Chip Matrix (`v1.5.0` — 6 Boards Across 3 CPU ISAs)
+## Verified Cross-Chip Matrix (`v1.5.1` — 6 Boards Across 3 CPU ISAs)
 
 | Target Board | CPU ISA | Peripherals & Capabilities | Verification |
 | :--- | :--- | :--- | :---: |
@@ -161,17 +161,19 @@ python tools/moly-studio/server.py
 # 1. Install cross-compilation targets
 rustup target add riscv32imc-unknown-none-elf riscv64imac-unknown-none-elf thumbv7m-none-eabi wasm32-unknown-unknown
 
-# 2. Run static architecture guard (22 checks)
+# 2. Run static architecture guard (26 checks)
 bash check-arch.sh
 
-# 3. Build cross-ISA Rust .mapp fixtures & run all 4 QEMU test suites (163/163)
+# 3. Build cross-ISA Rust .mapp fixtures & run all 5 QEMU test suites (180/180)
 (cd examples/mapp-hello && cargo build --release)
 (cd examples/mapp-trap-test && cargo build --release)
 (cd examples/mapp-mesh-node && cargo build --release)
+(cd examples/mapp-field-node && cargo build --release)
 bash test-virt.sh        # QEMU RISC-V 32 virt (28/28)
 bash test-arm-cm3.sh     # ARM Cortex-M3 MPS2-AN385 (28/28)
 bash test-sifive-u.sh    # 64-bit SiFive FU540 (30/30)
-bash test.sh             # ESP32-C3 full suite (55/55, requires espflash + Espressif QEMU)
+bash test.sh             # ESP32-C3 full suite (60/60, requires espflash + Espressif QEMU)
+bash test-cluster.sh     # 3-ISA heterogeneous MolyLink cluster (8/8)
 
 # 4. Scaffold, build, and push a multi-file Rust `.mapp` project from the terminal
 python tools/moly-cli/moly.py new my-node

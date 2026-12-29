@@ -19,7 +19,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Run static architecture & hygiene guard (22 checks)
+      - name: Run static architecture & hygiene guard (26 checks)
         run: bash check-arch.sh
 
       - name: Verify Moly Studio & CLI Python syntax
@@ -78,10 +78,11 @@ jobs:
           (cd examples/mapp-field-node && cargo build --release)
           ls -lh examples/mapp-hello/target/wasm32-unknown-unknown/release/mapp_hello.wasm examples/mapp-trap-test/target/wasm32-unknown-unknown/release/mapp_trap_test.wasm examples/mapp-mesh-node/target/wasm32-unknown-unknown/release/mapp_mesh_node.wasm examples/mapp-field-node/target/wasm32-unknown-unknown/release/mapp_field_node.wasm
 
-      - name: Gate 3 — QEMU RISC-V 32 virt (27 tests)
+      - name: Gate 3 — QEMU RISC-V 32 virt (28 tests)
         run: |
           set -o pipefail
           if ! bash test-virt.sh 2>&1 | tee /tmp/gate3.log; then
+            grep -E '\[FAIL\]|RESULT:' /tmp/gate3.log | sed 's/^/::error::/' || true
             echo "### Gate 3 Failure Tail" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             tail -n 60 /tmp/gate3.log >> "$GITHUB_STEP_SUMMARY"
@@ -89,10 +90,11 @@ jobs:
             exit 1
           fi
 
-      - name: Gate 4 — ARM Cortex-M3 V2M-MPS2 AN385 (27 tests)
+      - name: Gate 4 — ARM Cortex-M3 V2M-MPS2 AN385 (28 tests)
         run: |
           set -o pipefail
           if ! bash test-arm-cm3.sh 2>&1 | tee /tmp/gate4.log; then
+            grep -E '\[FAIL\]|RESULT:' /tmp/gate4.log | sed 's/^/::error::/' || true
             echo "### Gate 4 Failure Tail" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             tail -n 60 /tmp/gate4.log >> "$GITHUB_STEP_SUMMARY"
@@ -109,6 +111,7 @@ jobs:
         run: |
           set -o pipefail
           if ! bash test-sifive-u.sh 2>&1 | tee /tmp/gate5.log; then
+            grep -E '\[FAIL\]|RESULT:' /tmp/gate5.log | sed 's/^/::error::/' || true
             echo "### Gate 5 Failure Tail" >> "$GITHUB_STEP_SUMMARY"
             echo '```' >> "$GITHUB_STEP_SUMMARY"
             tail -n 60 /tmp/gate5.log >> "$GITHUB_STEP_SUMMARY"

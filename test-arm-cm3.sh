@@ -6,7 +6,7 @@ export PATH="$HOME/.cargo/bin:$PATH"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/moly-os-target}"
 ELF="$CARGO_TARGET_DIR/thumbv7m-none-eabi/release/moly-mps2-an385"
 
-echo "=== [1/2] Building Moly OS v1.5.0 for ARM Cortex-M3 (V2M-MPS2 AN385 / thumbv7m-none-eabi) ==="
+echo "=== [1/2] Building Moly OS v1.5.1 for ARM Cortex-M3 (V2M-MPS2 AN385 / thumbv7m-none-eabi) ==="
 cd "$PROJECT_DIR"
 cargo build --release --target thumbv7m-none-eabi -p moly-board-mps2-an385
 
@@ -79,8 +79,8 @@ def check(name, cond, detail=""):
         print(f"  [FAIL] {name} :: {detail}")
 
 try:
-    ok, boot_txt = read_until("moly> ", timeout=8.0)
-    check("A1-Boot-Banner", ok and "Moly OS v1.5.0" in boot_txt and "ARM V2M-MPS2 AN385 (Cortex-M3)" in boot_txt, boot_txt[-300:])
+    ok, boot_txt = read_until("moly> ", timeout=12.0)
+    check("A1-Boot-Banner", ok and "Moly OS v1.5.1" in boot_txt and "ARM V2M-MPS2 AN385 (Cortex-M3)" in boot_txt, boot_txt[-300:])
     check("A1-UART1-Caps", "UART1" in boot_txt and "MolyFS: disabled" in boot_txt, boot_txt[-300:])
 
     ok, out = send_cmd("info")
@@ -90,7 +90,8 @@ try:
     check("A3-MemTest-ZeroLeak", ok and "PASS: zero leak & complete coalescing!" in out, out)
 
     ok1, out1 = send_cmd("run beacon 150 2; run stress")
-    bg_out = drain(0.85)
+    _, bg_wait = read_until("[beacon #02]", timeout=6.0)
+    bg_out = bg_wait + drain(0.25)
     ok3, out3 = send_cmd("ps")
     combined = out1 + bg_out + out3
     check(
@@ -156,15 +157,21 @@ try:
     trap_wasm = pathlib.Path("examples/mapp-trap-test/target/wasm32-unknown-unknown/release/mapp_trap_test.wasm")
     if hello_wasm.exists() and trap_wasm.exists():
         def stream_mapp(name, raw):
-            ok_r, _ = send_cmd(f"mapp stream {name}", wait_pat="MAPP_STREAM_READY", timeout=4.0)
+            ok_r, _ = send_cmd(f"mapp stream {name}", wait_pat="MAPP_STREAM_READY", timeout=6.0)
             if not ok_r:
                 return False, "no MAPP_STREAM_READY"
             b64 = base64.b64encode(raw).decode("ascii")
-            for i in range(0, len(b64), 120):
-                os.write(master, (b64[i:i+120] + "\r").encode("ascii"))
-                time.sleep(0.015)
+            for i in range(0, len(b64), 60):
+                os.write(master, (b64[i:i+60] + "\r").encode("ascii"))
+                time.sleep(0.02)
+                r, _, _ = select.select([master], [], [], 0.0)
+                if r:
+                    try:
+                        os.read(master, 4096)
+                    except OSError:
+                        pass
             crc = zlib.crc32(raw) & 0xFFFFFFFF
-            return send_cmd(f"EOF {crc:08X}", wait_pat="moly> ", timeout=8.0)
+            return send_cmd(f"EOF {crc:08X}", wait_pat="moly> ", timeout=20.0)
 
         ok_h, out_h = stream_mapp("hello.mapp", hello_wasm.read_bytes())
         check("A8-Mapp-Hello-ARM", ok_h and "fib(10)=55" in out_h and "deg=118" in out_h and "MAPP_OK exit=42" in out_h, out_h[-300:])

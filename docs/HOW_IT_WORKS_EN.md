@@ -1,7 +1,7 @@
 # How Moly OS Works: The 5 Hearts Explained in 3 Minutes
 
 > **What is Moly OS?** A bare-metal, cross-architecture preemptive IoT operating system written in pure `no_std` Rust.  
-> Instead of burying you in 50 pages of textbook jargon, here is the core architecture of **Moly OS v1.5.0** explained through **5 intuitive mental models** — each anchored directly to the real kernel source code.
+> Instead of burying you in 50 pages of textbook jargon, here is the core architecture of **Moly OS v1.5.1** explained through **5 intuitive mental models** — each anchored directly to the real kernel source code.
 
 ---
 
@@ -62,14 +62,14 @@ Everything above those 4 labels lives in chip-agnostic pure Rust ([`crates/moly-
 
 *Source: [`crates/moly-core/src/hal.rs`](../crates/moly-core/src/hal.rs) · [`crates/moly-core/Cargo.toml`](../crates/moly-core/Cargo.toml) · [`check-arch.sh`](../check-arch.sh) · [`boards/`](../boards/)*
 
-### 1. The "13 Mandatory + 10 Optional" Onboarding Checklist (`HAL v1`)
+### 1. The "13 Mandatory + 11 Optional" Onboarding Checklist (`HAL v1`)
 Porting Moly OS to a new microcontroller works like handing a new hire a standardized **onboarding checklist (`BoardOps`)**:
 - **13 Mandatory Vital Signs**: Board info, heap range, 6 CPU arch hooks, microsecond clock, RNG, UART0 RX/TX, and reboot. Fill in just these 13 entries (~250–320 lines of Rust) and **the full 1000 Hz preemptive kernel boots immediately**.
-- **10 Optional Peripheral Checkboxes (`Option<&'static ...Ops>`)**: GPIO, UART1, SPI, PWM, I2C, ADC, Flash, Watchdog, Wireless, and Power Management (`PowerOps`). Have the silicon? Check the box (`Some(...)`). Don't have it? Honestly put `None`.
+- **11 Optional Peripheral Checkboxes (`Option<&'static ...Ops>`)**: GPIO, UART1, SPI, PWM, I2C, ADC, Flash, Watchdog, Wireless, Power Management (`PowerOps`), and Dual-Slot A/B Kernel OTA (`OtaOps`). Have the silicon? Check the box (`Some(...)`). Don't have it? Honestly put `None`.
 - **Graceful Degradation (Zero `#ifdef` Hell)**: Run `wifi scan` on a board without Wi-Fi (like ARM Cortex-M3 or SiFive U540) and Moly calmly replies `Wi-Fi unsupported on this board` — no crash, no compile-time macro soup.
 
 ### 2. Automated Customs Inspection + Modular Cargo `[features]` (`28.7 KiB` Bare Kernel)
-- **22-Check Customs Gate ([`check-arch.sh`](../check-arch.sh))**: Every commit is scanned in CI; leaking an `esp32` dependency, raw chip register address, non-English kernel log, or secret fails the build in 3 seconds.
+- **26-Check Customs Gate ([`check-arch.sh`](../check-arch.sh))**: Every commit is scanned in CI; leaking an `esp32` dependency, raw chip register address, non-English kernel log, or secret fails the build in 3 seconds.
 - **Opt-In Runtime Modules (`v1.3.0`)**: `moly-core` decouples the ~3,500-line microkernel from upper interactive runtimes via `default = ["shell", "repl", "mapp"]` (enforced in CI):
   - **Full Dev Edition**: `218.2 KiB` `.text` on ARM Cortex-M3
   - **Headless `.mapp` Production Node** (`--no-default-features --features mapp`): **`88.5 KiB`**

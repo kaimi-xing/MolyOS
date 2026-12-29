@@ -4,7 +4,7 @@
 //! registers a single static `BoardOps` table (stamped with `MOLY_HAL_ABI_V1`)
 //! during early boot:
 //! - 13 mandatory core hooks (CPU arch, timer, RNG, console UART0, reboot)
-//! - 10 optional peripheral sub-tables (`Option<&'static ...Ops>`) so minimal
+//! - 11 optional peripheral sub-tables (`Option<&'static ...Ops>`) so minimal
 //!   boards (like `qemu-virt` or non-wireless MCUs) implement ONLY what their
 //!   hardware actually has, while `moly-core` degrades gracefully with clean
 //!   `"unsupported on this board"` diagnostics.
@@ -411,7 +411,7 @@ pub struct BoardOps {
     // Power / reset control
     pub reboot: fn() -> !,
 
-    // --- 10 Optional Peripheral Sub-Tables ---
+    // --- 11 Optional Peripheral Sub-Tables ---
     pub gpio: Option<&'static GpioOps>,
     pub uart1: Option<&'static Uart1Ops>,
     pub spi: Option<&'static SpiOps>,

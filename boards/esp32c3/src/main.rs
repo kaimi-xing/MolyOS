@@ -1,4 +1,4 @@
-//! ESP32-C3 Board Support Package (BSP) entry point for Moly OS v1.5.0.
+//! ESP32-C3 Board Support Package (BSP) entry point for Moly OS v1.5.1.
 //!
 //! Connects ESP32-C3 real hardware peripherals (`esp32c3` PAC), `moly-arch-riscv32`,
 //! `moly-net`, and `moly-osal` into the hardware-agnostic `moly-core` HAL v1 kernel.
@@ -78,10 +78,10 @@ static ESP_APP_DESC: EspAppDesc = EspAppDesc {
     magic_word: 0xABCD_5432,
     secure_version: 0,
     reserv1: [0; 2],
-    version: fixed_str("1.2.0"),
+    version: fixed_str(env!("CARGO_PKG_VERSION")),
     project_name: fixed_str("Moly OS"),
     time: fixed_str("00:00:00"),
-    date: fixed_str("2026-12-28"),
+    date: fixed_str("2026-12-29"),
     idf_ver: fixed_str("moly-bare-metal"),
     app_elf_sha256: [0; 32],
     min_efuse_blk_rev_full: 0,
