@@ -1037,14 +1037,82 @@ fn call_builtin(
         (Some("fs"), "fetch") => {
             let url = args
                 .first()
-                .ok_or("usage: fs::fetch(\"http://...\", \"file.moly\")")?
+                .ok_or("usage: fs::fetch(\"http(s)://...\", \"file.moly\")")?
                 .as_str()?;
             let name = args
                 .get(1)
-                .ok_or("usage: fs::fetch(\"http://...\", \"file.moly\")")?
+                .ok_or("usage: fs::fetch(\"http(s)://...\", \"file.moly\")")?
                 .as_str()?;
             let e = net::fetch_to_fs(url, name)?;
             Ok(Val::Int(e.size as i64))
+        }
+
+        // --- Persistent offline ring-log spool on MolyFS v2 ---
+        (Some("logbuf"), "push") => {
+            let line = args
+                .first()
+                .ok_or("usage: logbuf::push(\"line\"[, \"spool.log\", max_bytes])")?
+                .as_str()?;
+            let name = args
+                .get(1)
+                .map(|v| v.as_str())
+                .transpose()?
+                .unwrap_or(crate::logbuf::DEFAULT_SPOOL);
+            let max_bytes = args
+                .get(2)
+                .map(|v| v.as_i64())
+                .transpose()?
+                .unwrap_or(crate::logbuf::DEFAULT_MAX_BYTES as i64)
+                .max(0) as usize;
+            let st = crate::logbuf::push(name, line, max_bytes)?;
+            Ok(Val::Int(st.lines as i64))
+        }
+        (Some("logbuf"), "count") => {
+            let name = args
+                .first()
+                .map(|v| v.as_str())
+                .transpose()?
+                .unwrap_or(crate::logbuf::DEFAULT_SPOOL);
+            Ok(Val::Int(crate::logbuf::count(name) as i64))
+        }
+        (Some("logbuf"), "peek") => {
+            let n = args
+                .first()
+                .map(|v| v.as_i64())
+                .transpose()?
+                .unwrap_or(1)
+                .clamp(0, 64) as usize;
+            let name = args
+                .get(1)
+                .map(|v| v.as_str())
+                .transpose()?
+                .unwrap_or(crate::logbuf::DEFAULT_SPOOL);
+            let lines = crate::logbuf::peek(name, n)?;
+            Ok(Val::Str(lines.join("\n")))
+        }
+        (Some("logbuf"), "pop") => {
+            let n = args
+                .first()
+                .map(|v| v.as_i64())
+                .transpose()?
+                .unwrap_or(1)
+                .clamp(0, 1024) as usize;
+            let name = args
+                .get(1)
+                .map(|v| v.as_str())
+                .transpose()?
+                .unwrap_or(crate::logbuf::DEFAULT_SPOOL);
+            let removed = crate::logbuf::pop(name, n)?;
+            Ok(Val::Int(removed as i64))
+        }
+        (Some("logbuf"), "clear") => {
+            let name = args
+                .first()
+                .map(|v| v.as_str())
+                .transpose()?
+                .unwrap_or(crate::logbuf::DEFAULT_SPOOL);
+            let cleared = crate::logbuf::clear(name)?;
+            Ok(Val::Int(cleared as i64))
         }
 
         // --- Preemptive task control primitives ---
@@ -1111,6 +1179,17 @@ fn call_builtin(
                 (s, p, t)
             };
             let st = net::wifi_connect(&ssid, &pass, timeout)?;
+            let ip_str = st.ip.map(net::format_ip).unwrap_or_default();
+            Ok(Val::Str(ip_str))
+        }
+        (Some("wifi"), "ensure") => {
+            let retries = args
+                .first()
+                .map(|v| v.as_i64())
+                .transpose()?
+                .unwrap_or(3)
+                .clamp(1, 5) as u8;
+            let st = net::wifi_ensure(retries)?;
             let ip_str = st.ip.map(net::format_ip).unwrap_or_default();
             Ok(Val::Str(ip_str))
         }

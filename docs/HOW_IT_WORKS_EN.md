@@ -1,7 +1,7 @@
 # How Moly OS Works: The 5 Hearts Explained in 3 Minutes
 
 > **What is Moly OS?** A bare-metal, cross-architecture preemptive IoT operating system written in pure `no_std` Rust.  
-> Instead of burying you in 50 pages of textbook jargon, here is the core architecture of **Moly OS v1.3.0** explained through **5 intuitive mental models** — each anchored directly to the real kernel source code.
+> Instead of burying you in 50 pages of textbook jargon, here is the core architecture of **Moly OS v1.4.0** explained through **5 intuitive mental models** — each anchored directly to the real kernel source code.
 
 ---
 

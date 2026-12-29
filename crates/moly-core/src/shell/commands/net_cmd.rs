@@ -166,12 +166,32 @@ pub(super) fn cmd_wifi(rest: &str) {
                 Err(e) => println!("\x1b[31m[wifi] KV Error:\x1b[0m {}", e),
             }
         }
+        "ensure" => {
+            let retries: u8 = if arg.is_empty() {
+                3
+            } else {
+                match arg.parse::<u8>() {
+                    Ok(v) if (1..=5).contains(&v) => v,
+                    _ => {
+                        println!("Usage: wifi ensure [retries 1..5]");
+                        return;
+                    }
+                }
+            };
+            match net::wifi_ensure(retries) {
+                Ok(st) => {
+                    println!("\x1b[32m[wifi]\x1b[0m Online!");
+                    print_wifi_status(&st);
+                }
+                Err(e) => println!("\x1b[31m[wifi] Error:\x1b[0m {}", e),
+            }
+        }
         "disconnect" => match net::wifi_disconnect() {
             Ok(()) => println!("\x1b[33m[wifi]\x1b[0m Disconnected"),
             Err(e) => println!("\x1b[31m[wifi] Error:\x1b[0m {}", e),
         },
         _ => {
-            println!("Usage: wifi on|off|scan|connect [ssid [pass]]|save <ssid> [pass]|disconnect|status");
+            println!("Usage: wifi on|off|scan|connect [ssid [pass]]|save <ssid> [pass]|ensure [retries]|disconnect|status");
         }
     }
 }
@@ -207,10 +227,11 @@ pub(super) fn cmd_net(rest: &str) {
             match method {
                 "get" | "GET" => {
                     if tail.is_empty() {
-                        println!("Usage: net http get <http://host[:port]/path>");
+                        println!("Usage: net http get <http(s)://host[:port]/path>");
                         return;
                     }
-                    match net::http_get(tail, 10_000) {
+                    let timeout_ms = if tail.starts_with("https://") { 15_000 } else { 10_000 };
+                    match net::http_get(tail, timeout_ms) {
                         Ok(resp) => {
                             println!(
                                 "\x1b[32m[http]\x1b[0m Status {} ({} B)",
@@ -229,10 +250,11 @@ pub(super) fn cmd_net(rest: &str) {
                     let url = p.next().unwrap_or("");
                     let body = p.next().unwrap_or("");
                     if url.is_empty() {
-                        println!("Usage: net http post <http://host[:port]/path> <body>");
+                        println!("Usage: net http post <http(s)://host[:port]/path> <body>");
                         return;
                     }
-                    match net::http_post(url, body, 10_000) {
+                    let timeout_ms = if url.starts_with("https://") { 15_000 } else { 10_000 };
+                    match net::http_post(url, body, timeout_ms) {
                         Ok(resp) => {
                             println!(
                                 "\x1b[32m[http]\x1b[0m Status {} ({} B)",
@@ -362,9 +384,10 @@ pub(super) fn cmd_mqtt(rest: &str) {
         "connect" => {
             let mut it = arg.split_whitespace();
             let Some(host) = it.next() else {
-                println!("Usage: mqtt connect <host> [port=1883] [client_id] [user] [pass]");
+                println!("Usage: mqtt connect <[mqtts://]host> [port=1883|8883] [client_id] [user] [pass]");
                 return;
             };
+            let default_port: u16 = if host.starts_with("mqtts://") { 8883 } else { 1883 };
             let port: u16 = match it.next() {
                 Some(p) => match p.parse() {
                     Ok(v) => v,
@@ -373,13 +396,21 @@ pub(super) fn cmd_mqtt(rest: &str) {
                         return;
                     }
                 },
-                None => 1883,
+                None => default_port,
             };
             let client_id = it.next().unwrap_or("moly-esp32c3");
             let user = it.next();
             let pass = it.next();
-            println!("[mqtt] Connecting to {}:{} as '{}'...", host, port, client_id);
-            match net::mqtt_connect(host, port, client_id, user, pass, 10_000) {
+            let is_tls = host.starts_with("mqtts://") || port == 8883;
+            println!(
+                "[mqtt] Connecting to {}:{} as '{}'{}...",
+                host,
+                port,
+                client_id,
+                if is_tls { " (TLS 1.3)" } else { "" }
+            );
+            let timeout = if is_tls { 15_000 } else { 10_000 };
+            match net::mqtt_connect(host, port, client_id, user, pass, timeout) {
                 Ok(()) => println!("\x1b[32m[mqtt]\x1b[0m Connected!"),
                 Err(e) => println!("\x1b[31m[mqtt] Error:\x1b[0m {}", e),
             }

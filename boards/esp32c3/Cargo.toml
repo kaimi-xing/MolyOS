@@ -14,15 +14,16 @@ test = false
 bench = false
 
 [features]
-default = ["shell", "repl", "mapp"]
+default = ["shell", "repl", "mapp", "tls"]
 shell = ["moly-core/shell"]
 repl = ["moly-core/repl"]
 mapp = ["moly-core/mapp"]
+tls = ["moly-net/tls"]
 
 [dependencies]
 moly-core = { path = "../../crates/moly-core", default-features = false }
 moly-arch-riscv32 = { path = "../../crates/moly-arch-riscv32" }
-moly-net = { path = "../../crates/moly-net" }
+moly-net = { path = "../../crates/moly-net", default-features = false }
 moly-osal = { path = "../../crates/moly-osal" }
 moly-app = { path = "../../crates/moly-app" }
 esp32c3 = "0.35"

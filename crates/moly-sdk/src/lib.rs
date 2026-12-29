@@ -90,6 +90,7 @@ pub mod raw {
 
         pub fn moly_wifi_connected() -> i32;
         pub fn moly_wifi_connect_kv() -> i32;
+        pub fn moly_wifi_ensure(max_retries: i32) -> i32;
         pub fn moly_wifi_off() -> i32;
         pub fn moly_mqtt_pub(
             topic_ptr: *const u8,
@@ -160,6 +161,24 @@ pub mod raw {
             timeout_ms: i32,
         ) -> i32;
         pub fn moly_mqtt_close() -> i32;
+
+        pub fn moly_logbuf_push(
+            name_ptr: *const u8,
+            name_len: i32,
+            line_ptr: *const u8,
+            line_len: i32,
+            max_bytes: i32,
+        ) -> i32;
+        pub fn moly_logbuf_count(name_ptr: *const u8, name_len: i32) -> i32;
+        pub fn moly_logbuf_peek(
+            name_ptr: *const u8,
+            name_len: i32,
+            max_lines: i32,
+            out_ptr: *mut u8,
+            out_cap: i32,
+        ) -> i32;
+        pub fn moly_logbuf_pop(name_ptr: *const u8, name_len: i32, n: i32) -> i32;
+        pub fn moly_logbuf_clear(name_ptr: *const u8, name_len: i32) -> i32;
     }
 }
 
@@ -552,6 +571,15 @@ pub mod wireless {
         if unsafe { raw::moly_wifi_connect_kv() } == 0 { Ok(()) } else { Err(()) }
     }
 
+    /// Ensure Wi-Fi is online with an IPv4 lease, reconnecting from Flash KV with bounded retries.
+    pub fn wifi_ensure(max_retries: u8) -> Result<(), ()> {
+        if unsafe { raw::moly_wifi_ensure(max_retries as i32) } == 0 {
+            Ok(())
+        } else {
+            Err(())
+        }
+    }
+
     pub fn wifi_off() -> Result<(), ()> {
         if unsafe { raw::moly_wifi_off() } == 0 { Ok(()) } else { Err(()) }
     }
@@ -797,5 +825,62 @@ pub mod ipc {
         } else {
             Err(())
         }
+    }
+}
+
+/// Persistent offline store-and-forward ring-log spool built on `MolyFS v2`.
+///
+/// Survives Wi-Fi dropouts and power cuts: sample into `logbuf::push`, reconnect with
+/// `wireless::wifi_ensure`, flush over HTTPS/MQTTS, then commit with `logbuf::pop`.
+pub mod logbuf {
+    use super::raw;
+
+    pub const DEFAULT_SPOOL: &str = "spool.log";
+    pub const DEFAULT_MAX_BYTES: usize = 32_768;
+
+    /// Append one record line to `name` (pass `""` for `"spool.log"`), evicting oldest lines
+    /// if the spool exceeds `max_bytes` (`0` = default 32 KiB). Returns total buffered lines.
+    pub fn push(name: &str, line: &str, max_bytes: usize) -> Result<usize, ()> {
+        let rc = unsafe {
+            raw::moly_logbuf_push(
+                name.as_ptr(),
+                name.len() as i32,
+                line.as_ptr(),
+                line.len() as i32,
+                max_bytes as i32,
+            )
+        };
+        if rc >= 0 { Ok(rc as usize) } else { Err(()) }
+    }
+
+    #[inline]
+    pub fn count(name: &str) -> usize {
+        let rc = unsafe { raw::moly_logbuf_count(name.as_ptr(), name.len() as i32) };
+        if rc > 0 { rc as usize } else { 0 }
+    }
+
+    /// Peek up to `max_lines` oldest records (newline-separated) into `out`.
+    pub fn peek(name: &str, max_lines: usize, out: &mut [u8]) -> Result<usize, ()> {
+        let rc = unsafe {
+            raw::moly_logbuf_peek(
+                name.as_ptr(),
+                name.len() as i32,
+                max_lines as i32,
+                out.as_mut_ptr(),
+                out.len() as i32,
+            )
+        };
+        if rc >= 0 { Ok(rc as usize) } else { Err(()) }
+    }
+
+    /// Atomically remove the oldest `n` committed records after a successful upload.
+    pub fn pop(name: &str, n: usize) -> Result<usize, ()> {
+        let rc = unsafe { raw::moly_logbuf_pop(name.as_ptr(), name.len() as i32, n as i32) };
+        if rc >= 0 { Ok(rc as usize) } else { Err(()) }
+    }
+
+    pub fn clear(name: &str) -> Result<usize, ()> {
+        let rc = unsafe { raw::moly_logbuf_clear(name.as_ptr(), name.len() as i32) };
+        if rc >= 0 { Ok(rc as usize) } else { Err(()) }
     }
 }

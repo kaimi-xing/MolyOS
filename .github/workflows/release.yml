@@ -61,18 +61,21 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-multiarch-
 
-      - name: Gate 2b — Verify Cargo feature modularity (bare microkernel & headless mapp)
+      - name: Gate 2b — Verify Cargo feature modularity (bare microkernel, headless mapp, TLS toggle)
         run: |
           CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo check -p moly-core --release --target riscv32imc-unknown-none-elf --no-default-features
           CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo check -p moly-core --release --target riscv32imc-unknown-none-elf --no-default-features --features mapp
           CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo check -p moly-core --release --target riscv32imc-unknown-none-elf --no-default-features --features shell
+          CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo check -p moly-net --release --target riscv32imc-unknown-none-elf --no-default-features
+          CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo check -p moly-net --release --target riscv32imc-unknown-none-elf --features tls
 
-      - name: Build cross-ISA Wasm32 Rust .mapp fixtures (hello, trap-test, mesh-node)
+      - name: Build cross-ISA Wasm32 Rust .mapp fixtures (hello, trap-test, mesh-node, field-node)
         run: |
           (cd examples/mapp-hello && cargo build --release)
           (cd examples/mapp-trap-test && cargo build --release)
           (cd examples/mapp-mesh-node && cargo build --release)
-          ls -lh examples/mapp-hello/target/wasm32-unknown-unknown/release/mapp_hello.wasm examples/mapp-trap-test/target/wasm32-unknown-unknown/release/mapp_trap_test.wasm examples/mapp-mesh-node/target/wasm32-unknown-unknown/release/mapp_mesh_node.wasm
+          (cd examples/mapp-field-node && cargo build --release)
+          ls -lh examples/mapp-hello/target/wasm32-unknown-unknown/release/mapp_hello.wasm examples/mapp-trap-test/target/wasm32-unknown-unknown/release/mapp_trap_test.wasm examples/mapp-mesh-node/target/wasm32-unknown-unknown/release/mapp_mesh_node.wasm examples/mapp-field-node/target/wasm32-unknown-unknown/release/mapp_field_node.wasm
 
       - name: Gate 3 — QEMU RISC-V 32 virt (27 tests)
         run: |

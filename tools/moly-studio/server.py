@@ -43,7 +43,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-STUDIO_VERSION = "1.3.2"
+STUDIO_VERSION = "1.4.0"
 MAX_MFS_FILE_SIZE = 65408  # MolyFS v2: up to 4 contiguous 16 KiB slots (~64 KiB)
 STUDIO_DIR = Path(__file__).resolve().parent
 STATIC_DIR = STUDIO_DIR / "static"
@@ -1102,7 +1102,7 @@ class TerminalBridge:
             parts.append(user.strip())
             if password:
                 parts.append(password)
-        lines = self._rpc_run_until_prompt(" ".join(parts), timeout=16.0)
+        lines = self._rpc_run_until_prompt(" ".join(parts), timeout=20.0)
         for ln in lines:
             if "[mqtt] Error:" in ln or "unsupported on this board" in ln.lower():
                 raise HTTPException(status_code=400, detail=ln)

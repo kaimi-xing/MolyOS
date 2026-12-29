@@ -112,7 +112,7 @@ def check(suite, desc, cond, detail=""):
 boot_raw = read_for(1.5)
 boot_moly = boot_raw.split(b"Loaded app from partition at offset 0x10000")[-1]
 boot_txt = boot_moly.decode("utf-8", errors="replace")
-check("T1-Boot", "ESP32-C3 ROM -> 2nd-stage -> Moly OS v1.3.2 booted", "Moly OS v1.3.2" in boot_txt and "moly>" in boot_txt, boot_txt[-200:])
+check("T1-Boot", "ESP32-C3 ROM -> 2nd-stage -> Moly OS v1.4.0 booted", "Moly OS v1.4.0" in boot_txt and "moly>" in boot_txt, boot_txt[-200:])
 check("T1-Boot", "Default plain-text mode emits 0 ANSI ESC bytes", b"\x1b" not in boot_moly)
 info_txt = cmd("info", 0.3).decode("utf-8", errors="replace")
 check("T1-Boot", "`info` reports ESP32-C3 160MHz / 400KiB / 1000Hz / HAL ABI v1.0", "ESP32-C3" in info_txt and "160 MHz" in info_txt and "1000 Hz" in info_txt and "HAL ABI     : v1.0" in info_txt)
@@ -421,13 +421,13 @@ check("T24-EventJson", "`evt::kv` emits valid microsecond-stamped JSONL record",
       '"ts_us":' in evt_out and '"topic":"rfid"' in evt_out and '"tag":"E2003412"' in evt_out and '"rssi":-48' in evt_out,
       evt_out[-250:])
 
-# T25: Native Wireless (`wifi`, `net`, `ble`) Shell & REPL APIs + QEMU PHY Guard
+# T25: Native Wireless (`wifi`, `net`, `ble`) Shell & REPL APIs + QEMU PHY Guard (incl. https:// accepted!)
 w_st = cmd("wifi status", 0.25).decode("utf-8", errors="replace")
 w_on = cmd("wifi on", 0.25).decode("utf-8", errors="replace")
 b_sc = cmd("ble scan 1000", 0.25).decode("utf-8", errors="replace")
 n_ht = cmd("net http get https://example.com", 0.25).decode("utf-8", errors="replace")
-check("T25-Wireless", "`wifi status` works & QEMU PHY guard safely rejects unemulated Wi-Fi/BLE/HTTPS",
-      "Radio   : OFF" in w_st and "not emulated in QEMU" in w_on and "not emulated in QEMU" in b_sc and "HTTPS/TLS" in n_ht,
+check("T25-Wireless", "`wifi status` works, `https://` passes URL validation & QEMU PHY guard rejects radio",
+      "Radio   : OFF" in w_st and "not emulated in QEMU" in w_on and "not emulated in QEMU" in b_sc and "not emulated in QEMU" in n_ht,
       w_st + w_on + b_sc + n_ht)
 
 cmd("repl", 0.2)
@@ -570,6 +570,55 @@ if _hello_p.exists() and _trap_p.exists():
               and "code=0" in ex_m,
               up_m[-120:] + ex_m[-300:])
 
+    # T35: v1.4.0 Persistent Offline Ring-Log Spool (`logbuf` push/wrap/peek/pop/reboot persistence)
+    cmd("logbuf clear ring.log", 0.3)
+    cmd("repl", 0.2)
+    lb_wrap = cmd(
+        'logbuf::push("rec1_aaaaaaaaaaaaaaaaaaaa", "ring.log", 64); '
+        'logbuf::push("rec2_bbbbbbbbbbbbbbbbbbbb", "ring.log", 64); '
+        'logbuf::push("rec3_cccccccccccccccccccc", "ring.log", 64); '
+        'print("LB_WRAP:", logbuf::count("ring.log"), "|", logbuf::peek(4, "ring.log"))',
+        0.9,
+    ).decode("utf-8", errors="replace")
+    cmd("exit", 0.2)
+    reb3 = cmd("reboot", 1.8).decode("utf-8", errors="replace")
+    lb_pk = cmd("logbuf peek 4 ring.log", 0.3).decode("utf-8", errors="replace")
+    lb_pop = cmd("logbuf pop 1 ring.log", 0.35).decode("utf-8", errors="replace")
+    lb_clr = cmd("logbuf clear ring.log", 0.35).decode("utf-8", errors="replace")
+    check("T35-LogBuf-Ring", "`logbuf` wraps oldest records under cap, persists across reboot & pops atomically",
+          "LB_WRAP: 2 |" in lb_wrap
+          and "rec1_" not in lb_pk
+          and "rec2_" in lb_pk and "rec3_" in lb_pk
+          and "Popped 1 record(s)" in lb_pop and "1 remaining" in lb_pop
+          and "Cleared 'ring.log' (1 record(s)" in lb_clr,
+          lb_wrap[-200:] + lb_pk + lb_pop + lb_clr)
+
+    # T36: v1.4.0 `wifi ensure` KV guard + `mqtts://` TLS 1.3 auto-port 8883 dispatch
+    we_no_kv = cmd("wifi ensure 1", 0.3).decode("utf-8", errors="replace")
+    mqs_out = cmd("mqtt connect mqtts://broker.example.com", 0.3).decode("utf-8", errors="replace")
+    check("T36-WifiEnsure-MQTTS", "`wifi ensure` checks Flash KV & `mqtts://` routes TLS 1.3 on default port 8883",
+          "no saved Wi-Fi in Flash KV" in we_no_kv
+          and ":8883" in mqs_out and "(TLS 1.3)" in mqs_out and "not emulated in QEMU" in mqs_out,
+          we_no_kv + mqs_out)
+
+    # T37: v1.4.0 Store-and-Forward Field Node `.mapp` (`mapp-field-node`: sample -> logbuf -> 0 leak)
+    _field_p = _pl.Path("examples/mapp-field-node/target/wasm32-unknown-unknown/release/mapp_field_node.wasm")
+    if _field_p.exists():
+        cmd("logbuf clear field.log", 0.3)
+        up_f = _upload_bin("field.mapp", _field_p.read_bytes())
+        ex_f = cmd("mapp exec field.mapp", 1.2).decode("utf-8", errors="replace")
+        st_f = cmd("logbuf status field.log", 0.3).decode("utf-8", errors="replace")
+        cmd("logbuf clear field.log; rm field.mapp", 0.4)
+        mem_f = cmd("mem test", 0.45).decode("utf-8", errors="replace")
+        check("T37-Mapp-FieldNode", "`mapp-field-node` samples, spools JSONL to `field.log`, exits cleanly with 0-byte leak",
+              "MFS_UPLOAD_OK field.mapp" in up_f
+              and "[field] sampled:" in ex_f
+              and "spooled -> 'field.log' (1 pending record(s))" in ex_f
+              and "code=0" in ex_f
+              and "'field.log' : 1 record(s)" in st_f
+              and "PASS: zero leak & complete coalescing!" in mem_f,
+              up_f[-120:] + ex_f[-280:] + st_f + mem_f[-120:])
+
 stop_flag = True
 proc.terminate()
 try:
@@ -581,7 +630,7 @@ srv.close()
 
 passed = sum(1 for r in results if r[1] == "PASS")
 total = len(results)
-print(f"\n=== MOLY OS v1.3.2 REGRESSION SUITE: {passed}/{total} PASSED ===")
+print(f"\n=== MOLY OS v1.4.0 REGRESSION SUITE: {passed}/{total} PASSED ===")
 sys.exit(0 if passed == total else 1)
 PY
 rm -f "$TEST_FLASH"

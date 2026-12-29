@@ -347,12 +347,14 @@
     const btn = $('btnMqttConnect');
     btn.disabled = true;
     try {
+      const host = $('mqttHostInput').value.trim();
+      const defaultPort = host.startsWith('mqtts://') ? 8883 : 1883;
       const res = await fetch('/api/wireless/mqtt/connect', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          host: $('mqttHostInput').value.trim(),
-          port: parseInt($('mqttPortInput').value, 10) || 1883,
+          host,
+          port: parseInt($('mqttPortInput').value, 10) || defaultPort,
           client_id: 'moly-studio',
           user: $('mqttUserInput').value.trim(),
           password: $('mqttPassInput').value,

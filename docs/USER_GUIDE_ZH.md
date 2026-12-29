@@ -1,8 +1,8 @@
-# Moly OS v1.3.0 使用说明文档（用户手册）
+# Moly OS v1.4.0 使用说明文档（用户手册）
 
-> **跨架构裸机抢占式物联网操作系统 · 可裁剪微内核 · `MolyFS v2` (1 MiB) · 标准 Rust Wasm32 沙箱 (`.mapp`) & `moly-cli` · Moly Studio v1.3.0 三语工作台**
+> **跨架构裸机抢占式物联网操作系统 · 纯 Rust TLS 1.3 (`https://`/`mqtts://`) · 断网环形缓存 (`logbuf`) · `MolyFS v2` (1 MiB) · 标准 Rust Wasm32 沙箱 (`.mapp`) & `moly-cli` · Moly Studio v1.4.0 三语工作台**
 >
-> **版本**：`v1.3.0` ｜ **作者**：`kaimi-xing` ｜ **文档语言**：中文 / [English](USER_GUIDE_EN.md) ｜ **开发与移植**：[开发者文档（中文）](DEVELOPER_GUIDE_ZH.md) / [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md)
+> **版本**：`v1.4.0` ｜ **作者**：`kaimi-xing` ｜ **文档语言**：中文 / [English](USER_GUIDE_EN.md) ｜ **开发与移植**：[开发者文档（中文）](DEVELOPER_GUIDE_ZH.md) / [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md)
 
 ---
 
@@ -295,14 +295,15 @@ let tid = spawn("blink", {
 | **`spi::`** | `on(sck, mosi, miso[, cs, freq_hz, mode])`、`off()`、`loopback(true\|false)`、`xfer(hex)` |
 | **`adc::`** | `read_raw(pin)`、`read_mv(pin)` |
 | **`uart1::`** | `on(baud[, tx, rx])`、`off()`、`loopback(bool)`、`send(str)`、`send_hex(hex)`、`recv([ms])`、`recv_hex([ms])` |
-| **`wifi::`** | `on()`、`off()`、`scan()`、`connect()`（**无参自动读 KV！**）、`connect(ssid, pass[, timeout_ms])`、`disconnect()`、`status()`、`ip()`、`rssi()` |
-| **`net::`** | `udp_send(ip, port, msg)`、`http_get(url[, timeout_ms])`、`http_post(url, body[, timeout_ms])`、`http_status()` |
-| **`mqtt::`** | `connect(host[, port, client_id, user, pass])`、`pub(topic, payload[, retain])`、`sub(topic)`、`recv([timeout_ms])`、`last_topic()`、`connected()`、`close()` |
+| **`wifi::`** | `on()`、`off()`、`scan()`、`connect()`（**无参自动读 KV！**）、`connect(ssid, pass[, timeout_ms])`、`ensure([retries])`（**断线自动重连守卫**）、`disconnect()`、`status()`、`ip()`、`rssi()` |
+| **`net::`** | `udp_send(ip, port, msg)`、`http_get(url[, timeout_ms])`（**支持 `http://` 与纯 Rust TLS 1.3 `https://`**）、`http_post(url, body[, timeout_ms])`、`http_status()` |
+| **`mqtt::`** | `connect([mqtts://]host[, port, client_id, user, pass])`（**支持明文 1883 与 TLS 1.3 加密 8883**）、`pub(topic, payload[, retain])`、`sub(topic)`、`recv([timeout_ms])`、`last_topic()`、`connected()`、`close()` |
 | **`ble::`** | `scan([duration_ms])`、`scan_csv([ms])`、`adv_start(name[, interval_ms, mfg_hex])`、`adv_stop()`、`adv_status()` |
 | **`power::`** | `status()`、`sleep(ms)`、`deep_sleep(ms)` |
 | **`json::`** | `get(doc, path)`、`has(doc, path)` |
 | **`evt::`** | `emit(topic, val)`、`kv(topic, k1, v1[, k2, v2, ...])` |
-| **`fs::`** | `ls()`、`exists(name)`、`size(name)`、`read(name)`、`write(name, text)`、`append(name, text)`、`cp(src, dst)`、`mv(old, new)`、`rm(name)`、`auto(name, bool)`、`run(name)`、`fetch(url, name[, auto])` |
+| **`fs::`** | `ls()`、`exists(name)`、`size(name)`、`read(name)`、`write(name, text)`、`append(name, text)`、`cp(src, dst)`、`mv(old, new)`、`rm(name)`、`auto(name, bool)`、`run(name)`、`fetch(http(s)://url, name[, auto])` |
+| **`logbuf::`** | `push(line[, file, max_bytes])`、`count([file])`、`peek([n, file])`、`pop([n, file])`、`clear([file])`（**基于 MolyFS v2 的断网持久化环形队列**） |
 | **`kv::`** | `set(key, val)`、`get(key)`、`del(key)` |
 | **`ipc::`** | `send(topic, msg)`、`recv(topic[, timeout_ms])` |
 | **`task::`** | `ps()`、`pause(id)`、`resume(id)`、`kill(id)`、`count()`、`yield()` |
@@ -391,12 +392,12 @@ loop {
 
 ---
 
-## 7.5 🦀 标准 Rust 沙箱应用（`.mapp` / `moly-sdk` / `moly-cli`，`v1.3.0` 增强）
+## 7.5 🦀 标准 Rust 沙箱应用（`.mapp` / `moly-sdk` / `moly-cli`，`v1.4.0` 增强）
 
-Moly OS 内置零依赖纯 `no_std` Rust **Wasm32 沙箱引擎**（`crates/moly-core/src/mapp/`）：用标准 Rust (`rustc --target wasm32-unknown-unknown`) + `moly-sdk` 编写的 `.mapp` 字节码（支持最高 `64 KiB`），**无需重新编译内核**即可在 **ESP32-C3 / ARM Cortex-M3 / RISC-V 32 / RISC-V 64** 四种架构的板子上**同一份二进制直接运行**，且支持运行时 `board::caps()` 自省（同一份程序在带 Wi-Fi 的芯片上自动变身 `GATEWAY`，在无 Wi-Fi 芯片上自动变身 `WORKER`）、`uart1` 跨芯片串口互联、`ipc` 阻塞队列以及双向 `http` / `mqtt` 云控。
+Moly OS 内置零依赖纯 `no_std` Rust **Wasm32 沙箱引擎**（`crates/moly-core/src/mapp/`）：用标准 Rust (`rustc --target wasm32-unknown-unknown`) + `moly-sdk` 编写的 `.mapp` 字节码（支持最高 `64 KiB`），**无需重新编译内核**即可在 **ESP32-C3 / ARM Cortex-M3 / RISC-V 32 / RISC-V 64** 四种架构的板子上**同一份二进制直接运行**，且支持运行时 `board::caps()` 自省（同一份程序在带 Wi-Fi 的芯片上自动变身 `GATEWAY`，在无 Wi-Fi 芯片上自动变身 `WORKER`）、`uart1` 跨芯片串口互联、`ipc` 阻塞队列、纯 Rust TLS 1.3 **`https://` / `mqtts://`** 加密通信、`wireless::wifi_ensure()` 断线守护以及 **`logbuf`** 离线环形缓存断点续传。
 
 ### 方式 A：Moly Studio 浏览器一键开发
-1. 在编辑器模板下拉框选择 **`🦀 hello.rs`**、**`🦀 dht20_rust.rs`** 或 **`🦀 mesh_node.rs`（跨芯片自组织节点）**。
+1. 在编辑器模板下拉框选择 **`🦀 hello.rs`**、**`🦀 dht20_rust.rs`**、**`🦀 mesh_node.rs`（跨芯片自组织节点）** 或 **`🦀 field_node.rs`（离线环形缓存 + HTTPS TLS 1.3 科研野外部署节点）**。
 2. 点击工具栏 **`🦀 编译运行 .mapp`**：Studio 自动调用本地/WSL2 `cargo` 编出 `.mapp`，有 Flash 的板子写入 `MolyFS v2` 并运行，无 Flash 的板子（ARM Cortex-M3 / RV64）自动经 `mapp stream` 流式推入 RAM 执行。
 
 ### 方式 B：`moly-cli` 命令行多文件 Cargo 工程开发（`v1.3.0` 新增）
@@ -429,7 +430,7 @@ python tools/moly-cli/moly.py push my-node --ota --run   # 经本地 Moly Studio
 | :--- | :--- | :--- |
 | `0x0000_0000` | `36 KiB` | Bootloader + 分区表 |
 | `0x0000_9000` | `24 KiB` | **Flash KV**（NVS 持久化键值存储，CRC32 校验，升级无损保留） |
-| `0x0001_0000` | `1,504 KiB` | **`app_0` 主内核槽**（当前 `v1.3.0` 全功能固件约 `~820 KiB`，裕度充足） |
+| `0x0001_0000` | `1,504 KiB` | **`app_0` 主内核槽**（当前 `v1.4.0` 全功能含纯 Rust TLS 1.3 固件约 `~907 KiB`，裕度充足） |
 | `0x0018_8000` | `1,504 KiB` | **`app_1` 预留槽**（为未来 A/B 双槽内核无线 OTA 自动回滚预留） |
 | `0x0030_0000` | `1,024 KiB` | **`MolyFS v2` 片上文件系统**（`64 × 16 KiB` 连续多块槽位，单文件最大 `65,408 B`） |
 

@@ -4,11 +4,11 @@ version = 4
 
 [[package]]
 name = "mapp-hello"
-version = "1.3.2"
+version = "1.4.0"
 dependencies = [
  "moly-sdk",
 ]
 
 [[package]]
 name = "moly-sdk"
-version = "1.3.2"
+version = "1.4.0"

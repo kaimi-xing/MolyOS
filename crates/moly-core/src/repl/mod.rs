@@ -32,13 +32,13 @@ enum EscState {
 }
 
 fn print_repl_help() {
-    println!("\x1b[1;35mMoly OS v1.2.0 Rust-Lite Hardware REPL\x1b[0m");
+    println!("\x1b[1;35mMoly OS v{} Rust-Lite Hardware REPL\x1b[0m", env!("CARGO_PKG_VERSION"));
     println!("  \x1b[33mSyntax\x1b[0m  : let [mut]; += -=; fn f(a){{return a}}; try{{}} catch e{{}}; import(\"f.moly\")");
     println!("  \x1b[33mOps\x1b[0m     : + - * / % | & ^ << >> ~ == != < <= > >= && || !  | str(v) | len(s)");
-    println!("  \x1b[33mwifi\x1b[0m    : wifi::on/off/scan/connect([ssid,pass])/disconnect/status/ip/rssi");
-    println!("  \x1b[33mnet/ble\x1b[0m : net::udp_send/http_get/http_post | ble::scan/scan_csv/adv_start/adv_stop");
+    println!("  \x1b[33mwifi\x1b[0m    : wifi::on/off/scan/connect([ssid,pass])/ensure([n])/disconnect/status/ip/rssi");
+    println!("  \x1b[33mnet/ble\x1b[0m : net::udp_send/http_get/http_post (http+https) | ble::scan/adv_start/adv_stop");
     println!("  \x1b[33mpower\x1b[0m   : power::status() | power::reset_cause() | power::sleep(ms) | power::deep(ms)");
-    println!("  \x1b[33mmqtt\x1b[0m    : mqtt::connect(host[,port,id,u,p]) | pub/sub/recv/last_topic/close");
+    println!("  \x1b[33mmqtt\x1b[0m    : mqtt::connect([mqtts://]host[,port,id,u,p]) | pub/sub/recv/last_topic/close");
     println!("  \x1b[33mjson\x1b[0m    : json::get(doc, \"a.b\") | json::has(doc, \"a.b\")");
     println!("  \x1b[33mgpio\x1b[0m    : gpio::mode/set/get/toggle | irq_on/irq_off/irq_count/wait_edge | status()");
     println!("  \x1b[33mpwm\x1b[0m     : pwm::setup(ch, pin, freq) | duty(ch, pct) | servo(ch, deg) | off(ch)");
@@ -46,6 +46,7 @@ fn print_repl_help() {
     println!("  \x1b[33madc/evt\x1b[0m : adc::read_raw/read_mv(pin) | hex::byte(str, i) | evt::emit/kv(...)");
     println!("  \x1b[33muart1\x1b[0m   : uart1::on(baud[,tx,rx]) | send | send_hex | recv | recv_hex | off()");
     println!("  \x1b[33mfs\x1b[0m      : fs::ls/exists/size/read/write/append/mv/cp/rm/auto/run/fetch");
+    println!("  \x1b[33mlogbuf\x1b[0m  : logbuf::push(line[,file,cap]) | count/peek/pop/clear");
     println!("  \x1b[33mipc/kv\x1b[0m  : ipc::send/recv | kv::set/get/del | sys::rand/wdt_on/wdt_feed/wdt_off");
     println!("  \x1b[33mtime\x1b[0m    : time::sleep(ms) | now_ms/now_us | sync([ntp]) | epoch/epoch_ms");
     println!("  \x1b[33mtask\x1b[0m    : spawn(\"name\", {{ ... }}) | task::ps() | pause/resume/kill(id)");
@@ -357,7 +358,12 @@ pub fn run_file_bg(name: &str) -> Result<usize, &'static str> {
     })?;
     let task_name = String::from(name);
 
-    crate::task::spawn_cancelable_fn(name, crate::task::PRIO_NORMAL, 6144, move || {
+    let stack_bytes = if crate::hal::info().sram_total_kb >= 256 {
+        10_240
+    } else {
+        6_144
+    };
+    crate::task::spawn_cancelable_fn(name, crate::task::PRIO_NORMAL, stack_bytes, move || {
         let mut env = Env::new();
         if let Err(err) = eval::eval_stmts(&stmts, &mut env, None) {
             if !crate::task::is_current_cancelled() {

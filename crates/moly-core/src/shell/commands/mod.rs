@@ -111,6 +111,7 @@ fn dispatch_single(line: &str) {
         "write" => fs_cmd::cmd_fs_write(rest, false),
         "append" => fs_cmd::cmd_fs_write(rest, true),
         "fs" => fs_cmd::cmd_fs(rest),
+        "logbuf" => fs_cmd::cmd_logbuf(rest),
         "mapp" => fs_cmd::cmd_mapp(rest),
         "pause" => sys_cmd::cmd_pause(rest),
         "resume" => sys_cmd::cmd_resume(rest),
@@ -161,13 +162,14 @@ fn cmd_help() {
     #[cfg(feature = "mapp")]
     println!("  \x1b[33mmapp\x1b[0m run|exec|info|stream      Run sandboxed Wasm32 standard Rust apps (.mapp)");
     println!("  \x1b[33mls\x1b[0m / \x1b[33mcat\x1b[0m / \x1b[33mwrite\x1b[0m / \x1b[33mappend\x1b[0m      MolyFS files: list, print, create/overwrite, append");
-    println!("  \x1b[33mmv\x1b[0m / \x1b[33mcp\x1b[0m / \x1b[33mrm\x1b[0m / \x1b[33mfs\x1b[0m fetch|auto   MolyFS files: rename, copy, delete, HTTP OTA fetch");
+    println!("  \x1b[33mmv\x1b[0m / \x1b[33mcp\x1b[0m / \x1b[33mrm\x1b[0m / \x1b[33mfs\x1b[0m fetch|auto   MolyFS files: rename, copy, delete, HTTP(S) OTA fetch");
+    println!("  \x1b[33mlogbuf\x1b[0m status|push|peek|pop    Persistent MolyFS v2 offline ring-log spool");
     println!("  \x1b[33mhelp\x1b[0m / \x1b[33minfo\x1b[0m / \x1b[33mtime\x1b[0m / \x1b[33mmem\x1b[0m       System info, SNTP wall clock, uptime & kernel heap");
     println!("  \x1b[33mps\x1b[0m / \x1b[33mapps\x1b[0m / \x1b[33mrun\x1b[0m <file|app>     Manage tasks & launch MolyFS scripts or built-in apps");
     println!("  \x1b[33mpause\x1b[0m / \x1b[33mresume\x1b[0m / \x1b[33mkill\x1b[0m <id>     Control concurrent tasks without stalling others");
-    println!("  \x1b[33mwifi\x1b[0m on|off|scan|connect|save  Native 2.4 GHz Wi-Fi STA + Flash KV + DHCPv4");
-    println!("  \x1b[33mnet\x1b[0m  udp|http get|http post    TCP/UDP/DNS/HTTP/1.1 client over Wi-Fi");
-    println!("  \x1b[33mmqtt\x1b[0m connect|pub|sub|recv|close Native MQTT 3.1.1 bidirectional IoT client");
+    println!("  \x1b[33mwifi\x1b[0m on|off|scan|connect|ensure Native 2.4 GHz Wi-Fi STA + Flash KV + auto-reconnect");
+    println!("  \x1b[33mnet\x1b[0m  udp|http get|http post    TCP/UDP/DNS/HTTP(S) TLS 1.3 client over Wi-Fi");
+    println!("  \x1b[33mmqtt\x1b[0m connect|pub|sub|recv|close Native MQTT(S) 3.1.1 over TCP or TLS 1.3");
     println!("  \x1b[33mble\x1b[0m  scan|adv start|adv stop   BLE 5.0 scanner & beacon advertiser");
     println!("  \x1b[33mpower\x1b[0m status|sleep|deep        Hardware power, reset cause, light/deep sleep");
     println!("  \x1b[33mwdt\x1b[0m  on <ms>|feed|off|status   Hardware watchdog timer (TIMG0 MWDT)");

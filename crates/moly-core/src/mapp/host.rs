@@ -17,6 +17,7 @@ use crate::hal::{self, GpioMode};
 use crate::i2c;
 use crate::ipc::{self, IpcMsg};
 use crate::kv;
+use crate::logbuf;
 use crate::mapp::parser::WasmVal;
 use crate::mapp::vm::LinearMemory;
 use crate::net;
@@ -329,6 +330,11 @@ pub fn invoke_host(
             let rc = if net::wifi_connect(&ssid, &pass, 15_000).is_ok() { 0 } else { -1 };
             Ok(Some(WasmVal::I32(rc)))
         }
+        "moly_wifi_ensure" => {
+            let retries = arg_i32(args, 0)?.clamp(1, 5) as u8;
+            let rc = if net::wifi_ensure(retries).is_ok() { 0 } else { -1 };
+            Ok(Some(WasmVal::I32(rc)))
+        }
         "moly_wifi_off" => {
             let rc = if net::wifi_off().is_ok() { 0 } else { -1 };
             Ok(Some(WasmVal::I32(rc)))
@@ -516,6 +522,57 @@ pub fn invoke_host(
         }
         "moly_mqtt_close" => {
             let rc = if net::mqtt_close().is_ok() { 0 } else { -1 };
+            Ok(Some(WasmVal::I32(rc)))
+        }
+
+        // --- Persistent Offline Ring-Log Spool (`MolyFS v2`) ---
+        "moly_logbuf_push" => {
+            let name = String::from(read_guest_str(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?);
+            let line = String::from(read_guest_str(mem, arg_i32(args, 2)?, arg_i32(args, 3)?)?);
+            let max_bytes = arg_i32(args, 4)?.max(0) as usize;
+            let rc = match logbuf::push(&name, &line, max_bytes) {
+                Ok(st) => st.lines as i32,
+                Err(_) => -1,
+            };
+            Ok(Some(WasmVal::I32(rc)))
+        }
+        "moly_logbuf_count" => {
+            let name = String::from(read_guest_str(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?);
+            Ok(Some(WasmVal::I32(logbuf::count(&name) as i32)))
+        }
+        "moly_logbuf_peek" => {
+            let name = String::from(read_guest_str(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?);
+            let max_lines = arg_i32(args, 2)?.clamp(0, 64) as usize;
+            let out_ptr = arg_i32(args, 3)?;
+            let out_cap = arg_i32(args, 4)?;
+            match logbuf::peek(&name, max_lines) {
+                Ok(lines) => {
+                    let joined = lines.join("\n");
+                    Ok(Some(WasmVal::I32(write_guest_bytes(
+                        mem,
+                        out_ptr,
+                        out_cap,
+                        joined.as_bytes(),
+                    )?)))
+                }
+                Err(_) => Ok(Some(WasmVal::I32(-1))),
+            }
+        }
+        "moly_logbuf_pop" => {
+            let name = String::from(read_guest_str(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?);
+            let n = arg_i32(args, 2)?.clamp(0, 1024) as usize;
+            let rc = match logbuf::pop(&name, n) {
+                Ok(removed) => removed as i32,
+                Err(_) => -1,
+            };
+            Ok(Some(WasmVal::I32(rc)))
+        }
+        "moly_logbuf_clear" => {
+            let name = String::from(read_guest_str(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?);
+            let rc = match logbuf::clear(&name) {
+                Ok(cleared) => cleared as i32,
+                Err(_) => -1,
+            };
             Ok(Some(WasmVal::I32(rc)))
         }
 

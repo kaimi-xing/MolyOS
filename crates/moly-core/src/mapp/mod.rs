@@ -86,7 +86,12 @@ pub fn run_bytes_bg(name: &str, bytes: Vec<u8>) -> Result<usize, &'static str> {
         .ok_or("missing exported entry function (moly_main / main / _start)")?;
     let task_name = String::from(name);
 
-    task::spawn_cancelable_fn(name, task::PRIO_NORMAL, 6144, move || {
+    let stack_bytes = if crate::hal::info().sram_total_kb >= 256 {
+        10_240
+    } else {
+        6_144
+    };
+    task::spawn_cancelable_fn(name, task::PRIO_NORMAL, stack_bytes, move || {
         match WasmVm::instantiate(&module) {
             Ok(mut vm) => match vm.call_export(entry, &[], None) {
                 Ok(vals) => {

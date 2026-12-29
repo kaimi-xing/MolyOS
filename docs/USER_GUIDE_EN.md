@@ -1,8 +1,8 @@
-# Moly OS v1.3.0 User Guide
+# Moly OS v1.4.0 User Guide
 
-> **Cross-Architecture Bare-Metal Preemptive IoT OS · Modular Cargo Features · `MolyFS v2` (1 MiB) · Native Rust Wasm32 Sandbox (`.mapp`) & `moly-cli` · Trilingual Moly Studio v1.3.0 Workbench**
+> **Cross-Architecture Bare-Metal Preemptive IoT OS · Pure-Rust TLS 1.3 (`https://`/`mqtts://`) · Offline Ring Spool (`logbuf`) · `MolyFS v2` (1 MiB) · Native Rust Wasm32 Sandbox (`.mapp`) & `moly-cli` · Trilingual Moly Studio v1.4.0 Workbench**
 >
-> **Version**: `v1.3.0` | **Author**: `kaimi-xing` | **Language**: [中文](USER_GUIDE_ZH.md) / English | **Developer & Porting Docs**: [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md) / [开发者文档（中文）](DEVELOPER_GUIDE_ZH.md)
+> **Version**: `v1.4.0` | **Author**: `kaimi-xing` | **Language**: [中文](USER_GUIDE_ZH.md) / English | **Developer & Porting Docs**: [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md) / [开发者文档（中文）](DEVELOPER_GUIDE_ZH.md)
 
 ---
 
@@ -287,14 +287,15 @@ let tid = spawn("blink", {
 | **`spi::`** | `on(sck, mosi, miso[, cs, freq_hz, mode])`, `off()`, `loopback(bool)`, `xfer(hex)` |
 | **`adc::`** | `read_raw(pin)`, `read_mv(pin)` |
 | **`uart1::`** | `on(baud[, tx, rx])`, `off()`, `loopback(bool)`, `send(s)`, `send_hex(hex)`, `recv([ms])`, `recv_hex([ms])` |
-| **`wifi::`** | `on()`, `off()`, `scan()`, `connect()` (**0-arg auto-loads KV!**), `connect(ssid, pass[, timeout_ms])`, `disconnect()`, `status()`, `ip()`, `rssi()` |
-| **`net::`** | `udp_send(ip, port, msg)`, `http_get(url[, timeout_ms])`, `http_post(url, body[, timeout_ms])`, `http_status()` |
-| **`mqtt::`** | `connect(host[, port, id, user, pass])`, `pub(topic, payload[, retain])`, `sub(topic)`, `recv([ms])`, `last_topic()`, `connected()`, `close()` |
+| **`wifi::`** | `on()`, `off()`, `scan()`, `connect()` (**0-arg auto-loads KV!**), `connect(ssid, pass[, timeout_ms])`, `ensure([retries])` (**auto-reconnect guard**), `disconnect()`, `status()`, `ip()`, `rssi()` |
+| **`net::`** | `udp_send(ip, port, msg)`, `http_get(url[, timeout_ms])` (**`http://` & `https://` TLS 1.3**), `http_post(url, body[, timeout_ms])`, `http_status()` |
+| **`mqtt::`** | `connect([mqtts://]host[, port, id, user, pass])` (**TCP 1883 or TLS 1.3 8883**), `pub(topic, payload[, retain])`, `sub(topic)`, `recv([ms])`, `last_topic()`, `connected()`, `close()` |
 | **`ble::`** | `scan([duration_ms])`, `scan_csv([ms])`, `adv_start(name[, interval_ms, mfg_hex])`, `adv_stop()`, `adv_status()` |
 | **`power::`** | `status()`, `sleep(ms)`, `deep_sleep(ms)` |
 | **`json::`** | `get(doc, path)`, `has(doc, path)` |
 | **`evt::`** | `emit(topic, val)`, `kv(topic, k1, v1[, k2, v2, ...])` |
-| **`fs::`** | `ls`, `exists`, `size`, `read`, `write`, `append`, `cp`, `mv`, `rm`, `auto`, `run`, `fetch(url, name[, auto])` |
+| **`fs::`** | `ls`, `exists`, `size`, `read`, `write`, `append`, `cp`, `mv`, `rm`, `auto`, `run`, `fetch(http(s)://url, name[, auto])` |
+| **`logbuf::`** | `push(line[, file, max_bytes])`, `count([file])`, `peek([n, file])`, `pop([n, file])`, `clear([file])` (**persistent offline ring spool on MolyFS v2**) |
 | **`kv::`** | `set(k, v)`, `get(k)`, `del(k)` |
 | **`ipc::`** | `send(topic, msg)`, `recv(topic[, timeout_ms])` |
 | **`task::`** | `ps()`, `pause(id)`, `resume(id)`, `kill(id)`, `count()`, `yield()` |
@@ -382,12 +383,12 @@ loop {
 
 ---
 
-## 7.5 🦀 Native Rust Sandbox Apps (`.mapp` / `moly-sdk` / `moly-cli`, Enhanced in `v1.3.0`)
+## 7.5 🦀 Native Rust Sandbox Apps (`.mapp` / `moly-sdk` / `moly-cli`, Enhanced in `v1.4.0`)
 
-Moly OS includes a zero-dependency pure `no_std` Rust **Wasm32 sandbox engine** (`crates/moly-core/src/mapp/`). Standard Rust apps written against `moly-sdk` compile into compact `.mapp` binaries (up to `64 KiB` in `MolyFS v2`) that run **unchanged across ESP32-C3, ARM Cortex-M3, RV32, and RV64** — now with runtime `board::caps()` self-organization (`GATEWAY` vs `WORKER`), direct inter-MCU `uart1`, blocking `ipc`, and bidirectional `http` / `mqtt`!
+Moly OS includes a zero-dependency pure `no_std` Rust **Wasm32 sandbox engine** (`crates/moly-core/src/mapp/`). Standard Rust apps written against `moly-sdk` compile into compact `.mapp` binaries (up to `64 KiB` in `MolyFS v2`) that run **unchanged across ESP32-C3, ARM Cortex-M3, RV32, and RV64** — now with runtime `board::caps()` self-organization (`GATEWAY` vs `WORKER`), direct inter-MCU `uart1`, blocking `ipc`, encrypted **`https://` / `mqtts://` (pure-Rust TLS 1.3)**, `wireless::wifi_ensure()`, and persistent offline **`logbuf`** store-and-forward spooling!
 
 ### Option A: One-Click Workflow in Moly Studio
-1. Select **`🦀 hello.rs`**, **`🦀 dht20_rust.rs`**, or **`🦀 mesh_node.rs`** (cross-chip self-organizing node) from the template dropdown.
+1. Select **`🦀 hello.rs`**, **`🦀 dht20_rust.rs`**, **`🦀 mesh_node.rs`** (cross-chip self-organizing node), or **`🦀 field_node.rs`** (offline ring spool + HTTPS TLS 1.3 uploader) from the template dropdown.
 2. Click **`🦀 Build & Run .mapp`**: Studio compiles via local/WSL2 `cargo`, commits to `MolyFS v2` on Flash boards, or streams directly into RAM via `mapp stream` on RAM-only chips.
 
 ### Option B: Multi-File Cargo Projects via `moly-cli` (`v1.3.0`)
@@ -419,7 +420,7 @@ python tools/moly-cli/moly.py push my-node --ota --run
 | :--- | :--- | :--- |
 | `0x0000_0000` | `36 KiB` | Bootloader + partition table |
 | `0x0000_9000` | `24 KiB` | **Flash KV** (CRC32 persistent key-value store, preserved across upgrades) |
-| `0x0001_0000` | `1,504 KiB` | **`app_0` Primary Kernel Slot** (`v1.3.0` full build occupies `~820 KiB`) |
+| `0x0001_0000` | `1,504 KiB` | **`app_0` Primary Kernel Slot** (`v1.4.0` full build incl. pure-Rust TLS 1.3 occupies `~907 KiB`) |
 | `0x0018_8000` | `1,504 KiB` | **`app_1` Reserved Slot** (for future A/B kernel OTA rollback) |
 | `0x0030_0000` | `1,024 KiB` | **`MolyFS v2`** (`64 × 16 KiB` contiguous multi-slot COW extents, up to `65,408 B`/file) |
 

@@ -8,7 +8,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 pub use crate::hal::{BleAdvStatus, BleDevice, HttpResponse, MqttStatus, WifiApInfo, WifiStatus};
-use crate::{fs, hal};
+use crate::{fs, hal, kv, task, uart};
 
 pub fn format_mac(m: [u8; 6]) -> String {
     format!(
@@ -66,6 +66,49 @@ pub fn wifi_status() -> WifiStatus {
     hal::wifi_status()
 }
 
+/// Field-resilience Wi-Fi guard: returns immediately if already connected with an IPv4
+/// lease; otherwise loads `wifi_ssid`/`wifi_pass` from Flash KV and retries with backoff.
+pub fn wifi_ensure(max_retries: u8) -> Result<WifiStatus, &'static str> {
+    let st = hal::wifi_status();
+    if st.connected && st.ip.is_some() {
+        return Ok(st);
+    }
+    let ssid = kv::get("wifi_ssid")
+        .filter(|s| !s.is_empty())
+        .ok_or("no saved Wi-Fi in Flash KV (run 'wifi save <ssid> [pass]' first)")?;
+    let pass = kv::get("wifi_pass").unwrap_or_default();
+
+    let attempts = max_retries.clamp(1, 5);
+    let mut last_err = "Wi-Fi reconnect failed";
+    for attempt in 0..attempts {
+        if uart::take_ctrl_c() || task::is_current_cancelled() {
+            return Err("interrupted");
+        }
+        match wifi_connect(&ssid, &pass, 15_000) {
+            Ok(connected) if connected.connected && connected.ip.is_some() => {
+                return Ok(connected);
+            }
+            Ok(_) => {
+                last_err = "Wi-Fi associated without IPv4 DHCP lease";
+            }
+            Err(e) => {
+                last_err = e;
+            }
+        }
+        if attempt + 1 < attempts {
+            let backoff_us = ((attempt as u64) + 1) * 1_000_000;
+            let deadline = hal::now_us().saturating_add(backoff_us);
+            while hal::now_us() < deadline {
+                if uart::take_ctrl_c() || task::is_current_cancelled() {
+                    return Err("interrupted");
+                }
+                task::sleep_until_us(hal::now_us().saturating_add(50_000).min(deadline));
+            }
+        }
+    }
+    Err(last_err)
+}
+
 pub fn udp_send(ip_str: &str, port: u16, payload: &[u8]) -> Result<usize, &'static str> {
     if port == 0 {
         return Err("UDP port must be 1..65535");
@@ -88,13 +131,19 @@ pub fn http_post(url: &str, body: &str, timeout_ms: u32) -> Result<HttpResponse,
 }
 
 fn validate_http_url(url: &str) -> Result<(), &'static str> {
-    if url.starts_with("https://") {
-        return Err("HTTPS/TLS not yet enabled in v1.3.0 (use http:// URL)");
+    if let Some(rest) = url.strip_prefix("https://") {
+        if rest.is_empty() {
+            return Err("invalid URL (expected https://host[:port]/path)");
+        }
+        return Ok(());
     }
-    if !url.starts_with("http://") || url.len() <= 7 {
-        return Err("invalid URL (expected http://host[:port]/path)");
+    if let Some(rest) = url.strip_prefix("http://") {
+        if rest.is_empty() {
+            return Err("invalid URL (expected http://host[:port]/path)");
+        }
+        return Ok(());
     }
-    Ok(())
+    Err("invalid URL (expected http:// or https://host[:port]/path)")
 }
 
 pub fn ble_scan(duration_ms: u32) -> Result<Vec<BleDevice>, &'static str> {

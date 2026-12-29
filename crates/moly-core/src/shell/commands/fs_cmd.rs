@@ -5,6 +5,7 @@ use alloc::vec::Vec;
 
 use crate::fs;
 use crate::kv;
+use crate::logbuf;
 use crate::net;
 use crate::uart;
 use crate::println;
@@ -180,7 +181,7 @@ pub(super) fn cmd_fs(rest: &str) {
         "fetch" => {
             let mut it = arg.split_whitespace();
             let (Some(url), Some(name)) = (it.next(), it.next()) else {
-                println!("Usage: fs fetch <http://...> <filename>");
+                println!("Usage: fs fetch <http(s)://...> <filename>");
                 return;
             };
             match net::fetch_to_fs(url, name) {
@@ -587,5 +588,112 @@ fn cmd_fs_download(name: &str) {
     }
 }
 
-// --- Native Wireless (Wi-Fi STA / smoltcp TCP-UDP-HTTP / BLE 5.0 Scan) ---
+pub(super) fn cmd_logbuf(rest: &str) {
+    let mut parts = rest.splitn(2, char::is_whitespace);
+    let sub = parts.next().unwrap_or("");
+    let arg = parts.next().unwrap_or("").trim();
+
+    match sub {
+        "" | "status" => {
+            let file = if arg.is_empty() {
+                logbuf::DEFAULT_SPOOL
+            } else {
+                arg
+            };
+            let st = logbuf::status(file);
+            println!(
+                "\x1b[1;36m[logbuf]\x1b[0m '{}' : {} record(s) | {} / {} B",
+                st.name, st.lines, st.bytes, st.max_bytes
+            );
+        }
+        "push" => {
+            if arg.is_empty() {
+                println!("Usage: logbuf push <line>  (or: logbuf push @<file> <line>)");
+                return;
+            }
+            let (file, line) = if let Some(rest_f) = arg.strip_prefix('@') {
+                let mut it = rest_f.splitn(2, char::is_whitespace);
+                let f = it.next().unwrap_or(logbuf::DEFAULT_SPOOL);
+                let l = it.next().unwrap_or("").trim();
+                (f, l)
+            } else {
+                (logbuf::DEFAULT_SPOOL, arg)
+            };
+            match logbuf::push(file, line, logbuf::DEFAULT_MAX_BYTES) {
+                Ok(st) => {
+                    if st.dropped_lines > 0 {
+                        println!(
+                            "\x1b[32m[logbuf]\x1b[0m Pushed -> '{}' ({} records, {} B, wrapped -{} oldest)",
+                            st.name, st.lines, st.bytes, st.dropped_lines
+                        );
+                    } else {
+                        println!(
+                            "\x1b[32m[logbuf]\x1b[0m Pushed -> '{}' ({} records, {} B)",
+                            st.name, st.lines, st.bytes
+                        );
+                    }
+                }
+                Err(e) => println!("\x1b[31m[logbuf] Error:\x1b[0m {}", e),
+            }
+        }
+        "peek" => {
+            let mut it = arg.split_whitespace();
+            let (n, file) = match it.next() {
+                None => (8usize, logbuf::DEFAULT_SPOOL),
+                Some(tok) => match tok.parse::<usize>() {
+                    Ok(cnt) => (cnt.clamp(1, 64), it.next().unwrap_or(logbuf::DEFAULT_SPOOL)),
+                    Err(_) => (8usize, tok),
+                },
+            };
+            match logbuf::peek(file, n) {
+                Ok(lines) if lines.is_empty() => {
+                    println!("[logbuf] '{}' is empty", file);
+                }
+                Ok(lines) => {
+                    println!("[logbuf] Oldest {} record(s) in '{}':", lines.len(), file);
+                    for (idx, l) in lines.iter().enumerate() {
+                        println!("  [{}] {}", idx + 1, l);
+                    }
+                }
+                Err(e) => println!("\x1b[31m[logbuf] Error:\x1b[0m {}", e),
+            }
+        }
+        "pop" => {
+            let mut it = arg.split_whitespace();
+            let (n, file) = match it.next() {
+                None => (1usize, logbuf::DEFAULT_SPOOL),
+                Some(tok) => match tok.parse::<usize>() {
+                    Ok(cnt) => (cnt, it.next().unwrap_or(logbuf::DEFAULT_SPOOL)),
+                    Err(_) => (1usize, tok),
+                },
+            };
+            match logbuf::pop(file, n) {
+                Ok(removed) => println!(
+                    "\x1b[32m[logbuf]\x1b[0m Popped {} record(s) from '{}' ({} remaining)",
+                    removed,
+                    file,
+                    logbuf::count(file)
+                ),
+                Err(e) => println!("\x1b[31m[logbuf] Error:\x1b[0m {}", e),
+            }
+        }
+        "clear" => {
+            let file = if arg.is_empty() {
+                logbuf::DEFAULT_SPOOL
+            } else {
+                arg
+            };
+            match logbuf::clear(file) {
+                Ok(n) => println!(
+                    "\x1b[33m[logbuf]\x1b[0m Cleared '{}' ({} record(s) removed)",
+                    file, n
+                ),
+                Err(e) => println!("\x1b[31m[logbuf] Error:\x1b[0m {}", e),
+            }
+        }
+        _ => println!(
+            "Usage: logbuf status [file] | push [@file] <line> | peek [n] [file] | pop [n] [file] | clear [file]"
+        ),
+    }
+}
 

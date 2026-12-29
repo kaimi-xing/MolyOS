@@ -9,6 +9,8 @@
 extern crate alloc;
 
 pub mod mqtt_codec;
+#[cfg(feature = "tls")]
+pub mod tls;
 
 use alloc::collections::VecDeque;
 use alloc::format;
@@ -429,6 +431,8 @@ pub fn ensure_started(ops: &'static LinkOps) {
 }
 
 pub fn reset_ip() {
+    #[cfg(feature = "tls")]
+    tls::mqtts_close();
     let _g = acquire_net();
     if let Some(eng) = unsafe { engine_mut().as_mut() } {
         eng.reset_ip();
@@ -546,15 +550,20 @@ pub fn udp_send(ip: [u8; 4], port: u16, payload: &[u8]) -> Result<usize, &'stati
 }
 
 struct ParsedUrl<'a> {
+    is_tls: bool,
     host: &'a str,
     port: u16,
     path: &'a str,
 }
 
 fn parse_http_url(url: &str) -> Result<ParsedUrl<'_>, &'static str> {
-    let rest = url
-        .strip_prefix("http://")
-        .ok_or("only http:// URLs are supported")?;
+    let (is_tls, rest) = if let Some(r) = url.strip_prefix("https://") {
+        (true, r)
+    } else if let Some(r) = url.strip_prefix("http://") {
+        (false, r)
+    } else {
+        return Err("only http:// and https:// URLs are supported");
+    };
     let (authority, path) = match rest.find('/') {
         Some(idx) => (&rest[..idx], &rest[idx..]),
         None => (rest, "/"),
@@ -562,6 +571,7 @@ fn parse_http_url(url: &str) -> Result<ParsedUrl<'_>, &'static str> {
     if authority.is_empty() {
         return Err("missing hostname in URL");
     }
+    let default_port = if is_tls { 443 } else { 80 };
     let (host, port) = match authority.rfind(':') {
         Some(idx) => {
             let p: u16 = authority[idx + 1..]
@@ -569,12 +579,17 @@ fn parse_http_url(url: &str) -> Result<ParsedUrl<'_>, &'static str> {
                 .map_err(|_| "invalid port number in URL")?;
             (&authority[..idx], p)
         }
-        None => (authority, 80),
+        None => (authority, default_port),
     };
     if host.is_empty() {
         return Err("empty hostname in URL");
     }
-    Ok(ParsedUrl { host, port, path })
+    Ok(ParsedUrl {
+        is_tls,
+        host,
+        port,
+        path,
+    })
 }
 
 pub fn resolve_host(host: &str, timeout_ms: u32) -> Result<Ipv4Address, &'static str> {
@@ -649,7 +664,6 @@ pub fn http_request(
     require_ready()?;
     let parsed = parse_http_url(url)?;
     let target_ip = resolve_host(parsed.host, timeout_ms.min(5000))?;
-    let local_port = ephemeral_port();
 
     let req_str = if let Some(b) = body {
         format!(
@@ -672,83 +686,97 @@ pub fn http_request(
     };
     let req_bytes = req_str.as_bytes();
 
-    let handle = {
-        let _g = acquire_net();
-        let eng = unsafe { engine_mut().as_mut() }.ok_or("network stack not initialized")?;
-        let rx_buf = tcp::SocketBuffer::new(vec![0u8; 2048]);
-        let tx_buf = tcp::SocketBuffer::new(vec![0u8; 1024]);
-        let mut sock = tcp::Socket::new(rx_buf, tx_buf);
-        sock.connect(
-            eng.iface.context(),
-            (IpAddress::Ipv4(target_ip), parsed.port),
-            local_port,
-        )
-        .map_err(|_| "TCP connect failed")?;
-        let h = eng.sockets.add(sock);
-        eng.poll_once();
-        h
-    };
-
-    const MAX_HTTP_BYTES: usize = 4096;
-    let mut raw: Vec<u8> = Vec::new();
-    let mut sent_offset: usize = 0;
-    let mut err_out: Option<&'static str> = None;
-    let deadline = hal::now_us().saturating_add((timeout_ms.max(3000) as u64) * 1_000);
-
-    while hal::now_us() < deadline {
-        if uart::take_ctrl_c() {
-            err_out = Some("interrupted (Ctrl+C)");
-            break;
+    let raw: Vec<u8> = if parsed.is_tls {
+        #[cfg(feature = "tls")]
+        {
+            tls::https_request(parsed.host, target_ip, parsed.port, req_bytes, timeout_ms)?
         }
-        let done = {
+        #[cfg(not(feature = "tls"))]
+        {
+            let _ = (target_ip, req_bytes);
+            return Err("HTTPS/TLS disabled in this build (enable Cargo feature 'tls')");
+        }
+    } else {
+        let local_port = ephemeral_port();
+        let handle = {
+            let _g = acquire_net();
+            let eng = unsafe { engine_mut().as_mut() }.ok_or("network stack not initialized")?;
+            let rx_buf = tcp::SocketBuffer::new(vec![0u8; 2048]);
+            let tx_buf = tcp::SocketBuffer::new(vec![0u8; 1024]);
+            let mut sock = tcp::Socket::new(rx_buf, tx_buf);
+            sock.connect(
+                eng.iface.context(),
+                (IpAddress::Ipv4(target_ip), parsed.port),
+                local_port,
+            )
+            .map_err(|_| "TCP connect failed")?;
+            let h = eng.sockets.add(sock);
+            eng.poll_once();
+            h
+        };
+
+        const MAX_HTTP_BYTES: usize = 8192;
+        let mut raw_plain: Vec<u8> = Vec::new();
+        let mut sent_offset: usize = 0;
+        let mut err_out: Option<&'static str> = None;
+        let deadline = hal::now_us().saturating_add((timeout_ms.max(3000) as u64) * 1_000);
+
+        while hal::now_us() < deadline {
+            if uart::take_ctrl_c() {
+                err_out = Some("interrupted (Ctrl+C)");
+                break;
+            }
+            let done = {
+                let _g = acquire_net();
+                if let Some(eng) = unsafe { engine_mut().as_mut() } {
+                    eng.poll_once();
+                    let sock = eng.sockets.get_mut::<tcp::Socket>(handle);
+                    if sent_offset < req_bytes.len() && sock.can_send() {
+                        if let Ok(n) = sock.send_slice(&req_bytes[sent_offset..]) {
+                            sent_offset += n;
+                        }
+                    }
+                    while sock.can_recv() && raw_plain.len() < MAX_HTTP_BYTES {
+                        let mut tmp = [0u8; 256];
+                        let take = (MAX_HTTP_BYTES - raw_plain.len()).min(tmp.len());
+                        match sock.recv_slice(&mut tmp[..take]) {
+                            Ok(n) if n > 0 => raw_plain.extend_from_slice(&tmp[..n]),
+                            _ => break,
+                        }
+                    }
+                    let finished = raw_plain.len() >= MAX_HTTP_BYTES
+                        || (!sock.may_recv() && sent_offset >= req_bytes.len())
+                        || (sock.state() == tcp::State::Closed);
+                    eng.poll_once();
+                    finished
+                } else {
+                    true
+                }
+            };
+            if done {
+                break;
+            }
+            task::sleep_until_us(hal::now_us().saturating_add(10_000));
+        }
+
+        {
             let _g = acquire_net();
             if let Some(eng) = unsafe { engine_mut().as_mut() } {
-                eng.poll_once();
                 let sock = eng.sockets.get_mut::<tcp::Socket>(handle);
-                if sent_offset < req_bytes.len() && sock.can_send() {
-                    if let Ok(n) = sock.send_slice(&req_bytes[sent_offset..]) {
-                        sent_offset += n;
-                    }
-                }
-                while sock.can_recv() && raw.len() < MAX_HTTP_BYTES {
-                    let mut tmp = [0u8; 256];
-                    let take = (MAX_HTTP_BYTES - raw.len()).min(tmp.len());
-                    match sock.recv_slice(&mut tmp[..take]) {
-                        Ok(n) if n > 0 => raw.extend_from_slice(&tmp[..n]),
-                        _ => break,
-                    }
-                }
-                let finished = raw.len() >= MAX_HTTP_BYTES
-                    || (!sock.may_recv() && sent_offset >= req_bytes.len())
-                    || (sock.state() == tcp::State::Closed);
+                sock.abort();
                 eng.poll_once();
-                finished
-            } else {
-                true
+                eng.sockets.remove(handle);
             }
-        };
-        if done {
-            break;
         }
-        task::sleep_until_us(hal::now_us().saturating_add(10_000));
-    }
 
-    {
-        let _g = acquire_net();
-        if let Some(eng) = unsafe { engine_mut().as_mut() } {
-            let sock = eng.sockets.get_mut::<tcp::Socket>(handle);
-            sock.abort();
-            eng.poll_once();
-            eng.sockets.remove(handle);
+        if let Some(e) = err_out {
+            return Err(e);
         }
-    }
-
-    if let Some(e) = err_out {
-        return Err(e);
-    }
-    if raw.is_empty() {
-        return Err("HTTP request timed out (no response)");
-    }
+        if raw_plain.is_empty() {
+            return Err("HTTP request timed out (no response)");
+        }
+        raw_plain
+    };
 
     let (hdr_bytes, body_bytes) = match raw.windows(4).position(|w| w == b"\r\n\r\n") {
         Some(pos) => (&raw[..pos], &raw[pos + 4..]),
@@ -874,10 +902,42 @@ pub fn mqtt_connect(
     timeout_ms: u32,
 ) -> Result<(), &'static str> {
     require_ready()?;
-    if host.is_empty() || port == 0 {
+    let (use_tls, clean_host) = if let Some(h) = host.strip_prefix("mqtts://") {
+        (true, h)
+    } else if let Some(h) = host.strip_prefix("mqtt://") {
+        (false, h)
+    } else {
+        (port == 8883, host)
+    };
+    if clean_host.is_empty() || port == 0 {
         return Err("invalid MQTT broker host or port");
     }
-    let target_ip = resolve_host(host, timeout_ms.min(5000))?;
+    let target_ip = resolve_host(clean_host, timeout_ms.min(5000))?;
+
+    // Always tear down any existing plaintext or TLS MQTT session first.
+    {
+        let _g = acquire_net();
+        if let Some(eng) = unsafe { engine_mut().as_mut() } {
+            eng.close_mqtt_socket();
+        }
+    }
+    #[cfg(feature = "tls")]
+    tls::mqtts_close();
+
+    if use_tls {
+        #[cfg(feature = "tls")]
+        {
+            return tls::mqtts_connect(
+                clean_host, target_ip, port, client_id, user, pass, timeout_ms,
+            );
+        }
+        #[cfg(not(feature = "tls"))]
+        {
+            let _ = (target_ip, client_id, user, pass, timeout_ms);
+            return Err("MQTTS/TLS disabled in this build (enable Cargo feature 'tls')");
+        }
+    }
+
     let local_port = ephemeral_port();
     let cid = if client_id.is_empty() {
         "moly-node"
@@ -890,7 +950,6 @@ pub fn mqtt_connect(
     {
         let _g = acquire_net();
         let eng = unsafe { engine_mut().as_mut() }.ok_or("network stack not initialized")?;
-        eng.close_mqtt_socket();
 
         let rx_buf = tcp::SocketBuffer::new(vec![0u8; 2048]);
         let tx_buf = tcp::SocketBuffer::new(vec![0u8; 1024]);
@@ -908,7 +967,7 @@ pub fn mqtt_connect(
 
         eng.mqtt = Some(MqttSession {
             handle,
-            broker: String::from(host),
+            broker: String::from(clean_host),
             port,
             client_id: String::from(cid),
             connected: false,
@@ -973,6 +1032,10 @@ pub fn mqtt_publish(topic: &str, payload: &[u8], retain: bool) -> Result<(), &'s
     if topic.is_empty() {
         return Err("MQTT topic cannot be empty");
     }
+    #[cfg(feature = "tls")]
+    if tls::mqtts_is_active() {
+        return tls::mqtts_publish(topic, payload, retain);
+    }
     let pkt = mqtt_codec::encode_publish_qos0(topic, payload, retain);
     {
         let _g = acquire_net();
@@ -1009,6 +1072,10 @@ pub fn mqtt_publish(topic: &str, payload: &[u8], retain: bool) -> Result<(), &'s
 pub fn mqtt_subscribe(topic: &str) -> Result<(), &'static str> {
     if topic.is_empty() {
         return Err("MQTT topic cannot be empty");
+    }
+    #[cfg(feature = "tls")]
+    if tls::mqtts_is_active() {
+        return tls::mqtts_subscribe(topic);
     }
     let expected_id = {
         let _g = acquire_net();
@@ -1055,6 +1122,10 @@ pub fn mqtt_subscribe(topic: &str) -> Result<(), &'static str> {
 }
 
 pub fn mqtt_recv(timeout_ms: u32) -> Result<Option<(String, String)>, &'static str> {
+    #[cfg(feature = "tls")]
+    if tls::mqtts_is_active() {
+        return tls::mqtts_recv(timeout_ms);
+    }
     let deadline = hal::now_us().saturating_add((timeout_ms as u64) * 1_000);
     loop {
         if uart::take_ctrl_c() {
@@ -1085,6 +1156,8 @@ pub fn mqtt_recv(timeout_ms: u32) -> Result<Option<(String, String)>, &'static s
 }
 
 pub fn mqtt_close() -> Result<(), &'static str> {
+    #[cfg(feature = "tls")]
+    tls::mqtts_close();
     let _g = acquire_net();
     if let Some(eng) = unsafe { engine_mut().as_mut() } {
         if let Some(m) = eng.mqtt.as_mut() {
@@ -1100,6 +1173,10 @@ pub fn mqtt_close() -> Result<(), &'static str> {
 }
 
 pub fn mqtt_status() -> MqttStatus {
+    #[cfg(feature = "tls")]
+    if let Some(st) = tls::mqtts_status() {
+        return st;
+    }
     let _g = acquire_net();
     if let Some(eng) = unsafe { engine_ref().as_ref() } {
         if let Some(m) = eng.mqtt.as_ref() {
