@@ -28,6 +28,29 @@ jobs:
           python3 -m py_compile tools/moly-studio/cluster_bus.py
           python3 -m py_compile tools/moly-cli/moly.py
 
+  tla-formal-verification:
+    name: TLA+ Bounded Model Checking (17 Configs)
+    runs-on: ubuntu-latest
+    needs: arch-guard-and-studio
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup OpenJDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Cache TLA+ tools (tla2tools.jar v1.8.0)
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/tla
+          key: tla2tools-v1.8.0
+
+      - name: Run TLA+ / TLC formal verification suite (IrqSpinLock, DeferredReap, MolyFSv2Crash)
+        run: bash specs/tla/verify.sh
+
   multi-arch-qemu:
     name: Cross-ISA QEMU Suites (RV32 / ARM Cortex-M3 / RV64)
     runs-on: ubuntu-latest

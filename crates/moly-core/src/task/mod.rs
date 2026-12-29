@@ -1,5 +1,11 @@
 //! Preemptive priority + round-robin multitasking scheduler for Moly OS.
 //!
+//! FROZEN PROTOCOL — Cooperative cancellation (`kill`), task teardown
+//! (`exit_current`), and 3-phase deferred stack reclamation (`reap_terminated`)
+//! are bounded model-checked by `specs/tla/DeferredReap.tla`. Any change to task
+//! termination states, `NEED_REAP` clearing, or priority wake rules MUST update
+//! and re-verify `specs/tla/verify.sh`.
+//!
 //! Each task gets its own heap-allocated stack with `0xA5` high-water-mark
 //! canary bytes and a full CPU register context saved on stack across traps.
 //! Context switches happen inside the hardware timer ISR (preemptive) or via

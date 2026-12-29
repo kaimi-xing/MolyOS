@@ -1,223 +1,349 @@
 ---------------------------- MODULE IrqSpinLock ----------------------------
 (***************************************************************************)
-(* Formal TLA+ specification of Moly OS's single-core interrupt-safe       *)
-(* spinlock (`IrqSpinLock<T>`).                                            *)
+(* Bounded TLA+ model of Moly OS's single-core interrupt-safe spinlock     *)
+(* (`IrqSpinLock<T>`), covering:                                           *)
+(*   - 2 preemptible tasks (`Tasks = {1, 2}`) on a single-core MCU         *)
+(*   - 2 locks (`Locks = {1, 2}`) with nested acquisition (`L1 -> L2`)     *)
+(*     so `saved_irq` genuinely exercises both `TRUE` (outer) and `FALSE`  *)
+(*     (nested inner) across reachable states                              *)
+(*   - Hardware ISR preempting on any lock (`L1` or `L2`) with proper      *)
+(*     hardware `isr_saved_irq` save/restore on `IsrPreempt`/`IsrReturn`   *)
+(*   - Explicit `ARCH` split: `"CAS"` (ARM Cortex-M / RV64, sync.rs:41-47) *)
+(*     vs `"NO_CAS"` (ESP32-C3 rv32imc unconditional store, sync.rs:48-53) *)
 (*                                                                         *)
-(* Source anchor:                                                          *)
-(*   - crates/moly-core/src/sync.rs:11-76  (IrqSpinLock / Guard Drop)      *)
-(*   - crates/moly-arch-*/src/lib.rs       (irq_save_disable/irq_restore   *)
-(*                                          with compiler_fence(SeqCst))   *)
+(* Exact Rust source anchors (verified against current tree):              *)
+(*   - crates/moly-core/src/sync.rs:16-28  (IrqSpinLock & Guard structs)   *)
+(*   - crates/moly-core/src/sync.rs:38-58  (lock(): irq_save_disable,      *)
+(*                                          CAS vs NO_CAS store(true))     *)
+(*   - crates/moly-core/src/sync.rs:77-83  (Drop::drop(): store(false)     *)
+(*                                          BEFORE hal::irq_restore)       *)
+(*   - crates/moly-arch-*/src/lib.rs       (compiler_fence(SeqCst) around  *)
+(*                                          IRQ mask instructions)         *)
 (*                                                                         *)
-(* Protocol model:                                                         *)
-(*   A single-core MCU executes one preemptible Task and one hardware ISR  *)
-(*   sharing a critical resource guarded by `locked`. While the ISR is     *)
-(*   active, the preempted Task is completely frozen (cannot step).        *)
-(*   Hardware immediately delivers a pending IRQ whenever `irq_enabled`    *)
-(*   is TRUE, preempting before the Task can execute its next instruction. *)
-(*                                                                         *)
-(* Verification modes (set via CONSTANT MODE in .cfg):                     *)
-(*   - "SAFE"          : Moly OS order: disable_irq -> lock -> CS          *)
-(*                       -> unlock -> restore_irq                          *)
-(*   - "BUGGY_REORDER" : Reproduces the real ARM Cortex-M3 2-instruction   *)
-(*                       bug: restore_irq BEFORE unlock -> deadlock!       *)
-(*   - "BUGGY_NO_MASK" : Naive spinlock without masking IRQs -> deadlock!  *)
+(* Preconditions (explicit contract for NO_CAS & single-core locking):     *)
+(*   - Tasks never invoke synchronous yield (`ecall`) while holding a lock *)
+(*   - Tasks do not re-enter the exact same lock (`L1 -> L1`)              *)
+(*   - Compiler/CPU do not reorder unlock across irq_restore               *)
 (***************************************************************************)
 
-EXTENDS Naturals
+EXTENDS Naturals, FiniteSets
 
-CONSTANT MODE
+CONSTANTS
+    Tasks,  \* e.g. {1, 2}
+    Locks,  \* {1, 2} (lock ordering 1 -> 2 for nested critical sections)
+    ARCH,   \* "CAS" (ARM/RV64) | "NO_CAS" (ESP32-C3 rv32imc)
+    MODE    \* "SAFE" | "BUGGY_REORDER" | "BUGGY_NO_MASK"
+            \* | "BUGGY_UNCONDITIONAL_ENABLE" | "BUGGY_YIELD_WHILE_LOCKED"
 
-ASSUME MODE \in {"SAFE", "BUGGY_REORDER", "BUGGY_NO_MASK"}
+ASSUME
+    /\ Locks = {1, 2}
+    /\ ARCH \in {"CAS", "NO_CAS"}
+    /\ MODE \in {
+         "SAFE",
+         "BUGGY_REORDER",
+         "BUGGY_NO_MASK",
+         "BUGGY_UNCONDITIONAL_ENABLE",
+         "BUGGY_YIELD_WHILE_LOCKED"
+       }
+
+ISR == 0
+Actors == Tasks \cup {ISR}
 
 VARIABLES
+    cur_task,       \* Currently scheduled task ID on single-core CPU
     irq_enabled,    \* CPU global interrupt enable bit (RISC-V MIE / ARM PRIMASK=0)
-    locked,         \* IrqSpinLock.locked (AtomicBool)
-    isr_pending,    \* Hardware interrupt controller pending flag (CLINT / NVIC)
-    isr_active,     \* TRUE while CPU is executing inside the hardware ISR
-    task_pc,        \* Program counter of the preemptible task
-    task_saved_irq, \* IrqSpinLockGuard.saved_irq
-    isr_pc          \* Program counter of the hardware ISR
+    locked,         \* [Locks -> BOOLEAN] IrqSpinLock.locked (AtomicBool)
+    cs_holders,     \* [Locks -> SUBSET Actors] ghost set tracking actual CS occupancy
+    pc,             \* [Tasks -> TaskPCs] per-task program counter
+    saved1,         \* [Tasks -> BOOLEAN] outer L1 guard saved_irq (reaches TRUE)
+    saved2,         \* [Tasks -> BOOLEAN] nested L2 guard saved_irq (reaches FALSE!)
+    isr_pending,    \* Hardware IRQ controller pending latch
+    isr_active,     \* TRUE while CPU is inside hardware ISR (tasks frozen)
+    isr_saved_irq,  \* Hardware saved interrupt-enable state (mstatus.MPIE / xPSR)
+    isr_lock,       \* Which lock the active ISR acquires (1 or 2)
+    isr_pc          \* ISR program counter
 
-vars == <<irq_enabled, locked, isr_pending, isr_active, task_pc, task_saved_irq, isr_pc>>
+vars == <<cur_task, irq_enabled, locked, cs_holders, pc, saved1, saved2,
+          isr_pending, isr_active, isr_saved_irq, isr_lock, isr_pc>>
 
-TaskPCs == {"Idle", "SavedIrq", "Locked", "InCS", "ReleasedOne", "Done"}
-IsrPCs  == {"Inactive", "Spinning", "InCS", "Unlocked"}
+TaskPCs == {
+    "Idle",
+    "L1_Saved", "L1_CS",
+    "L2_Saved", "L2_CS", "L2_RelOne", "L1_PostL2",
+    "L1_RelOne"
+}
+IsrPCs == {"Inactive", "Spinning", "InCS", "Unlocked"}
 
 TypeOK ==
-    /\ irq_enabled    \in BOOLEAN
-    /\ locked         \in BOOLEAN
-    /\ isr_pending    \in BOOLEAN
-    /\ isr_active     \in BOOLEAN
-    /\ task_pc        \in TaskPCs
-    /\ task_saved_irq \in BOOLEAN
-    /\ isr_pc         \in IsrPCs
+    /\ cur_task      \in Tasks
+    /\ irq_enabled   \in BOOLEAN
+    /\ locked        \in [Locks -> BOOLEAN]
+    /\ cs_holders    \in [Locks -> SUBSET Actors]
+    /\ pc            \in [Tasks -> TaskPCs]
+    /\ saved1        \in [Tasks -> BOOLEAN]
+    /\ saved2        \in [Tasks -> BOOLEAN]
+    /\ isr_pending   \in BOOLEAN
+    /\ isr_active    \in BOOLEAN
+    /\ isr_saved_irq \in BOOLEAN
+    /\ isr_lock      \in Locks
+    /\ isr_pc        \in IsrPCs
 
 Init ==
-    /\ irq_enabled    = TRUE
-    /\ locked         = FALSE
-    /\ isr_pending    = FALSE
-    /\ isr_active     = FALSE
-    /\ task_pc        = "Idle"
-    /\ task_saved_irq = TRUE
-    /\ isr_pc         = "Inactive"
+    /\ cur_task      = CHOOSE t \in Tasks : TRUE
+    /\ irq_enabled   = TRUE
+    /\ locked        = [L \in Locks |-> FALSE]
+    /\ cs_holders    = [L \in Locks |-> {}]
+    /\ pc            = [t \in Tasks |-> "Idle"]
+    /\ saved1        = [t \in Tasks |-> TRUE]
+    /\ saved2        = [t \in Tasks |-> TRUE]
+    /\ isr_pending   = FALSE
+    /\ isr_active    = FALSE
+    /\ isr_saved_irq = TRUE
+    /\ isr_lock      = 1
+    /\ isr_pc        = "Inactive"
 
-(* On real single-core hardware, if an IRQ is pending and interrupts are   *)
-(* enabled, the CPU vectors to the ISR BEFORE the task's next instruction. *)
-TaskCanStep == (~isr_active) /\ ~(isr_pending /\ irq_enabled)
+(* Hardware immediately delivers a pending IRQ whenever unmasked, before   *)
+(* the current task can execute its next instruction.                      *)
+TaskCanStep(t) ==
+    /\ t = cur_task
+    /\ ~isr_active
+    /\ ~(isr_pending /\ irq_enabled)
 
 -----------------------------------------------------------------------------
-(* Task actions — anchored to crates/moly-core/src/sync.rs:33-76           *)
+(* Outer Lock 1 Acquisition & Release [crates/moly-core/src/sync.rs:38-83] *)
 -----------------------------------------------------------------------------
 
-(* Step 1: hal::irq_save_disable() [sync.rs:34]                            *)
-TaskSaveDisableIrq ==
-    /\ TaskCanStep
-    /\ task_pc = "Idle"
-    /\ IF MODE = "BUGGY_NO_MASK"
-       THEN \* Naive spinlock skips masking IRQs
-            /\ task_saved_irq' = irq_enabled
+(* L1 Step 1: hal::irq_save_disable() [sync.rs:39]                         *)
+TaskSaveIrqL1(t) ==
+    /\ TaskCanStep(t)
+    /\ pc[t] = "Idle"
+    /\ saved1' = [saved1 EXCEPT ![t] = irq_enabled]
+    /\ irq_enabled' = IF MODE = "BUGGY_NO_MASK" THEN irq_enabled ELSE FALSE
+    /\ pc' = [pc EXCEPT ![t] = "L1_Saved"]
+    /\ UNCHANGED <<cur_task, locked, cs_holders, saved2,
+                   isr_pending, isr_active, isr_saved_irq, isr_lock, isr_pc>>
+
+(* L1 Step 2: acquire lock 1 [CAS: sync.rs:41-47 | NO_CAS: sync.rs:48-53]  *)
+TaskAcquireL1(t) ==
+    /\ TaskCanStep(t)
+    /\ pc[t] = "L1_Saved"
+    /\ (ARCH = "CAS" => ~locked[1])
+    /\ locked'     = [locked     EXCEPT ![1] = TRUE]
+    /\ cs_holders' = [cs_holders EXCEPT ![1] = @ \cup {t}]
+    /\ pc'         = [pc         EXCEPT ![t] = "L1_CS"]
+    /\ UNCHANGED <<cur_task, irq_enabled, saved1, saved2,
+                   isr_pending, isr_active, isr_saved_irq, isr_lock, isr_pc>>
+
+-----------------------------------------------------------------------------
+(* Nested Inner Lock 2 Acquisition & Release (exercises saved_irq = FALSE) *)
+-----------------------------------------------------------------------------
+
+(* L2 Step 1 (nested inside L1): hal::irq_save_disable() [sync.rs:39]      *)
+(* Because L1 already masked IRQs, saved2[t] captures FALSE!               *)
+TaskSaveIrqL2(t) ==
+    /\ TaskCanStep(t)
+    /\ pc[t] = "L1_CS"
+    /\ saved2' = [saved2 EXCEPT ![t] = irq_enabled]
+    /\ irq_enabled' = IF MODE = "BUGGY_NO_MASK" THEN irq_enabled ELSE FALSE
+    /\ pc' = [pc EXCEPT ![t] = "L2_Saved"]
+    /\ UNCHANGED <<cur_task, locked, cs_holders, saved1,
+                   isr_pending, isr_active, isr_saved_irq, isr_lock, isr_pc>>
+
+(* L2 Step 2: acquire lock 2 [sync.rs:41-53]                               *)
+TaskAcquireL2(t) ==
+    /\ TaskCanStep(t)
+    /\ pc[t] = "L2_Saved"
+    /\ (ARCH = "CAS" => ~locked[2])
+    /\ locked'     = [locked     EXCEPT ![2] = TRUE]
+    /\ cs_holders' = [cs_holders EXCEPT ![2] = @ \cup {t}]
+    /\ pc'         = [pc         EXCEPT ![t] = "L2_CS"]
+    /\ UNCHANGED <<cur_task, irq_enabled, saved1, saved2,
+                   isr_pending, isr_active, isr_saved_irq, isr_lock, isr_pc>>
+
+(* L2 Drop Step 1: unlock L2 FIRST (or restore first in BUGGY_REORDER)     *)
+TaskDropL2Step1(t) ==
+    /\ TaskCanStep(t)
+    /\ pc[t] = "L2_CS"
+    /\ IF MODE = "BUGGY_REORDER"
+       THEN /\ irq_enabled' = saved2[t]
+            /\ UNCHANGED <<locked, cs_holders>>
+       ELSE /\ locked'     = [locked     EXCEPT ![2] = FALSE]
+            /\ cs_holders' = [cs_holders EXCEPT ![2] = @ \ {t}]
             /\ UNCHANGED irq_enabled
-       ELSE /\ task_saved_irq' = irq_enabled
-            /\ irq_enabled' = FALSE
-    /\ task_pc' = "SavedIrq"
-    /\ UNCHANGED <<locked, isr_pending, isr_active, isr_pc>>
+    /\ pc' = [pc EXCEPT ![t] = "L2_RelOne"]
+    /\ UNCHANGED <<cur_task, saved1, saved2,
+                   isr_pending, isr_active, isr_saved_irq, isr_lock, isr_pc>>
 
-(* Step 2: acquire spinlock [sync.rs:36-47]                                *)
-TaskAcquireLock ==
-    /\ TaskCanStep
-    /\ task_pc = "SavedIrq"
-    /\ ~locked
-    /\ locked' = TRUE
-    /\ task_pc' = "Locked"
-    /\ UNCHANGED <<irq_enabled, isr_pending, isr_active, task_saved_irq, isr_pc>>
-
-(* Step 3: enter critical section [Deref / DerefMut, sync.rs:55-69]        *)
-TaskEnterCS ==
-    /\ TaskCanStep
-    /\ task_pc = "Locked"
-    /\ task_pc' = "InCS"
-    /\ UNCHANGED <<irq_enabled, locked, isr_pending, isr_active, task_saved_irq, isr_pc>>
-
-(* Step 4 (SAFE & BUGGY_NO_MASK): unlock FIRST [sync.rs:73]                *)
-TaskUnlockFirst ==
-    /\ MODE \in {"SAFE", "BUGGY_NO_MASK"}
-    /\ TaskCanStep
-    /\ task_pc = "InCS"
-    /\ locked' = FALSE
-    /\ task_pc' = "ReleasedOne"
-    /\ UNCHANGED <<irq_enabled, isr_pending, isr_active, task_saved_irq, isr_pc>>
-
-(* Step 5 (SAFE & BUGGY_NO_MASK): restore IRQs LAST [sync.rs:74]           *)
-TaskRestoreIrqLast ==
-    /\ MODE \in {"SAFE", "BUGGY_NO_MASK"}
-    /\ TaskCanStep
-    /\ task_pc = "ReleasedOne"
-    /\ irq_enabled' = task_saved_irq
-    /\ task_pc' = "Done"
-    /\ UNCHANGED <<locked, isr_pending, isr_active, task_saved_irq, isr_pc>>
-
-(* Step 4 (BUGGY_REORDER): restore IRQs BEFORE unlock (ARM 2-insn bug!)    *)
-TaskBuggyRestoreIrqFirst ==
-    /\ MODE = "BUGGY_REORDER"
-    /\ TaskCanStep
-    /\ task_pc = "InCS"
-    /\ irq_enabled' = task_saved_irq
-    /\ task_pc' = "ReleasedOne"
-    /\ UNCHANGED <<locked, isr_pending, isr_active, task_saved_irq, isr_pc>>
-
-(* Step 5 (BUGGY_REORDER): unlock AFTER IRQs are already enabled           *)
-TaskBuggyUnlockSecond ==
-    /\ MODE = "BUGGY_REORDER"
-    /\ TaskCanStep
-    /\ task_pc = "ReleasedOne"
-    /\ locked' = FALSE
-    /\ task_pc' = "Done"
-    /\ UNCHANGED <<irq_enabled, isr_pending, isr_active, task_saved_irq, isr_pc>>
-
-(* Task finishes and may later acquire the lock again                      *)
-TaskRestart ==
-    /\ TaskCanStep
-    /\ task_pc = "Done"
-    /\ task_pc' = "Idle"
-    /\ UNCHANGED <<irq_enabled, locked, isr_pending, isr_active, task_saved_irq, isr_pc>>
+(* L2 Drop Step 2: restore saved2[t] (MUST stay FALSE while L1 is held!)   *)
+TaskDropL2Step2(t) ==
+    /\ TaskCanStep(t)
+    /\ pc[t] = "L2_RelOne"
+    /\ IF MODE = "BUGGY_REORDER"
+       THEN /\ locked'     = [locked     EXCEPT ![2] = FALSE]
+            /\ cs_holders' = [cs_holders EXCEPT ![2] = @ \ {t}]
+            /\ UNCHANGED irq_enabled
+       ELSE IF MODE = "BUGGY_UNCONDITIONAL_ENABLE"
+       THEN \* Bug: ignores saved2[t] = FALSE and blindly enables IRQs!
+            /\ irq_enabled' = TRUE
+            /\ UNCHANGED <<locked, cs_holders>>
+       ELSE \* Safe: restores saved2[t] (FALSE), keeping L1 protected!
+            /\ irq_enabled' = saved2[t]
+            /\ UNCHANGED <<locked, cs_holders>>
+    /\ pc' = [pc EXCEPT ![t] = "L1_PostL2"]
+    /\ UNCHANGED <<cur_task, saved1, saved2,
+                   isr_pending, isr_active, isr_saved_irq, isr_lock, isr_pc>>
 
 -----------------------------------------------------------------------------
-(* Hardware Interrupt (ISR) actions — "Police kicking down the door"       *)
+(* Outer Lock 1 Drop [crates/moly-core/src/sync.rs:77-83]                  *)
 -----------------------------------------------------------------------------
 
-(* Asynchronous peripheral event latches pending IRQ in hardware           *)
+TaskDropL1Step1(t) ==
+    /\ TaskCanStep(t)
+    /\ pc[t] \in {"L1_CS", "L1_PostL2"}
+    /\ IF MODE = "BUGGY_REORDER"
+       THEN \* Reproduces real ARM Cortex-M3 2-insn bug: restore BEFORE unlock
+            /\ irq_enabled' = saved1[t]
+            /\ UNCHANGED <<locked, cs_holders>>
+       ELSE \* Safe [sync.rs:80]: locked.store(false, Release) FIRST
+            /\ locked'     = [locked     EXCEPT ![1] = FALSE]
+            /\ cs_holders' = [cs_holders EXCEPT ![1] = @ \ {t}]
+            /\ UNCHANGED irq_enabled
+    /\ pc' = [pc EXCEPT ![t] = "L1_RelOne"]
+    /\ UNCHANGED <<cur_task, saved1, saved2,
+                   isr_pending, isr_active, isr_saved_irq, isr_lock, isr_pc>>
+
+TaskDropL1Step2(t) ==
+    /\ TaskCanStep(t)
+    /\ pc[t] = "L1_RelOne"
+    /\ IF MODE = "BUGGY_REORDER"
+       THEN /\ locked'     = [locked     EXCEPT ![1] = FALSE]
+            /\ cs_holders' = [cs_holders EXCEPT ![1] = @ \ {t}]
+            /\ UNCHANGED irq_enabled
+       ELSE IF MODE = "BUGGY_UNCONDITIONAL_ENABLE"
+       THEN /\ irq_enabled' = TRUE
+            /\ UNCHANGED <<locked, cs_holders>>
+       ELSE \* Safe [sync.rs:81]: hal::irq_restore(self.saved_irq) LAST
+            /\ irq_enabled' = saved1[t]
+            /\ UNCHANGED <<locked, cs_holders>>
+    /\ pc' = [pc EXCEPT ![t] = "Idle"]
+    /\ UNCHANGED <<cur_task, saved1, saved2,
+                   isr_pending, isr_active, isr_saved_irq, isr_lock, isr_pc>>
+
+-----------------------------------------------------------------------------
+(* Preemptive Task Switching (and illegal yield-while-locked test mode)    *)
+-----------------------------------------------------------------------------
+
+(* Normal timer-driven preemptive switch: only when IRQs are enabled       *)
+SwitchTask(next) ==
+    /\ next \in Tasks
+    /\ next /= cur_task
+    /\ ~isr_active
+    /\ ~(isr_pending /\ irq_enabled)
+    /\ irq_enabled = TRUE
+    /\ cur_task' = next
+    /\ UNCHANGED <<irq_enabled, locked, cs_holders, pc, saved1, saved2,
+                   isr_pending, isr_active, isr_saved_irq, isr_lock, isr_pc>>
+
+(* Negative contract test: task illegally executes `ecall` yield while     *)
+(* holding Lock 1; scheduler restores next task's unmasked context!        *)
+BuggyYieldWhileLocked(next) ==
+    /\ MODE = "BUGGY_YIELD_WHILE_LOCKED"
+    /\ next \in Tasks
+    /\ next /= cur_task
+    /\ ~isr_active
+    /\ pc[cur_task] = "L1_CS"
+    /\ cur_task' = next
+    /\ irq_enabled' = TRUE   \* Next task's saved trap frame has MIE=1
+    /\ UNCHANGED <<locked, cs_holders, pc, saved1, saved2,
+                   isr_pending, isr_active, isr_saved_irq, isr_lock, isr_pc>>
+
+-----------------------------------------------------------------------------
+(* Hardware Interrupt (ISR) Actions                                        *)
+-----------------------------------------------------------------------------
+
 IrqArrive ==
     /\ ~isr_active
     /\ ~isr_pending
     /\ isr_pending' = TRUE
-    /\ UNCHANGED <<irq_enabled, locked, isr_active, task_pc, task_saved_irq, isr_pc>>
+    /\ UNCHANGED <<cur_task, irq_enabled, locked, cs_holders, pc, saved1, saved2,
+                   isr_active, isr_saved_irq, isr_lock, isr_pc>>
 
-(* Hardware vectors into ISR immediately whenever pending & unmasked       *)
-IsrPreempt ==
+(* Hardware vectors into ISR, saving current irq_enabled to isr_saved_irq  *)
+IsrPreempt(L) ==
+    /\ L \in Locks
     /\ isr_pending
     /\ irq_enabled
     /\ ~isr_active
-    /\ isr_pending' = FALSE
-    /\ isr_active'  = TRUE
-    /\ irq_enabled' = FALSE   \* Hardware masks interrupts upon trap entry
-    /\ isr_pc'      = "Spinning"
-    /\ UNCHANGED <<locked, task_pc, task_saved_irq>>
+    /\ isr_pending'   = FALSE
+    /\ isr_active'    = TRUE
+    /\ isr_saved_irq' = irq_enabled
+    /\ irq_enabled'   = FALSE
+    /\ isr_lock'      = L
+    /\ isr_pc'        = "Spinning"
+    /\ UNCHANGED <<cur_task, locked, cs_holders, pc, saved1, saved2>>
 
-(* ISR tries to acquire the shared lock (spins if already locked!)         *)
+(* ISR acquires `isr_lock` (CAS spins if locked; NO_CAS stores directly)   *)
 IsrAcquireLock ==
     /\ isr_active
     /\ isr_pc = "Spinning"
-    /\ ~locked
-    /\ locked' = TRUE
-    /\ isr_pc' = "InCS"
-    /\ UNCHANGED <<irq_enabled, isr_pending, isr_active, task_pc, task_saved_irq>>
+    /\ (ARCH = "CAS" => ~locked[isr_lock])
+    /\ locked'     = [locked     EXCEPT ![isr_lock] = TRUE]
+    /\ cs_holders' = [cs_holders EXCEPT ![isr_lock] = @ \cup {ISR}]
+    /\ isr_pc'     = "InCS"
+    /\ UNCHANGED <<cur_task, irq_enabled, pc, saved1, saved2,
+                   isr_pending, isr_active, isr_saved_irq, isr_lock>>
 
-(* ISR completes its work and releases the lock                            *)
 IsrReleaseLock ==
     /\ isr_active
     /\ isr_pc = "InCS"
-    /\ locked' = FALSE
-    /\ isr_pc' = "Unlocked"
-    /\ UNCHANGED <<irq_enabled, isr_pending, isr_active, task_pc, task_saved_irq>>
+    /\ locked'     = [locked     EXCEPT ![isr_lock] = FALSE]
+    /\ cs_holders' = [cs_holders EXCEPT ![isr_lock] = @ \ {ISR}]
+    /\ isr_pc'     = "Unlocked"
+    /\ UNCHANGED <<cur_task, irq_enabled, pc, saved1, saved2,
+                   isr_pending, isr_active, isr_saved_irq, isr_lock>>
 
-(* Hardware exception return (mret / EXC_RETURN) restores irq_enabled      *)
+(* Hardware exception return restores saved interrupt enable state         *)
 IsrReturn ==
     /\ isr_active
     /\ isr_pc = "Unlocked"
     /\ isr_active'  = FALSE
-    /\ irq_enabled' = TRUE
+    /\ irq_enabled' = isr_saved_irq
     /\ isr_pc'      = "Inactive"
-    /\ UNCHANGED <<locked, isr_pending, task_pc, task_saved_irq>>
+    /\ UNCHANGED <<cur_task, locked, cs_holders, pc, saved1, saved2,
+                   isr_pending, isr_saved_irq, isr_lock>>
 
 -----------------------------------------------------------------------------
-(* Specification                                                           *)
+(* Specification & Weak Fairness (WF only — no SF!)                        *)
 -----------------------------------------------------------------------------
 
 Next ==
-    \/ TaskSaveDisableIrq
-    \/ TaskAcquireLock
-    \/ TaskEnterCS
-    \/ TaskUnlockFirst
-    \/ TaskRestoreIrqLast
-    \/ TaskBuggyRestoreIrqFirst
-    \/ TaskBuggyUnlockSecond
-    \/ TaskRestart
+    \/ \E t \in Tasks :
+         \/ TaskSaveIrqL1(t)
+         \/ TaskAcquireL1(t)
+         \/ TaskSaveIrqL2(t)
+         \/ TaskAcquireL2(t)
+         \/ TaskDropL2Step1(t)
+         \/ TaskDropL2Step2(t)
+         \/ TaskDropL1Step1(t)
+         \/ TaskDropL1Step2(t)
+    \/ \E next \in Tasks : SwitchTask(next)
+    \/ \E next \in Tasks : BuggyYieldWhileLocked(next)
     \/ IrqArrive
-    \/ IsrPreempt
+    \/ \E L \in Locks : IsrPreempt(L)
     \/ IsrAcquireLock
     \/ IsrReleaseLock
     \/ IsrReturn
 
-(* Fairness for liveness: CPU instructions keep executing (no permanent    *)
-(* clock halt), while IrqArrive remains optional (hardware may stay idle). *)
+(* Weak fairness on executing instructions once inside a lock or ISR       *)
 Fairness ==
-    /\ WF_vars(TaskAcquireLock)
-    /\ WF_vars(TaskEnterCS)
-    /\ WF_vars(TaskUnlockFirst)
-    /\ WF_vars(TaskRestoreIrqLast)
-    /\ WF_vars(TaskBuggyRestoreIrqFirst)
-    /\ WF_vars(TaskBuggyUnlockSecond)
-    /\ WF_vars(IsrPreempt)
+    /\ \A t \in Tasks :
+         /\ WF_vars(TaskAcquireL1(t))
+         /\ WF_vars(TaskAcquireL2(t))
+         /\ WF_vars(TaskDropL2Step1(t))
+         /\ WF_vars(TaskDropL2Step2(t))
+         /\ WF_vars(TaskDropL1Step1(t))
+         /\ WF_vars(TaskDropL1Step2(t))
+    /\ WF_vars(\E L \in Locks : IsrPreempt(L))
     /\ WF_vars(IsrAcquireLock)
     /\ WF_vars(IsrReleaseLock)
     /\ WF_vars(IsrReturn)
@@ -228,27 +354,28 @@ Spec == Init /\ [][Next]_vars /\ Fairness
 (* Safety Invariants                                                       *)
 -----------------------------------------------------------------------------
 
-(* 1. Strict mutual exclusion: Task and ISR are NEVER in CS simultaneously *)
+(* 1. Strict mutual exclusion on EVERY lock (catches NO_CAS aliasing UB!)  *)
 MutualExclusion ==
-    ~(task_pc = "InCS" /\ isr_pc = "InCS")
+    \A L \in Locks : Cardinality(cs_holders[L]) <= 1
 
-(* 2. No police-raid deadlock: ISR NEVER spins on a lock held by the Task  *)
+(* 2. No single-core ISR deadlock: ISR never spins on an already-held lock *)
 NoIsrSpinOnHeldLock ==
-    ~(isr_active /\ isr_pc = "Spinning" /\ locked)
+    ~(isr_active /\ isr_pc = "Spinning" /\ locked[isr_lock])
 
-(* 3. Interrupts stay masked throughout the entire task lock-holding span  *)
-IrqMaskedWhileTaskHoldsLock ==
-    (task_pc \in {"Locked", "InCS"}) => (~irq_enabled)
+(* 3. Interrupts stay masked across BOTH outer L1 and nested L2 spans      *)
+IrqMaskedWhileHoldingLock ==
+    (\E t \in Tasks : pc[t] \in {"L1_CS", "L2_Saved", "L2_CS", "L2_RelOne", "L1_PostL2"})
+      => (~irq_enabled)
 
 -----------------------------------------------------------------------------
-(* Liveness Properties (Temporal)                                          *)
+(* Liveness Properties (under WF only)                                     *)
 -----------------------------------------------------------------------------
 
-(* 1. Once a task begins locking, it always finishes and exits the CS      *)
-TaskEventuallyFinishes ==
-    []((task_pc = "SavedIrq") => <>(task_pc = "Done"))
+(* Every task that starts locking L1 eventually exits cleanly back to Idle *)
+TaskEventuallyExitsLock ==
+    \A t \in Tasks : []((pc[t] = "L1_Saved") => <>(pc[t] = "Idle"))
 
-(* 2. Every pending hardware interrupt is eventually serviced to completion*)
+(* Every pending hardware interrupt is eventually serviced to completion   *)
 IsrEventuallyServiced ==
     [](isr_pending => <>(isr_pc = "Unlocked"))
 

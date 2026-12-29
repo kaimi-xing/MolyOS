@@ -1,4 +1,9 @@
 //! Interrupt-safe synchronization primitives & fixed-size ring buffer.
+//!
+//! FROZEN PROTOCOL — `IrqSpinLock<T>` lock/unlock/IRQ-mask ordering is bounded
+//! model-checked by `specs/tla/IrqSpinLock.tla` (both CAS and single-core NO_CAS
+//! architectures, including nested lock acquisition). Any change to lock/unlock
+//! or IRQ save/restore ordering MUST update and re-verify `specs/tla/verify.sh`.
 
 use core::cell::UnsafeCell;
 use core::ops::{Deref, DerefMut};

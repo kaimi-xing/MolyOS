@@ -1,5 +1,11 @@
 //! `MolyFS v2` — Power-loss-safe, CRC32-verified on-chip SPI Flash file system.
 //!
+//! FROZEN PROTOCOL — Copy-on-write multi-slot `write_extent()` commit-header-last
+//! ordering, `invalidate_extent()`, and 3-pass descending-`seq` `init()` mount
+//! recovery are bounded model-checked by `specs/tla/MolyFSv2Crash.tla`. Any
+//! change to extent allocation, commit ordering, or mount passes MUST update
+//! and re-verify `specs/tla/verify.sh`.
+//!
 //! Designed for zero-reflash IoT development (upload/download/autorun `.moly`
 //! scripts, compiled Rust `.mapp` binaries, and persistent sensor CSV logs):
 //! - Divides the board's Flash FS partition (1,024 KiB on ESP32-C3) into 16 KiB

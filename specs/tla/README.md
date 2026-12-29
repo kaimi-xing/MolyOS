@@ -1,44 +1,69 @@
-# Formal TLA+ Verification of Moly OS Core Kernel Protocols
+# TLA+ Bounded Model Checking of Moly OS Core Kernel Protocols
 
-This directory contains executable [TLA+](https://lamport.azurewebsites.net/tla/tla.html) specifications and exhaustive TLC model-checking configurations for the two frozen foundational concurrency protocols in `moly-core`:
+This directory contains executable [TLA+](https://lamport.azurewebsites.net/tla/tla.html) specifications and **TLC bounded model-checking** configurations for the three frozen foundational protocols in `moly-core`:
 
-1. **[`IrqSpinLock.tla`](IrqSpinLock.tla)** — Single-core interrupt-safe spinlock (`crates/moly-core/src/sync.rs:11-76`)
-2. **[`DeferredReap.tla`](DeferredReap.tla)** — Cooperative `Drop`-safe cancellation & deferred stack reclamation (`crates/moly-core/src/task/mod.rs:324-770`, `crates/moly-core/src/lib.rs:43-48`)
+1. **[`IrqSpinLock.tla`](IrqSpinLock.tla)** — Single-core interrupt-safe spinlock with nested locks (`L1 -> L2`), hardware ISR preemption, and explicit `CAS` vs ESP32-C3 `NO_CAS` modeling (`crates/moly-core/src/sync.rs:16-83`)
+2. **[`DeferredReap.tla`](DeferredReap.tla)** — Priority-preemptive (`PRIO_IDLE=0 .. PRIO_REALTIME=4`) cooperative cancellation, 3-step `exit_current()`, and 3-phase preemptible `reap_terminated()` under **pure Weak Fairness (`WF`, zero `SF`)** (`crates/moly-core/src/task/mod.rs:29-780`, `crates/moly-core/src/lib.rs:43-48`, `crates/moly-osal/src/lib.rs:976, 1142`)
+3. **[`MolyFSv2Crash.tla`](MolyFSv2Crash.tla)** — Multi-slot (`1..=2` contiguous slots across 6 Flash slots) copy-on-write `write_extent()`, arbitrary mid-operation `PowerLoss`, continuation-slot ghost headers, and 3-pass descending-`seq` `init()` mount recovery (`crates/moly-core/src/fs.rs:108-593`)
 
-Each model includes both **positive exhaustive verification** (Safety invariants + Temporal Liveness properties) and **negative counterexample checks** (intentionally injecting real-world kernel bugs to verify that TLC automatically discovers the exact shortest failure trace).
+> **Honest Scope Statement (Bounded Model Checking, Not Full Code Proof)**:  
+> TLC performs **finite-state bounded model checking** over protocol-level abstractions (e.g., 2 tasks / 2 locks, 4–5 priority-scheduled tasks, 6 Flash slots / `MaxSeq = 3`). Passing checks establish that **no counterexample exists within the bounded model under the stated preconditions**, not an unbounded theorem over Rust/LLVM codegen or silicon hardware. Negative configurations confirm that invariants are non-vacuous and reproduce concrete kernel defects or contract violations; they do not prove source-to-model equivalence.
 
 ---
 
-## Verified Summary (TLC `v1.8.0`)
+## Verified Summary (TLC `v1.8.0`, 17 Configurations)
 
-| # | Model & Configuration | Mode | States Generated | Distinct States | Search Depth | Result | Verified Property / Caught Bug |
+### 1. `IrqSpinLock.tla` (2 Tasks + 2 Nested Locks `L1 -> L2` + Hardware ISR)
+
+| # | Config | Mode / Arch | Generated | Distinct | Depth | Outcome | Checked Properties / Reproduced Defect |
 | :-: | :--- | :--- | ---: | ---: | :-: | :---: | :--- |
-| 1 | `IrqSpinLock.tla` (`IrqSpinLock.cfg`) | `SAFE` | 25 | 18 | 10 | **PASS** | `MutualExclusion`, `NoIsrSpinOnHeldLock`, `IrqMaskedWhileTaskHoldsLock`, `NoDeadlock`, `TaskEventuallyFinishes`, `IsrEventuallyServiced` |
-| 2 | `IrqSpinLock.tla` (`IrqSpinLockBuggy.cfg`) | `BUGGY_REORDER` | 21 | 16 | 7 | **CAUGHT** | Reproduces the real ARM Cortex-M3 2-instruction release-order bug (`irq_restore` before `unlock`) as a 7-state deadlock trace (`NoIsrSpinOnHeldLock`) |
-| 3 | `DeferredReap.tla` (`DeferredReap.cfg`, 3 Workers + `IDLE`) | `SAFE` | 12,301 | 2,200 | 14 | **PASS** | `NoUseAfterFree`, `SingleRunningTask`, `NoDoubleFree`, `ZeroHeapLeak`, `FlagSoundness`, `StackConsistency`, `EventualTermination`, `EventualReclamation` (6 temporal branches, 13,200 product states) |
-| 4 | `DeferredReap.tla` (`DeferredReapBuggyHardKill.cfg`) | `BUGGY_HARD_KILL` | 142 | 66 | 6 | **CAUGHT** | Naive direct termination skips Rust `Drop` destructors → 6-state `ZeroHeapLeak` counterexample |
-| 5 | `DeferredReap.tla` (`DeferredReapBuggySelfFree.cfg`) | `BUGGY_SELF_FREE` | 18 | 15 | 4 | **CAUGHT** | Self-freeing stack prior to context yield → 4-state `NoUseAfterFree` counterexample |
-| 6 | `DeferredReap.tla` (`DeferredReapBuggyEarlyClear.cfg`) | `BUGGY_EARLY_CLEAR_FLAG` | 232 | 105 | 7 | **CAUGHT** | Clearing `NEED_REAP` without checking `any_left` under lock → 7-state `FlagSoundness` violation (orphaned zombie stack) |
+| 1 | `IrqSpinLock.cfg` | `SAFE` / `CAS` | 401 | 240 | 27 | **PASS** | `MutualExclusion`, `NoIsrSpinOnHeldLock`, `IrqMaskedWhileHoldingLock`, `NoDeadlock`, `TaskEventuallyExitsLock`, `IsrEventuallyServiced` (pure `WF`) |
+| 2 | `IrqSpinLockNoCas.cfg` | `SAFE` / `NO_CAS` | 401 | 240 | 27 | **PASS** | Same safety + pure-`WF` liveness for ESP32-C3 (`rv32imc`) unconditional `store(true)` branch under no-yield-while-locked contract |
+| 3 | `IrqSpinLockBuggyReorder.cfg` | `BUGGY_REORDER` / `CAS` | 43 | 35 | 6 | **CAUGHT** | ARM Cortex-M3 2-insn bug (`irq_restore` before `unlock`) → `NoIsrSpinOnHeldLock` |
+| 4 | `IrqSpinLockBuggyNoMask.cfg` | `BUGGY_NO_MASK` / `CAS` | 38 | 34 | 5 | **CAUGHT** | Skipping IRQ mask before lock → `NoIsrSpinOnHeldLock` |
+| 5 | `IrqSpinLockBuggyUncondEnable.cfg` | `BUGGY_UNCOND_ENABLE` / `CAS` | 82 | 59 | 9 | **CAUGHT** | Nested `L2` drop ignoring `saved_irq = FALSE` → unmasks IRQs while `L1` is held → `NoIsrSpinOnHeldLock` |
+| 6 | `IrqSpinLockBuggyNoCasYield.cfg` | `BUGGY_YIELD_WHILE_LOCKED` / `NO_CAS` | 46 | 37 | 6 | **CAUGHT** | Illegal `ecall` yield while holding `L1` on `NO_CAS` → Task 2 overwrites `locked=TRUE` → `MutualExclusion` (`&mut T` aliasing UB) |
+
+### 2. `DeferredReap.tla` (3-Step Exit + 3-Phase Concurrent Reap + Priorities `0..4`, Zero `SF`)
+
+| # | Config | Configuration Highlights | Generated | Distinct | Depth | Outcome | Checked Properties / Reproduced Defect |
+| :-: | :--- | :--- | ---: | ---: | :-: | :---: | :--- |
+| 7 | `DeferredReapSafetyUnconditional.cfg` | `SAFE` + 50 ms force-kill + `BlockedUartRx` + `PRIO_REALTIME=4` + 2 concurrent 3-phase reapers (`IDLE`, `SHELL`) | **140,603** | **44,259** | 29 | **PASS** | **Unconditional safety**: `NoUseAfterFree`, `SingleRunningTask`, `NoDoubleFree`, `FlagSoundness`, `StackConsistency` |
+| 8 | `DeferredReapCoopLiveness.cfg` | `SAFE` under explicit preconditions (`WAKE_UART_ON_KILL`, no `RT=4` starvation, `BOOST_IDLE_REAP`, bounded cancel poll, **pure `WF` only**) | **13,057** | **5,385** | 26 | **PASS** | All safety invariants + `ZeroHeapLeak` + `EventualTermination` + `EventualDetachment` + `EventualReclamation` (6 temporal branches, 32,310 product states) |
+| 9 | `DeferredReapBuggyUartNoWake.cfg` | Current `task/mod.rs:592` (`WAKE_UART_ON_KILL = FALSE` + 50 ms timeout) | 471 | 283 | 7 | **CAUGHT** | **Real kernel bug**: UART-blocked worker not woken on `kill()` → hits 50 ms force-kill → `ZeroHeapLeak` violated |
+| 10 | `DeferredReapBuggyRealtimeStarve.cfg` | `moly-osal:976, 1142` (`ALLOW_REALTIME = TRUE`) | 1,917 | 641 | 23 | **CAUGHT** | **Real starvation boundary**: busy `PRIO_REALTIME=4` task starves `PRIO_HIGH=3` cancelled worker → `EventualTermination` violated |
+| 11 | `DeferredReapBuggyIdleReapInversion.cfg` | Current `task/mod.rs:644-680` (`BOOST_IDLE_REAP = FALSE`) | 13,492 | 5,547 | 26 | **CAUGHT** | **Real priority-inversion finding**: `IDLE` (`prio 0`) detaches stack into local `to_free` and is preempted by `SHELL` (`prio 3`) before `dealloc` → `EventualReclamation` violated |
+| 12 | `DeferredReapBuggyHardKill.cfg` | `MODE = "BUGGY_HARD_KILL"` | 186 | 116 | 7 | **CAUGHT** | Direct termination skipping `Drop` → `ZeroHeapLeak` |
+| 13 | `DeferredReapBuggySelfFree.cfg` | `MODE = "BUGGY_SELF_FREE"` | 55 | 39 | 5 | **CAUGHT** | Self-freeing stack prior to `ExitYieldAway` → `NoUseAfterFree` |
+| 14 | `DeferredReapBuggyEarlyClear.cfg` | `MODE = "BUGGY_EARLY_CLEAR_FLAG"` | 3,118 | 1,398 | 12 | **CAUGHT** | Clearing `NEED_REAP` without checking `any_left` → `FlagSoundness` |
+
+### 3. `MolyFSv2Crash.tla` (6 Flash Slots, 2 Files, `1..=2` Contiguous Extents, Multi-Crash Recovery)
+
+| # | Config | Mode | Generated | Distinct | Depth | Outcome | Checked Properties / Reproduced Defect |
+| :-: | :--- | :--- | ---: | ---: | :-: | :---: | :--- |
+| 15 | `MolyFSv2Crash.cfg` | `SAFE` (`MaxSeq = 3`) | **5,081** | **2,503** | 25 | **PASS** | `CrashAtomicity`, `NoLiveOverlap`, `NoGhostHeader` across arbitrary mid-write `PowerLoss` + 3-pass `init()` recovery + repeated crash cycles |
+| 16 | `MolyFSv2BuggyEraseOldFirst.cfg` | `BUGGY_ERASE_OLD_FIRST` | 238 | 114 | 9 | **CAUGHT** | Erasing old extent before writing new extent → power loss destroys committed file (`CrashAtomicity`) |
+| 17 | `MolyFSv2BuggyHeaderFirst.cfg` | `BUGGY_HEADER_FIRST` | 78 | 44 | 6 | **CAUGHT** | Writing header before payload (without CRC32 guard) → power loss mounts partial/erased payload (`CrashAtomicity`) |
 
 ---
 
-## Explicit Model Scope & Assumptions
+## Real Kernel Boundaries & Findings Surfaced by Modeling
 
-TLA+ exhaustively verifies **protocol-level concurrency and memory-ownership logic**, not hardware silicon or LLVM codegen. To keep the verification honest and auditable, all modeling assumptions are stated explicitly:
+Rather than hiding edge cases behind overly strong fairness axioms, bounded model checking explicitly exposed and documented five concrete implementation boundaries in `v1.5.1`:
 
-- **`IrqSpinLock.tla`**:
-  - Models a single-core MCU where an active hardware ISR preempts and freezes the interrupted task until exception return (`mret` / `EXC_RETURN`).
-  - Assumes compiler/hardware memory ordering is preserved around IRQ mask boundaries (`compiler_fence(SeqCst)` in `crates/moly-arch-*/src/lib.rs`).
-- **`DeferredReap.tla`**:
-  - Models `N = 3` concurrent cooperative worker tasks plus the protected kernel `IDLE` task (`0`) on a single-core preemptive scheduler (`4` concurrent tasks total).
-  - Assumes cooperative tasks (such as Wasm32 `.mapp` apps polling `is_current_cancelled()` every 256 branch/call steps in `crates/moly-core/src/mapp/vm.rs:23`) observe cancellation in bounded time and unwind Rust `Drop` destructors before invoking `exit_current()`.
-  - Models `kill()`'s priority boost (`PRIO_HIGH`, `crates/moly-core/src/task/mod.rs:593`) and `idle_task_entry` / `spawn` / `kill` / `ps` reclamation via Strong Fairness (`SF`) on cancelled dispatch, cooperative exit, and `ReapOne`.
+1. **`BlockedUartRx` missing from `kill()` wakeup (`crates/moly-core/src/task/mod.rs:592`)**: Currently `kill()` wakes `Sleeping`, `BlockedIpc`, and `Paused`, but omits `BlockedUartRx`. Reproduced in `DeferredReapBuggyUartNoWake.cfg`; queued for `v1.6` kernel hardening.
+2. **`PRIO_REALTIME = 4` starvation of `PRIO_HIGH = 3` cancellation (`crates/moly-osal/src/lib.rs:976, 1142`)**: Cooperative zero-leak termination assumes real-time radio driver tasks yield/block rather than spinning continuously. Reproduced in `DeferredReapBuggyRealtimeStarve.cfg`.
+3. **3-phase `reap_terminated()` priority inversion on `IDLE` (`crates/moly-core/src/task/mod.rs:644-680`)**: If `IDLE` (`PRIO_IDLE = 0`) detaches terminated stacks into its local `to_free` buffer and drops `SCHED_LOCK`, a waking higher-priority task (`PRIO_HIGH = 3`) can preempt `IDLE` before `dealloc()` runs, pinning those stacks until higher-priority tasks go idle. Reproduced in `DeferredReapBuggyIdleReapInversion.cfg`; fixed in `DeferredReapCoopLiveness.cfg` by temporary priority inheritance (`BOOST_IDLE_REAP = TRUE`) while draining `to_free`.
+4. **ESP32-C3 (`rv32imc`) `NO_CAS` no-yield-under-lock contract (`crates/moly-core/src/sync.rs:48-53`)**: Mutual exclusion on targets without 8-bit CAS relies on never synchronously yielding (`ecall`) or re-entering the same lock while holding an `IrqSpinLockGuard`. Reproduced in `IrqSpinLockBuggyNoCasYield.cfg`.
+5. **`MolyFS v2` disk-full fallback & adversarial pre-commit continuation payload (`crates/moly-core/src/fs.rs:542-554`)**:
+   - Crash atomicity applies strictly to the disjoint copy-on-write path (`find_free_run` returns `Some`). When the partition has zero free runs, `fs.rs:542` intentionally falls back to in-place overwrite, which is not crash-atomic.
+   - `NoGhostHeader` assumes benign payload bytes do not adversarially forge a self-consistent CRC32-valid `MFS2` file image at byte offset 16 KiB with power dropped *before* `CommitHeaderStep` (post-commit lower-`seq` ghosts are rejected by Pass 2 descending-`seq` overlap filtering).
 
 ---
 
 ## One-Command Reproduction
 
-Requires **Java 11+** (OpenJDK). The runner automatically caches `tla2tools.jar` (`v1.8.0`) in `~/.cache/tla` outside the repository.
+Requires **Java 11+** (OpenJDK). The runner automatically downloads and caches `tla2tools.jar` (`v1.8.0`) in `~/.cache/tla` outside the repository and places TLC scratch state in OS temporary directories (zero leftover files).
 
 ### Linux / macOS / Git Bash
 ```bash
