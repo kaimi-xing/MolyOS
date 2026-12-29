@@ -17,6 +17,9 @@ __pycache__/
 venv/
 tools/moly-studio/.mapp-build/
 
+# Internal audit/review scratch reports
+reports/
+
 # OS & editor junk
 .DS_Store
 Thumbs.db
