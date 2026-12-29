@@ -22,7 +22,7 @@ function Invoke-TlcExpectPass($Label, $Cfg, $Tla) {
     Write-Host ""
     Write-Host "=== [CHECK] $Label ==="
     $meta = Join-Path ([System.IO.Path]::GetTempPath()) ("tlc-meta-" + [guid]::NewGuid().ToString("N"))
-    $out = & java -XX:+UseParallelGC -cp $Jar tlc2.TLC -metadir $meta -cleanup -noGenerateSpecTE -workers auto -config $Cfg $Tla 2>&1
+    $out = & java -XX:+UseParallelGC -cp $Jar tlc2.TLC -metadir $meta -cleanup -noGenerateSpecTE -workers 1 -config $Cfg $Tla 2>&1
     $code = $LASTEXITCODE
     Remove-Item -Recurse -Force -ErrorAction SilentlyContinue $meta
     if ($code -eq 0) {
@@ -66,7 +66,7 @@ Invoke-TlcExpectViolation "IrqSpinLock [BUGGY_NOCAS_YIELD] (ESP32-C3 yield-under
 # --- 2. DeferredReap (3-step exit, 3-phase preemptible reap, Prio 0..4, Pure WF) ---
 Invoke-TlcExpectPass      "DeferredReap [UNCONDITIONAL SAFETY] (Timeout + UART + RT=4)"     "DeferredReapSafetyUnconditional.cfg"    "DeferredReap.tla"
 Invoke-TlcExpectPass      "DeferredReap [CONDITIONAL ZERO-LEAK + PURE WF LIVENESS]"         "DeferredReapCoopLiveness.cfg"           "DeferredReap.tla"
-Invoke-TlcExpectViolation "DeferredReap [REAL BUG: task/mod.rs:592 UART block no wake]"     "DeferredReapBuggyUartNoWake.cfg"        "DeferredReap.tla" "ZeroHeapLeak"
+Invoke-TlcExpectViolation "DeferredReap [REAL BUG: task/mod.rs:592 UART block no wake]"     "DeferredReapBuggyUartNoWake.cfg"        "DeferredReap.tla" "EventualTermination"
 Invoke-TlcExpectViolation "DeferredReap [REAL FINDING: moly-osal PRIO_REALTIME=4 starve]"   "DeferredReapBuggyRealtimeStarve.cfg"    "DeferredReap.tla" "EventualTermination"
 Invoke-TlcExpectViolation "DeferredReap [REAL FINDING: IDLE prio-inversion to_free pin]"    "DeferredReapBuggyIdleReapInversion.cfg" "DeferredReap.tla" "EventualReclamation"
 Invoke-TlcExpectViolation "DeferredReap [BUGGY_HARD_KILL] (Skips Rust Drop)"                "DeferredReapBuggyHardKill.cfg"          "DeferredReap.tla" "ZeroHeapLeak"

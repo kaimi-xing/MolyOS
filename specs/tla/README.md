@@ -28,9 +28,9 @@ This directory contains executable [TLA+](https://lamport.azurewebsites.net/tla/
 
 | # | Config | Configuration Highlights | Generated | Distinct | Depth | Outcome | Checked Properties / Reproduced Defect |
 | :-: | :--- | :--- | ---: | ---: | :-: | :---: | :--- |
-| 7 | `DeferredReapSafetyUnconditional.cfg` | `SAFE` + 50 ms force-kill + `BlockedUartRx` + `PRIO_REALTIME=4` + 2 concurrent 3-phase reapers (`IDLE`, `SHELL`) | **140,603** | **44,259** | 29 | **PASS** | **Unconditional safety**: `NoUseAfterFree`, `SingleRunningTask`, `NoDoubleFree`, `FlagSoundness`, `StackConsistency` |
-| 8 | `DeferredReapCoopLiveness.cfg` | `SAFE` under explicit preconditions (`WAKE_UART_ON_KILL`, no `RT=4` starvation, `BOOST_IDLE_REAP`, bounded cancel poll, **pure `WF` only**) | **13,057** | **5,385** | 26 | **PASS** | All safety invariants + `ZeroHeapLeak` + `EventualTermination` + `EventualDetachment` + `EventualReclamation` (6 temporal branches, 32,310 product states) |
-| 9 | `DeferredReapBuggyUartNoWake.cfg` | Current `task/mod.rs:592` (`WAKE_UART_ON_KILL = FALSE` + 50 ms timeout) | 471 | 283 | 7 | **CAUGHT** | **Real kernel bug**: UART-blocked worker not woken on `kill()` → hits 50 ms force-kill → `ZeroHeapLeak` violated |
+| 7 | `DeferredReapSafetyUnconditional.cfg` | `SAFE` + 50 ms force-kill + `BlockedUartRx` + `PRIO_REALTIME=4` + 2 concurrent 3-phase reapers (`IDLE`, `SHELL`) | **140,603** | **44,259** | 28 | **PASS** | **Unconditional safety**: `NoUseAfterFree`, `SingleRunningTask`, `NoDoubleFree`, `FlagSoundness`, `StackConsistency` |
+| 8 | `DeferredReapCoopLiveness.cfg` | `SAFE` under explicit preconditions (`WAKE_UART_ON_KILL`, no `RT=4` starvation, `BOOST_IDLE_REAP`, `SHELL` reap-before-sleep, bounded cancel poll, **pure `WF` only**) | **13,057** | **5,385** | 26 | **PASS** | All safety invariants + `ZeroHeapLeak` + `EventualTermination` + `EventualDetachment` + `EventualReclamation` (6 temporal branches, 32,310 product states) |
+| 9 | `DeferredReapBuggyUartNoWake.cfg` | Single-variable control: `task/mod.rs:592` (`WAKE_UART_ON_KILL = FALSE`, timeout disabled, `BOOST_IDLE_REAP = TRUE`) | 493 | 233 | 21 | **CAUGHT** | **Real kernel bug**: Worker genuinely enters `BlockedUartRx`, receives `kill()`, never wakes → `EventualTermination` violated |
 | 10 | `DeferredReapBuggyRealtimeStarve.cfg` | `moly-osal:976, 1142` (`ALLOW_REALTIME = TRUE`) | 1,917 | 641 | 23 | **CAUGHT** | **Real starvation boundary**: busy `PRIO_REALTIME=4` task starves `PRIO_HIGH=3` cancelled worker → `EventualTermination` violated |
 | 11 | `DeferredReapBuggyIdleReapInversion.cfg` | Current `task/mod.rs:644-680` (`BOOST_IDLE_REAP = FALSE`) | 13,492 | 5,547 | 26 | **CAUGHT** | **Real priority-inversion finding**: `IDLE` (`prio 0`) detaches stack into local `to_free` and is preempted by `SHELL` (`prio 3`) before `dealloc` → `EventualReclamation` violated |
 | 12 | `DeferredReapBuggyHardKill.cfg` | `MODE = "BUGGY_HARD_KILL"` | 186 | 116 | 7 | **CAUGHT** | Direct termination skipping `Drop` → `ZeroHeapLeak` |
@@ -41,7 +41,7 @@ This directory contains executable [TLA+](https://lamport.azurewebsites.net/tla/
 
 | # | Config | Mode | Generated | Distinct | Depth | Outcome | Checked Properties / Reproduced Defect |
 | :-: | :--- | :--- | ---: | ---: | :-: | :---: | :--- |
-| 15 | `MolyFSv2Crash.cfg` | `SAFE` (`MaxSeq = 3`) | **5,081** | **2,503** | 25 | **PASS** | `CrashAtomicity`, `NoLiveOverlap`, `NoGhostHeader` across arbitrary mid-write `PowerLoss` + 3-pass `init()` recovery + repeated crash cycles |
+| 15 | `MolyFSv2Crash.cfg` | `SAFE` (`MaxSeq = 3`) | **5,081** | **2,503** | 24 | **PASS** | `CrashAtomicity`, `NoLiveOverlap`, `NoGhostHeader` across arbitrary mid-write `PowerLoss` + 3-pass `init()` recovery + repeated crash cycles |
 | 16 | `MolyFSv2BuggyEraseOldFirst.cfg` | `BUGGY_ERASE_OLD_FIRST` | 238 | 114 | 9 | **CAUGHT** | Erasing old extent before writing new extent → power loss destroys committed file (`CrashAtomicity`) |
 | 17 | `MolyFSv2BuggyHeaderFirst.cfg` | `BUGGY_HEADER_FIRST` | 78 | 44 | 6 | **CAUGHT** | Writing header before payload (without CRC32 guard) → power loss mounts partial/erased payload (`CrashAtomicity`) |
 
@@ -51,11 +51,12 @@ This directory contains executable [TLA+](https://lamport.azurewebsites.net/tla/
 
 Rather than hiding edge cases behind overly strong fairness axioms, bounded model checking explicitly exposed and documented five concrete implementation boundaries in `v1.5.1`:
 
-1. **`BlockedUartRx` missing from `kill()` wakeup (`crates/moly-core/src/task/mod.rs:592`)**: Currently `kill()` wakes `Sleeping`, `BlockedIpc`, and `Paused`, but omits `BlockedUartRx`. Reproduced in `DeferredReapBuggyUartNoWake.cfg`; queued for `v1.6` kernel hardening.
+1. **`BlockedUartRx` missing from `kill()` wakeup (`crates/moly-core/src/task/mod.rs:592`)**: Currently `kill()` wakes `Sleeping`, `BlockedIpc`, and `Paused`, but omits `BlockedUartRx`. Reproduced as a pure single-variable counterexample in `DeferredReapBuggyUartNoWake.cfg` (`WorkerBlockUart(2)` → `RequestKill(2)` → stuck in `BlockedUartRx`, violating `EventualTermination`; with the 50 ms timeout fallback enabled this forces a heap-leaking kill). Queued for `v1.6` kernel hardening.
 2. **`PRIO_REALTIME = 4` starvation of `PRIO_HIGH = 3` cancellation (`crates/moly-osal/src/lib.rs:976, 1142`)**: Cooperative zero-leak termination assumes real-time radio driver tasks yield/block rather than spinning continuously. Reproduced in `DeferredReapBuggyRealtimeStarve.cfg`.
-3. **3-phase `reap_terminated()` priority inversion on `IDLE` (`crates/moly-core/src/task/mod.rs:644-680`)**: If `IDLE` (`PRIO_IDLE = 0`) detaches terminated stacks into its local `to_free` buffer and drops `SCHED_LOCK`, a waking higher-priority task (`PRIO_HIGH = 3`) can preempt `IDLE` before `dealloc()` runs, pinning those stacks until higher-priority tasks go idle. Reproduced in `DeferredReapBuggyIdleReapInversion.cfg`; fixed in `DeferredReapCoopLiveness.cfg` by temporary priority inheritance (`BOOST_IDLE_REAP = TRUE`) while draining `to_free`.
-4. **ESP32-C3 (`rv32imc`) `NO_CAS` no-yield-under-lock contract (`crates/moly-core/src/sync.rs:48-53`)**: Mutual exclusion on targets without 8-bit CAS relies on never synchronously yielding (`ecall`) or re-entering the same lock while holding an `IrqSpinLockGuard`. Reproduced in `IrqSpinLockBuggyNoCasYield.cfg`.
-5. **`MolyFS v2` disk-full fallback & adversarial pre-commit continuation payload (`crates/moly-core/src/fs.rs:542-554`)**:
+3. **3-phase `reap_terminated()` priority inversion on `IDLE` (`crates/moly-core/src/task/mod.rs:644-680`)**: If `IDLE` (`PRIO_IDLE = 0`) detaches terminated stacks into its local `to_free` buffer and drops `SCHED_LOCK`, a waking higher-priority task (`PRIO_HIGH = 3`) can preempt `IDLE` before `dealloc()` runs, pinning those stacks until higher-priority tasks go idle. Reproduced in `DeferredReapBuggyIdleReapInversion.cfg`; resolved in `DeferredReapCoopLiveness.cfg` by temporary priority inheritance (`BOOST_IDLE_REAP = TRUE`) while draining `to_free`.
+4. **Reaper-invocation precondition for `EventualReclamation` (`DeferredReapCoopLiveness.cfg`, `ShellBlock` `~need_reap` guard)**: In `DeferredReapCoopLiveness.cfg`, the `~need_reap` guard on `ShellBlock` explicitly models the precondition that when `NEED_REAP = TRUE`, `SHELL` invokes `reap_terminated()` before going back to sleep (matching `kill()`'s post-termination reap at `task/mod.rs:639` or periodic shell maintenance). For a worker that exits *naturally* without a `kill()` call while another busy worker prevents `IDLE` from running, stack reclamation waits until either `IDLE` runs or the next `spawn` / `kill` / `ps` invocation (the same idle-reaper precondition documented by FreeRTOS `vTaskDelete`).
+5. **ESP32-C3 (`rv32imc`) `NO_CAS` no-yield-under-lock contract (`crates/moly-core/src/sync.rs:48-53`)**: Mutual exclusion on targets without 8-bit CAS relies on never synchronously yielding (`ecall`) or re-entering the same lock while holding an `IrqSpinLockGuard`. Reproduced in `IrqSpinLockBuggyNoCasYield.cfg`.
+6. **`MolyFS v2` disk-full fallback & adversarial pre-commit continuation payload (`crates/moly-core/src/fs.rs:542-554`)**:
    - Crash atomicity applies strictly to the disjoint copy-on-write path (`find_free_run` returns `Some`). When the partition has zero free runs, `fs.rs:542` intentionally falls back to in-place overwrite, which is not crash-atomic.
    - `NoGhostHeader` assumes benign payload bytes do not adversarially forge a self-consistent CRC32-valid `MFS2` file image at byte offset 16 KiB with power dropped *before* `CommitHeaderStep` (post-commit lower-`seq` ghosts are rejected by Pass 2 descending-`seq` overlap filtering).
 
@@ -63,7 +64,7 @@ Rather than hiding edge cases behind overly strong fairness axioms, bounded mode
 
 ## One-Command Reproduction
 
-Requires **Java 11+** (OpenJDK). The runner automatically downloads and caches `tla2tools.jar` (`v1.8.0`) in `~/.cache/tla` outside the repository and places TLC scratch state in OS temporary directories (zero leftover files).
+Requires **Java 11+** (OpenJDK). The runner runs TLC deterministically with `-workers 1` (eliminating multi-threaded BFS depth jitter), automatically downloads and caches `tla2tools.jar` (`v1.8.0`) in `~/.cache/tla` outside the repository, and places TLC scratch state in OS temporary directories (zero leftover files).
 
 ### Linux / macOS / Git Bash
 ```bash

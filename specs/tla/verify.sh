@@ -26,7 +26,7 @@ expect_pass() {
     local log metadir
     log="$(mktemp)"
     metadir="$(mktemp -d)"
-    if java -XX:+UseParallelGC -cp "$JAR" tlc2.TLC -metadir "$metadir" -cleanup -noGenerateSpecTE -workers auto -config "$cfg" "$tla" >"$log" 2>&1; then
+    if java -XX:+UseParallelGC -cp "$JAR" tlc2.TLC -metadir "$metadir" -cleanup -noGenerateSpecTE -workers 1 -config "$cfg" "$tla" >"$log" 2>&1; then
         grep -E 'Model checking completed|states generated|depth of the complete|Finished in' "$log" || true
         echo "  [PASS] $label"
         PASS=$((PASS + 1))
@@ -73,7 +73,7 @@ expect_violation "IrqSpinLock [BUGGY_NOCAS_YIELD] (ESP32-C3 yield-under-lock UB)
 # --- 2. DeferredReap (3-step exit, 3-phase preemptible reap, Prio 0..4, Pure WF) ---
 expect_pass      "DeferredReap [UNCONDITIONAL SAFETY] (Timeout + UART + RT=4)"     "DeferredReapSafetyUnconditional.cfg"   "DeferredReap.tla"
 expect_pass      "DeferredReap [CONDITIONAL ZERO-LEAK + PURE WF LIVENESS]"         "DeferredReapCoopLiveness.cfg"          "DeferredReap.tla"
-expect_violation "DeferredReap [REAL BUG: task/mod.rs:592 UART block no wake]"     "DeferredReapBuggyUartNoWake.cfg"       "DeferredReap.tla" "ZeroHeapLeak"
+expect_violation "DeferredReap [REAL BUG: task/mod.rs:592 UART block no wake]"     "DeferredReapBuggyUartNoWake.cfg"       "DeferredReap.tla" "EventualTermination"
 expect_violation "DeferredReap [REAL FINDING: moly-osal PRIO_REALTIME=4 starve]"   "DeferredReapBuggyRealtimeStarve.cfg"   "DeferredReap.tla" "EventualTermination"
 expect_violation "DeferredReap [REAL FINDING: IDLE prio-inversion to_free pin]"    "DeferredReapBuggyIdleReapInversion.cfg" "DeferredReap.tla" "EventualReclamation"
 expect_violation "DeferredReap [BUGGY_HARD_KILL] (Skips Rust Drop)"                "DeferredReapBuggyHardKill.cfg"         "DeferredReap.tla" "ZeroHeapLeak"
