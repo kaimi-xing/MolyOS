@@ -1,7 +1,6 @@
 # How Moly OS Works: The 5 Hearts in Plain Human Language
 
-> **Before you dive in**: This page exists for one job — making bare-metal OS architecture **click in 3 minutes** using vivid mental models, with the real kernel mechanism anchored in parentheses.  
-> Looking for exact byte budgets, memory tables, wire specs, and porting ABIs? Head straight to the **[Developer & Porting Guide](DEVELOPER_GUIDE_EN.md)** and **[HAL Porting Guide](../HAL_PORTING_GUIDE.md)**.
+> The goal of this doc is simple: try to explain how this OS works under the hood using my own slightly weird analogies, with the real kernel modules tucked in parentheses. If you want exact numbers and API specs, just check the **[Developer & Porting Guide](DEVELOPER_GUIDE_EN.md)** or **[HAL Porting Guide](../HAL_PORTING_GUIDE.md)**.
 
 ---
 
@@ -12,13 +11,13 @@
 ### 1. How Does One Core Do Ten Things "At Once"? — Scratchpads & Forged Crime Scenes
 A single-core microcontroller has zero true parallelism. The CPU is a literal-minded, unintelligent workhorse that executes one instruction at a time.
 
-Moly OS pulls off real-time concurrency with three blunt tricks:
+Pulling off real-time concurrency on one core comes down to three blunt tricks:
 - **ID Cards & Private Scratchpads**: Every task gets an ID card (`TaskControlBlock`) and its own scratchpad (private stack). Every millisecond (`1000 Hz` timer), Moly yells *"Freeze!"*, copies Task A's brain onto A's scratchpad, and flips the CPU's eyes to Task B's scratchpad in **one instruction** — switch fast enough and ten things look simultaneous.
 - **Forging a Crime Scene (`init_task_stack`)**: How do you start a brand-new task that has never run before? You **fake a "just got paused by an interrupt" frame** at the top of its blank scratchpad! The literal-minded CPU can't tell it's staged and restores right into the new task smoothly.
 - **Canary in the Coal Mine (`0xA5` Stack Watermark)**: Every fresh scratchpad is painted bottom-to-top with magic byte `0xA5`. Just like miners carrying a canary underground to test for gas, counting how many live `0xA5` bytes survive at the bottom tells you the exact peak stack depth (`ps`) with zero runtime overhead.
 
 ### 2. How Can a Single Core Deadlock? — Police Raids & Bolting the Door
-A hardware interrupt (ISR) — like a byte arriving on UART — is not a polite neighbor knocking on your door. Think of it as **the police kicking your door off its hinges yelling *"Nobody move!"*** — Task A freezes on the spot and literally cannot twitch a muscle until the police leave.
+A hardware interrupt (ISR) — like a byte arriving on UART — is not a polite neighbor knocking on your door. Think of it as **the police kicking your door off its hinges yelling "Nobody move!"** — Task A freezes on the spot and literally cannot twitch a muscle until the police leave.
 
 Now suppose Task A and the police share one UART buffer (`RX_RING`) guarded by **the only key in the room (a spinlock)**:
 - If Task A is holding the key when the police kick the door in, pin A to the floor, and bark *"Hand over the key or we're not leaving!"* — **the police wait for A, and A is pinned down by the police → instant eternal deadlock.**
@@ -26,7 +25,7 @@ Now suppose Task A and the police share one UART buffer (`RX_RING`) guarded by *
   > Before touching shared state: **bolt the door FIRST (disable IRQs) → grab the key → finish fast → put the key back FIRST (unlock) → unbolt the door LAST (re-enable IRQs)!**
   >
   > If the police knock while the door is bolted, they wait impatiently outside in the hardware queue (*Pending IRQ*). The nanosecond Task A puts the key back and unbolts the door, **the police wave their search warrant, shove past waiting Tasks B, C, and D no matter how high their software priority is, snatch the key first, kick in the door, and raid the scene (hardware IRQ preemption)** — fast, ruthless, and 100% deadlock-free!  
-  > *(Real war story: porting to ARM Cortex-M3 actually caught a live "police-in-your-face deadlock" when we unbolted the door 2 instructions before dropping the key — so we welded `compiler_fence(SeqCst)` door-bolts across every architecture.)*
+  > Side note: when I ported this to ARM Cortex-M3, I actually unbolted the door two instructions before dropping the key and caught a live "police-in-your-face" deadlock in QEMU — so I ended up welding `compiler_fence(SeqCst)` door-bolts into every architecture.
 
 ### 3. Why Does One Kernel Run on Multiple CPU Architectures?
 Because the generic kernel (`moly-core`) never touches raw CPU internals — it abstracts **the act of swapping scratchpad pointers itself**. Whether the silicon underneath is 32-bit RISC-V, ARM Cortex-M, or 64-bit RISC-V, the arch layer honors one sentence: *"Hand me the old scratchpad pointer; I'll hand back the next one."*
@@ -84,7 +83,7 @@ Run `wifi scan` on a board with no radio? Moly calmly replies *"unsupported on t
 ### 1. Kick-the-Cord-Proof Lockers (`MolyFS v2` Copy-on-Write)
 Flash storage has an obnoxious rule: you have to erase a whole block blank before writing anything new. Overwrite a file in place and get your power cord kicked halfway through, and both the old and new versions vanish into thin air.
 
-Moly's iron rule:
+The fix is pretty straightforward:
 > **Claim empty lockers first → write the entire new file → slap on a tamper-proof seal (CRC32 + higher version number) LAST → only demolish the old lockers AFTER the new seal sticks!**
 
 Yank the power at *any* microsecond: if the seal didn't land, boot ignores the half-written draft and the **old file stays 100% intact**; if the seal landed right before demolition, boot picks the higher version number and sweeps away the old lockers automatically.
@@ -98,9 +97,9 @@ Moly's memory housekeeper has **extreme OCD**: every free lot is lined up strict
 Force-killing a running task runs headfirst into two classic OS paradoxes:
 - **Shoot it dead on the spot → the rotting corpse leaks forever**: The task is clutching heap allocations; executing it mid-flight skips Rust's `Drop` cleanup. Passersby see *something* lying on that plot of RAM, can't tell if it's alive or dead, and walk around it forever — permanent memory leak.
 - **A task cannot bury itself before dying**: The function trying to dig the grave and free the stack is *standing on that very stack* — you can't saw off the tree branch you're standing on!  
-  *(Wild side note: you could build an assembly "woodchipper" and make dying tasks jump straight into it — that's actually how Go's `g0` stack-switch self-reap works! On bare-metal MCUs, though, building a custom woodchipper per CPU architecture and preventing two tasks from jumping in at once costs too much complexity and RAM.)*
+  Of course, there is another way: build an assembly "woodchipper" and let dying tasks jump straight into it (which is basically what Go's `g0` stack does). On a microcontroller, though, RAM is way too precious — reserving extra woodchipper stacks for every CPU architecture and worrying about two tasks jumping in at once just isn't worth it. Servers race for every microsecond; for IoT, letting someone bury the body a beat later is no big deal at all.
 
-So Moly lays down a bossy, dignified 4-step execution ritual:
+So I went with a bossy yet dignified 4-step rule instead:
 1. **Serve the Eviction Notice**: Tell Task A *"Your time is up"* (`cancelled = true`, wake & priority-boost).
 2. **Settle Its Affairs**: Task A unwinds cleanly and returns every heap asset it owns (all Rust `Drop` destructors run — **0-byte leak**).
 3. **Write a Will & Raise a Little Flag**: Task A stamps itself `Terminated`, hoists a graveyard flag (`NEED_REAP = true`), and yields immediately without touching the ground under its own feet.
@@ -127,7 +126,3 @@ Compile standard Rust into native machine code on your PC instead, and you immed
 How do you contain misbehaving apps with **no hardware MMU**?
 - The pocket console refuses to give cartridges real hardware memory. It hands each cartridge a **lazily-grown plain byte array (`Vec<u8>`)** as its entire fake universe, and the Wasm32 instruction set physically has *no buttons* to touch hardware registers or disable interrupts.
 - Every byte read/write and every request to blink an LED or send MQTT passes strict boundary checks. Even a deliberate infinite loop, out-of-bounds write, or `panic!()` simply pops an error, **safely ejects the cartridge, and reclaims the entire array with 0-byte leak** — leaving the scheduler, Wi-Fi, BLE, and every sibling task completely untouched!
-
----
-
-> Ready for the real benchmarks, memory numbers, and exact ABI contracts behind these metaphors? Check out the **[README](../README.md)**, **[User Guide](USER_GUIDE_EN.md)**, and **[Developer & Porting Guide](DEVELOPER_GUIDE_EN.md)**.
