@@ -108,21 +108,22 @@ Moly solves both with a 4-step ritual:
 
 ---
 
-## 🫀 Heart #5: The Blast-Proof Glass Room & Cross-Chip Passport (Wasm32 `.mapp` Sandbox)
+## 🫀 Heart #5: The Universal Game Cartridge & Pocket Virtual Console (Wasm32 `.mapp` Sandbox)
 
 *Source: [`crates/moly-core/src/mapp/`](../crates/moly-core/src/mapp/) · [`crates/moly-sdk/src/lib.rs`](../crates/moly-sdk/src/lib.rs) · [`tools/moly-cli/moly.py`](../tools/moly-cli/moly.py)*
 
-Lightweight scripts (`.moly`) are great for glue logic, but when you need complex protocols, DSP filters, or real `crates.io` `no_std` libraries, you want **standard Rust** — without sacrificing zero-reflash hot deployment or risking a whole-board crash.
+Lightweight `.moly` scripts work like `.sh` glue scripts on Linux — great for quick hardware poking, but too small for heavy protocols or `crates.io` libraries. Yet you can't stuff the multi-hundred-MB `rustc` compiler inside a microcontroller; and if you compile native machine code on your PC instead, you end up with **a Nintendo cartridge that won't fit an Xbox or PS5** — locked to one CPU architecture, and one bad pointer away from crashing the whole board.
 
-Moly OS's 5th heart is a **zero-dependency pure `no_std` Rust Wasm32 sandbox (`.mapp`)**:
+Moly OS's 5th heart solves this by building a **zero-dependency, pocket-sized pure `no_std` Rust virtual console** straight from the WebAssembly (`Wasm32`) 1.0 specification:
 
-### 1. One Diplomatic Passport Across Every CPU Architecture
-Write standard `#![no_std] #![forbid(unsafe_code)]` Rust apps against [`moly-sdk`](../crates/moly-sdk/src/lib.rs) (using either Moly Studio or multi-file Cargo projects via [`moly-cli`](../tools/moly-cli/moly.py)) and compile them in ~1 second into a compact `.mapp` binary:
-- **Compile Once, Run on 4 Chips**: The **exact same Wasm32 binary** executes unmodified on **ESP32-C3 (RV32)**, **ARM Cortex-M3**, **RV32 `virt`**, and **64-bit SiFive FU540 (RV64)** with zero kernel reflashing.
-- **Self-Organizing Multi-MCU Roles (`board::caps()`)**: Drop the identical `mesh_node.mapp` binary onto a heterogeneous cluster — Wi-Fi-capable boards automatically promote themselves to `GATEWAY` (bridging MQTT/HTTP), while non-Wi-Fi boards run as `WORKER` nodes communicating over `uart1` / `ipc`.
+### 1. One Universal Cartridge Across Every Console
+`Wasm32` is essentially a worldwide blueprint for a minimal virtual CPU whose instruction stream doesn't care about hardware registers.
+- You write **100% standard `#![no_std] #![forbid(unsafe_code)]` Rust** on your PC (using [`moly-sdk`](../crates/moly-sdk/src/lib.rs) and [`moly-cli`](../tools/moly-cli/moly.py) with full `rustc` type checking and optimization) and compile it in ~1 second into a compact 4–9 KiB `.mapp` cartridge.
+- Every target host (**ESP32-C3, ARM Cortex-M3/M4/M33, 64-bit SiFive U540**, and every future `HAL v1` board) runs the exact same tiny pure-Rust virtual console plugged directly into Heart #3's `HAL v1` — **drop the exact same `.mapp` cartridge onto any chip with zero kernel reflashing and it just runs!**
+- **Auto-Adapting Multi-MCU Roles (`board::caps()`)**: Drop the identical `mesh_node.mapp` onto a heterogeneous cluster — Wi-Fi-equipped boards automatically assume the `GATEWAY` role, while non-Wi-Fi boards act as `WORKER` nodes collaborating over `MolyLink` / `uart1`.
 
-### 2. The Blast-Proof Glass Room (Memory & Panic Isolation)
-In traditional bare-metal firmware, a single out-of-bounds write or `panic!()` takes down the entire microcontroller.  
-Inside a `.mapp` sandbox:
-- Every guest runs in its own lazily-grown linear memory with **strict bounds checks on every load, store, and host pointer** — guest code can never touch kernel RAM.
-- Even a deliberate Rust `panic!()` or divide-by-zero is contained cleanly inside the glass room as a caught `Trap`, freeing 100% of sandbox memory (**0-byte kernel leak**) while the 1000 Hz scheduler, Wi-Fi link, and sibling tasks keep running without skipping a single beat.
+### 2. A Plain `Vec<u8>` as Fake Memory — Safe Cartridge Eject, Never Bricks the Board
+How do you isolate untrusted apps on a microcontroller with **no hardware MMU**?
+- The virtual console hands each cartridge a **lazily-grown plain byte array (`Vec<u8>`, growing in 1 KiB steps — typically only ~9 KiB real RAM, hard-capped at 48 KiB)** as its entire universe of memory, and the Wasm32 instruction set physically has *no* instructions to touch hardware registers or disable interrupts.
+- Every memory read/write and every host API call (`moly_gpio_set`, `moly_mqtt_pub`, etc.) is bounds-checked before reaching `HAL v1`. Even a deliberate `panic!()`, out-of-bounds access, divide-by-zero, or infinite loop (polled every 256 branch steps against `cancelled`) cleanly raises a `Trap` and **ejects the cartridge in ~1 ms with 0-byte kernel leak** — while the 1000 Hz scheduler, Wi-Fi/TLS/BLE, and sibling tasks keep humming untouched.
+- *(Because typical 10–100 Hz IoT MCUs spend ~99% of their cycles idle sleeping anyway, trading a sliver of spare CPU headroom for MMU-free crash isolation, 200 ms hot-swapping, and cross-ISA portability is a massive net win.)*
