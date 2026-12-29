@@ -1,4 +1,4 @@
-//! ESP32-C3 Board Support Package (BSP) entry point for Moly OS v1.2.0.
+//! ESP32-C3 Board Support Package (BSP) entry point for Moly OS v1.5.0.
 //!
 //! Connects ESP32-C3 real hardware peripherals (`esp32c3` PAC), `moly-arch-riscv32`,
 //! `moly-net`, and `moly-osal` into the hardware-agnostic `moly-core` HAL v1 kernel.
@@ -13,6 +13,7 @@ mod flash;
 mod gpio;
 mod i2c;
 mod intr;
+mod ota;
 mod power;
 mod pwm;
 mod radio;
@@ -28,8 +29,8 @@ use core::arch::global_asm;
 use core::panic::PanicInfo;
 
 use moly_core::hal::{
-    self, AdcOps, BoardCaps, BoardInfo, BoardOps, FlashOps, GpioOps, I2cOps, PowerOps, PwmOps,
-    SpiOps, Uart1Ops, WdtOps, WirelessOps, MOLY_HAL_ABI_V1,
+    self, AdcOps, BoardCaps, BoardInfo, BoardOps, FlashOps, GpioOps, I2cOps, OtaOps, PowerOps,
+    PwmOps, SpiOps, Uart1Ops, WdtOps, WirelessOps, MOLY_HAL_ABI_V1,
 };
 use moly_core::println;
 
@@ -217,12 +218,25 @@ static ESP32C3_WIRELESS: WirelessOps = WirelessOps {
     ble_adv_start: radio::ble::ble_adv_start,
     ble_adv_stop: radio::ble::ble_adv_stop,
     ble_adv_status: radio::ble::ble_adv_status,
+    ble_gatt_start: radio::ble_gatt::ble_gatt_start,
+    ble_gatt_stop: radio::ble_gatt::ble_gatt_stop,
+    ble_gatt_send: radio::ble_gatt::ble_gatt_send,
+    ble_gatt_status: radio::ble_gatt::ble_gatt_status,
 };
 
 static ESP32C3_POWER: PowerOps = PowerOps {
     status: power::status,
     light_sleep_ms: power::light_sleep_ms,
     deep_sleep_ms: power::deep_sleep_ms,
+};
+
+static ESP32C3_OTA: OtaOps = OtaOps {
+    status: ota::status,
+    clone_to_inactive: ota::clone_to_inactive,
+    stage_from_url: ota::stage_from_url,
+    switch_slot: ota::switch_slot,
+    confirm: ota::confirm,
+    rollback: ota::rollback,
 };
 
 static ESP32C3_BOARD: BoardOps = BoardOps {
@@ -242,7 +256,8 @@ static ESP32C3_BOARD: BoardOps = BoardOps {
             | BoardCaps::NET
             | BoardCaps::MQTT
             | BoardCaps::BLE
-            | BoardCaps::POWER,
+            | BoardCaps::POWER
+            | BoardCaps::OTA,
     ),
     info: board_info,
     heap_region,
@@ -267,6 +282,7 @@ static ESP32C3_BOARD: BoardOps = BoardOps {
     wdt: Some(&ESP32C3_WDT),
     wireless: Some(&ESP32C3_WIRELESS),
     power: Some(&ESP32C3_POWER),
+    ota: Some(&ESP32C3_OTA),
 };
 
 #[no_mangle]

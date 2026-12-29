@@ -1,8 +1,8 @@
-# Moly OS v1.4.0 User Guide
+# Moly OS v1.5.0 User Guide
 
-> **Cross-Architecture Bare-Metal Preemptive IoT OS · Pure-Rust TLS 1.3 (`https://`/`mqtts://`) · Offline Ring Spool (`logbuf`) · `MolyFS v2` (1 MiB) · Native Rust Wasm32 Sandbox (`.mapp`) & `moly-cli` · Trilingual Moly Studio v1.4.0 Workbench**
+> **Cross-Architecture Bare-Metal Preemptive IoT OS · `MolyLink` 3-ISA Cluster · Dual-Slot A/B Kernel OTA · BLE GATT NUS · Pure-Rust TLS 1.3 · `MolyFS v2` + `logbuf` · Wasm32 `.mapp` & `moly-cli` · Moly Studio v1.5.0**
 >
-> **Version**: `v1.4.0` | **Author**: `kaimi-xing` | **Language**: [中文](USER_GUIDE_ZH.md) / English | **Developer & Porting Docs**: [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md) / [开发者文档（中文）](DEVELOPER_GUIDE_ZH.md)
+> **Version**: `v1.5.0` | **Author**: `kaimi-xing` | **Language**: [中文](USER_GUIDE_ZH.md) / English | **Developer & Porting Docs**: [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md) / [开发者文档（中文）](DEVELOPER_GUIDE_ZH.md)
 
 ---
 
@@ -418,10 +418,11 @@ python tools/moly-cli/moly.py push my-node --ota --run
 
 | Offset | Size | Purpose |
 | :--- | :--- | :--- |
-| `0x0000_0000` | `36 KiB` | Bootloader + partition table |
-| `0x0000_9000` | `24 KiB` | **Flash KV** (CRC32 persistent key-value store, preserved across upgrades) |
-| `0x0001_0000` | `1,504 KiB` | **`app_0` Primary Kernel Slot** (`v1.4.0` full build incl. pure-Rust TLS 1.3 occupies `~907 KiB`) |
-| `0x0018_8000` | `1,504 KiB` | **`app_1` Reserved Slot** (for future A/B kernel OTA rollback) |
+| `0x0000_0000` | `36 KiB` | Bootloader + partition table (`boards/esp32c3/partitions.csv`) |
+| `0x0000_9000` | `24 KiB` | **Flash KV** (`nvs`, CRC32 persistent key-value store, preserved across upgrades) |
+| `0x0000_F000` | `8 KiB` | **`otadata`** (2 × 4 KiB ping-pong ESP-IDF slot selector with CRC32) |
+| `0x0002_0000` | `1,472 KiB` | **`ota_0` Kernel Slot A** (`v1.5.0` full build occupies `~948 KiB`) |
+| `0x0019_0000` | `1,472 KiB` | **`ota_1` Kernel Slot B** (Dual-Slot A/B wireless OTA target & rollback slot) |
 | `0x0030_0000` | `1,024 KiB` | **`MolyFS v2`** (`64 × 16 KiB` contiguous multi-slot COW extents, up to `65,408 B`/file) |
 
 ### 8.3 Troubleshooting FAQ

@@ -45,6 +45,7 @@ fn print_repl_help() {
     println!("  \x1b[33mi2c/spi\x1b[0m : i2c::on/scan/write/read | spi::on(sck,mosi,miso[,cs,hz,mode])/xfer/loopback");
     println!("  \x1b[33madc/evt\x1b[0m : adc::read_raw/read_mv(pin) | hex::byte(str, i) | evt::emit/kv(...)");
     println!("  \x1b[33muart1\x1b[0m   : uart1::on(baud[,tx,rx]) | send | send_hex | recv | recv_hex | off()");
+    println!("  \x1b[33mlink\x1b[0m    : link::on/off/serve/ping/cmd/send/telemetry/recv (MolyLink CRC16)");
     println!("  \x1b[33mfs\x1b[0m      : fs::ls/exists/size/read/write/append/mv/cp/rm/auto/run/fetch");
     println!("  \x1b[33mlogbuf\x1b[0m  : logbuf::push(line[,file,cap]) | count/peek/pop/clear");
     println!("  \x1b[33mipc/kv\x1b[0m  : ipc::send/recv | kv::set/get/del | sys::rand/wdt_on/wdt_feed/wdt_off");

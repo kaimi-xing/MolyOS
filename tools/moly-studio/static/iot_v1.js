@@ -637,6 +637,102 @@
     URL.revokeObjectURL(a.href);
   };
 
+  // --- Multi-Board 3-ISA Virtual Crossbar Bus & MolyLink Cluster ---
+  function renderClusterStatus(st) {
+    if (!$('clusterMetaText')) return;
+    if (!st || !st.running) {
+      $('clusterMetaText').textContent = 'Idle — click Start to bridge ESP32-C3 + ARM Cortex-M3 + SiFive RV64';
+      $('clusterNodeList').innerHTML = '';
+      return;
+    }
+    $('clusterMetaText').textContent = `ONLINE · Virtual Crossbar: ${st.bus_bytes || 0} B · ${st.bus_frames || 0} MolyLink frames`;
+    const list = $('clusterNodeList');
+    list.innerHTML = '';
+    for (const n of st.nodes || []) {
+      const row = document.createElement('div');
+      row.className = 'iot-row';
+      row.innerHTML = `<span class="iot-row-name">${n.online ? '🟢' : '🔴'} <b>${esc(n.id)}</b> (${esc(n.role)})</span><span class="iot-row-meta">${esc(n.arch)}</span>`;
+      row.onclick = () => {
+        if ($('clusterNodeSelect')) $('clusterNodeSelect').value = n.id;
+      };
+      list.appendChild(row);
+    }
+    if (st.log && st.log.length && $('clusterLog')) {
+      $('clusterLog').textContent = st.log.join('\n');
+      $('clusterLog').scrollTop = $('clusterLog').scrollHeight;
+    }
+  }
+
+  async function refreshClusterStatus() {
+    try {
+      const r = await fetch('/api/cluster/status');
+      if (r.ok) renderClusterStatus(await r.json());
+    } catch (_) {}
+  }
+
+  if ($('btnClusterStart')) {
+    $('btnClusterStart').onclick = async () => {
+      const btn = $('btnClusterStart');
+      btn.disabled = true;
+      $('clusterLog').textContent = 'Booting 3-ISA QEMU cluster (ESP32-C3 + ARM Cortex-M3 + SiFive U540)...';
+      try {
+        const r = await fetch('/api/cluster/start', { method: 'POST' });
+        const d = await r.json();
+        if (!r.ok) {
+          $('clusterLog').textContent = d.detail || 'Cluster start failed';
+        } else {
+          renderClusterStatus(d);
+        }
+      } catch (e) {
+        $('clusterLog').textContent = String(e);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+  }
+
+  if ($('btnClusterStop')) {
+    $('btnClusterStop').onclick = async () => {
+      try {
+        const r = await fetch('/api/cluster/stop', { method: 'POST' });
+        if (r.ok) renderClusterStatus(await r.json());
+      } catch (_) {}
+    };
+  }
+
+  async function runClusterRpc(node, command) {
+    if (!command.trim()) return;
+    try {
+      const r = await fetch('/api/cluster/cmd', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ node, command }),
+      });
+      const d = await r.json();
+      if (!r.ok) {
+        $('clusterLog').textContent = d.detail || 'RPC failed';
+      } else if (d.cluster) {
+        renderClusterStatus(d.cluster);
+      }
+    } catch (e) {
+      $('clusterLog').textContent = String(e);
+    }
+  }
+
+  if ($('btnClusterSend')) {
+    $('btnClusterSend').onclick = () =>
+      runClusterRpc($('clusterNodeSelect').value, $('clusterCmdInput').value);
+  }
+  document.querySelectorAll('.cluster-quick').forEach((btn) => {
+    btn.onclick = () => {
+      const nd = btn.dataset.node || 'esp32c3';
+      const cm = btn.dataset.cmd || '';
+      if ($('clusterNodeSelect')) $('clusterNodeSelect').value = nd;
+      if ($('clusterCmdInput')) $('clusterCmdInput').value = cm;
+      runClusterRpc(nd, cm);
+    };
+  });
+
   // Wire into main app.js hooks
   hook.onConnected = () => {
     setTimeout(probeBoardAndWireless, 900);
@@ -648,6 +744,8 @@
   hook.onTabActivated = (tab) => {
     if (tab === 'telemetry') {
       setTimeout(renderTelemetryChart, 30);
+    } else if (tab === 'cluster') {
+      refreshClusterStatus();
     } else if (tab === 'wireless' && hook.isConnected()) {
       if (boardInfo && !(boardInfo.caps || []).includes('Wi-Fi')) {
         updateWirelessPills({ wifi: { supported: false }, mqtt: { supported: false } });

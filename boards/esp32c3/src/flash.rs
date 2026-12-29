@@ -140,3 +140,61 @@ pub fn write(offset: u32, data: &[u8]) -> Result<(), &'static str> {
         Err("ESP32-C3 ROM SPIFlash write failed")
     }
 }
+
+// ---------------------------------------------------------------------------
+// Dedicated OTA-Only Flash Primitives (Strictly Confined to `otadata` & `ota_0`/`ota_1`)
+// ---------------------------------------------------------------------------
+
+pub const OTADATA_BASE: u32 = 0x0000_F000;
+pub const OTADATA_SIZE: u32 = 0x0000_2000; // 2 x 4 KiB ping-pong sectors
+pub const OTA0_BASE: u32 = 0x0002_0000;
+pub const OTA1_BASE: u32 = 0x0019_0000;
+pub const OTA_SLOT_SIZE: u32 = 0x0017_0000; // 1,472 KiB per slot
+
+fn validate_ota_range(offset: u32, len: u32) -> Result<(), &'static str> {
+    let end = offset.checked_add(len).ok_or("OTA Flash address overflow")?;
+    let in_otadata = offset >= OTADATA_BASE && end <= OTADATA_BASE + OTADATA_SIZE;
+    let in_ota0 = offset >= OTA0_BASE && end <= OTA0_BASE + OTA_SLOT_SIZE;
+    let in_ota1 = offset >= OTA1_BASE && end <= OTA1_BASE + OTA_SLOT_SIZE;
+    if !in_otadata && !in_ota0 && !in_ota1 {
+        return Err("OTA Flash access outside protected otadata/ota_0/ota_1 partitions");
+    }
+    if (offset & 3) != 0 || (len & 3) != 0 {
+        return Err("OTA Flash offset and length must be 4-byte aligned");
+    }
+    Ok(())
+}
+
+pub fn ota_read(offset: u32, buf: &mut [u8]) -> Result<(), &'static str> {
+    validate_ota_range(offset, buf.len() as u32)?;
+    if ((buf.as_ptr() as usize) & 3) != 0 {
+        return Err("OTA Flash read buffer must be 4-byte aligned in DRAM");
+    }
+    let saved = moly_arch_riscv32::irq_save_disable();
+    let rc = unsafe { iram_flash_read(offset, buf.as_mut_ptr() as *mut u32, buf.len() as u32) };
+    moly_arch_riscv32::irq_restore(saved);
+    if rc == 0 { Ok(()) } else { Err("ESP32-C3 ROM SPIFlash OTA read failed") }
+}
+
+pub fn ota_erase_sector(offset: u32) -> Result<(), &'static str> {
+    if (offset & (SECTOR_SIZE - 1)) != 0 {
+        return Err("OTA Flash erase offset must be 4 KiB aligned");
+    }
+    validate_ota_range(offset, SECTOR_SIZE)?;
+    let sector = offset / SECTOR_SIZE;
+    let saved = moly_arch_riscv32::irq_save_disable();
+    let rc = unsafe { iram_flash_erase_sector(sector) };
+    moly_arch_riscv32::irq_restore(saved);
+    if rc == 0 { Ok(()) } else { Err("ESP32-C3 ROM SPIFlash OTA erase failed") }
+}
+
+pub fn ota_write(offset: u32, data: &[u8]) -> Result<(), &'static str> {
+    validate_ota_range(offset, data.len() as u32)?;
+    if ((data.as_ptr() as usize) & 3) != 0 {
+        return Err("OTA Flash write buffer must be 4-byte aligned in DRAM");
+    }
+    let saved = moly_arch_riscv32::irq_save_disable();
+    let rc = unsafe { iram_flash_write(offset, data.as_ptr() as *const u32, data.len() as u32) };
+    moly_arch_riscv32::irq_restore(saved);
+    if rc == 0 { Ok(()) } else { Err("ESP32-C3 ROM SPIFlash OTA write failed") }
+}

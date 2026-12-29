@@ -295,6 +295,7 @@ static QEMU_VIRT_BOARD: BoardOps = BoardOps {
     wdt: None,
     wireless: None,
     power: None,
+    ota: None,
 };
 
 #[no_mangle]

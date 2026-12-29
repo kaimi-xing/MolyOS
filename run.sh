@@ -93,8 +93,12 @@ if [ "$BOARD" != "esp32c3" ]; then
     exit 0
   fi
   if [ -n "$TCP_PORT" ]; then
+    QEMU_EXTRA=(-display none -monitor none -serial "tcp:0.0.0.0:${TCP_PORT},server=on,wait=on")
+    if [ -n "$UART1_PORT" ]; then
+      QEMU_EXTRA+=(-serial "tcp:0.0.0.0:${UART1_PORT},server=on,wait=off")
+    fi
     echo "[run]   Booting Moly OS ($BOARD) on QEMU TCP 127.0.0.1:${TCP_PORT}..."
-    exec "$QEMU_BIN" "${QEMU_BASE[@]}" -display none -monitor none -serial "tcp:0.0.0.0:${TCP_PORT},server=on,wait=on"
+    exec "$QEMU_BIN" "${QEMU_BASE[@]}" "${QEMU_EXTRA[@]}"
   else
     echo "[run]   Booting Moly OS ($BOARD) on QEMU..."
     exec "$QEMU_BIN" "${QEMU_BASE[@]}" -nographic
@@ -106,14 +110,18 @@ cargo build -p moly-board-esp32c3 "${CARGO_FLAGS[@]}"
 
 ELF="${CARGO_TARGET_DIR}/riscv32imc-unknown-none-elf/${PROFILE}/moly-esp32c3"
 FLASH_IMG="${OUT_DIR}/moly-esp32c3-flash.bin"
+APP_IMG="${OUT_DIR}/moly-esp32c3-app.bin"
+PART_CSV="${SCRIPT_DIR}/boards/esp32c3/partitions.csv"
 
-echo "[image] Packaging standard 4MB ESP32-C3 Flash image via espflash..."
-espflash save-image --chip esp32c3 --flash-size 4mb --merge "$ELF" "$FLASH_IMG"
+echo "[image] Packaging dual-slot A/B 4MB ESP32-C3 Flash image + raw OTA app via espflash..."
+espflash save-image --chip esp32c3 --flash-size 4mb --partition-table "$PART_CSV" --merge "$ELF" "$FLASH_IMG"
+espflash save-image --chip esp32c3 "$ELF" "$APP_IMG"
 
-# Export artifacts into ./build/ for Wokwi web/VSCode simulation & real-board flashing
+# Export artifacts into ./build/ for Wokwi web/VSCode simulation, real-board flashing & wireless OTA
 cp "$ELF" "${BUILD_DIR}/moly-esp32c3.elf"
 cp "$FLASH_IMG" "${BUILD_DIR}/moly-esp32c3-flash.bin"
-echo "[export] Saved ${BUILD_DIR}/moly-esp32c3.elf and moly-esp32c3-flash.bin"
+cp "$APP_IMG" "${BUILD_DIR}/moly-esp32c3-app.bin"
+echo "[export] Saved ${BUILD_DIR}/moly-esp32c3.elf, moly-esp32c3-flash.bin, and moly-esp32c3-app.bin"
 
 if [ "$BUILD_ONLY" = true ]; then
   exit 0

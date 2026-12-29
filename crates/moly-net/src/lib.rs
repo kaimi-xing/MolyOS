@@ -796,6 +796,178 @@ pub fn http_request(
     })
 }
 
+/// Stream a large HTTP or HTTPS (TLS 1.3) GET body directly into a callback (4 KiB SRAM budget).
+pub fn http_download_stream(
+    url: &str,
+    timeout_ms: u32,
+    on_chunk: &mut dyn FnMut(&[u8]) -> Result<(), &'static str>,
+) -> Result<u32, &'static str> {
+    require_ready()?;
+    let parsed = parse_http_url(url)?;
+    let target_ip = resolve_host(parsed.host, 5000)?;
+    let req_str = format!(
+        "GET {} HTTP/1.1\r\nHost: {}\r\nUser-Agent: MolyOS/{}\r\nAccept: application/octet-stream\r\nConnection: close\r\n\r\n",
+        parsed.path,
+        parsed.host,
+        env!("CARGO_PKG_VERSION")
+    );
+    let req_bytes = req_str.as_bytes();
+
+    if parsed.is_tls {
+        #[cfg(feature = "tls")]
+        {
+            return tls::https_download_stream(
+                parsed.host,
+                target_ip,
+                parsed.port,
+                req_bytes,
+                timeout_ms,
+                on_chunk,
+            );
+        }
+        #[cfg(not(feature = "tls"))]
+        {
+            let _ = (target_ip, req_bytes, on_chunk);
+            return Err("HTTPS/TLS disabled in this build (enable feature 'tls')");
+        }
+    }
+
+    let local_port = ephemeral_port();
+    let handle = {
+        let _g = acquire_net();
+        let eng = unsafe { engine_mut().as_mut() }.ok_or("network stack not initialized")?;
+        let rx_buf = tcp::SocketBuffer::new(vec![0u8; 4096]);
+        let tx_buf = tcp::SocketBuffer::new(vec![0u8; 1024]);
+        let mut sock = tcp::Socket::new(rx_buf, tx_buf);
+        sock.connect(
+            eng.iface.context(),
+            (IpAddress::Ipv4(target_ip), parsed.port),
+            local_port,
+        )
+        .map_err(|_| "HTTP OTA TCP connect failed")?;
+        let h = eng.sockets.add(sock);
+        eng.poll_once();
+        h
+    };
+
+    let deadline = hal::now_us().saturating_add((timeout_ms.max(30_000) as u64) * 1_000);
+    let mut sent_offset = 0usize;
+    let mut hdr_buf: Vec<u8> = Vec::with_capacity(512);
+    let mut headers_done = false;
+    let mut expected_len: Option<u32> = None;
+    let mut total_body: u32 = 0;
+    let mut err_out: Option<&'static str> = None;
+
+    while hal::now_us() < deadline {
+        if uart::take_ctrl_c() {
+            err_out = Some("interrupted (Ctrl+C)");
+            break;
+        }
+        let mut chunk_buf: Vec<u8> = Vec::new();
+        let finished = {
+            let _g = acquire_net();
+            if let Some(eng) = unsafe { engine_mut().as_mut() } {
+                eng.poll_once();
+                let sock = eng.sockets.get_mut::<tcp::Socket>(handle);
+                if sent_offset < req_bytes.len() && sock.can_send() {
+                    if let Ok(n) = sock.send_slice(&req_bytes[sent_offset..]) {
+                        sent_offset += n;
+                    }
+                }
+                while sock.can_recv() && chunk_buf.len() < 1024 {
+                    let mut tmp = [0u8; 256];
+                    match sock.recv_slice(&mut tmp) {
+                        Ok(n) if n > 0 => chunk_buf.extend_from_slice(&tmp[..n]),
+                        _ => break,
+                    }
+                }
+                let fin = (!sock.may_recv() && sent_offset >= req_bytes.len())
+                    || sock.state() == tcp::State::Closed;
+                eng.poll_once();
+                fin
+            } else {
+                true
+            }
+        };
+
+        if !chunk_buf.is_empty() {
+            if !headers_done {
+                hdr_buf.extend_from_slice(&chunk_buf);
+                if let Some(pos) = hdr_buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                    let hdr_str = core::str::from_utf8(&hdr_buf[..pos]).unwrap_or("");
+                    let status: u16 = hdr_str
+                        .lines()
+                        .next()
+                        .and_then(|l| l.split_whitespace().nth(1))
+                        .and_then(|c| c.parse().ok())
+                        .unwrap_or(0);
+                    if status != 200 {
+                        err_out = Some("HTTP OTA returned non-200 status");
+                        break;
+                    }
+                    for line in hdr_str.lines().skip(1) {
+                        if let Some((k, v)) = line.split_once(':') {
+                            if k.trim().eq_ignore_ascii_case("content-length") {
+                                expected_len = v.trim().parse::<u32>().ok();
+                            }
+                        }
+                    }
+                    headers_done = true;
+                    let body_part = &hdr_buf[pos + 4..];
+                    if !body_part.is_empty() {
+                        if let Err(e) = on_chunk(body_part) {
+                            err_out = Some(e);
+                            break;
+                        }
+                        total_body = total_body.saturating_add(body_part.len() as u32);
+                    }
+                    hdr_buf.clear();
+                    hdr_buf.shrink_to_fit();
+                } else if hdr_buf.len() > 4096 {
+                    err_out = Some("HTTP response headers too large");
+                    break;
+                }
+            } else {
+                if let Err(e) = on_chunk(&chunk_buf) {
+                    err_out = Some(e);
+                    break;
+                }
+                total_body = total_body.saturating_add(chunk_buf.len() as u32);
+            }
+        }
+
+        if let Some(exp) = expected_len {
+            if total_body >= exp {
+                break;
+            }
+        }
+        if finished {
+            break;
+        }
+        if chunk_buf.is_empty() {
+            task::sleep_until_us(hal::now_us().saturating_add(5_000));
+        }
+    }
+
+    {
+        let _g = acquire_net();
+        if let Some(eng) = unsafe { engine_mut().as_mut() } {
+            let sock = eng.sockets.get_mut::<tcp::Socket>(handle);
+            sock.abort();
+            eng.poll_once();
+            eng.sockets.remove(handle);
+        }
+    }
+
+    if let Some(e) = err_out {
+        return Err(e);
+    }
+    if !headers_done || total_body == 0 {
+        return Err("HTTP OTA stream returned empty payload");
+    }
+    Ok(total_body)
+}
+
 const NTP_UNIX_DELTA: u64 = 2_208_988_800;
 
 pub fn ntp_sync(server: &str, timeout_ms: u32) -> Result<u64, &'static str> {

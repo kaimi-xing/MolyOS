@@ -13,9 +13,9 @@
 
 use core::panic::PanicInfo;
 use core::ptr::{read_volatile, write_volatile};
-use core::sync::atomic::{AtomicU32, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
-use moly_core::hal::{self, BoardCaps, BoardInfo, BoardOps, MOLY_HAL_ABI_V1};
+use moly_core::hal::{self, BoardCaps, BoardInfo, BoardOps, Uart1Ops, UartExtStatus, MOLY_HAL_ABI_V1};
 use moly_core::println;
 
 // ARM V2M-MPS2 AN385 hardware definitions
@@ -26,6 +26,14 @@ const UART0_STATE: usize = UART0_BASE + 0x04;
 const UART0_CTRL: usize = UART0_BASE + 0x08;
 const UART0_INTCLEAR: usize = UART0_BASE + 0x0C;
 const UART0_BAUDDIV: usize = UART0_BASE + 0x10;
+
+// ARM CMSDK APB UART1 @ 0x4000_5000 (NVIC IRQ 2 RX, IRQ 3 TX) — MolyLink / inter-MCU bus
+const UART1_BASE: usize = 0x4000_5000;
+const UART1_DATA: usize = UART1_BASE + 0x00;
+const UART1_STATE: usize = UART1_BASE + 0x04;
+const UART1_CTRL: usize = UART1_BASE + 0x08;
+const UART1_INTCLEAR: usize = UART1_BASE + 0x0C;
+const UART1_BAUDDIV: usize = UART1_BASE + 0x10;
 
 // ARMv7-M NVIC registers
 const NVIC_ISER0: usize = 0xE000_E100;
@@ -70,11 +78,11 @@ pub static VECTOR_TABLE: [VectorEntry; 47] = [
     VectorEntry { reserved: 0 },                  // #13 Reserved     (0x34)
     VectorEntry { handler: PendSV_Handler },      // #14 PendSV       (0x38)
     VectorEntry { handler: SysTick_Handler },     // #15 SysTick      (0x3C)
-    // External NVIC IRQs 0..31 (UART0 RX = IRQ 0 @ 0x40, UART0 TX = IRQ 1 @ 0x44)
+    // External NVIC IRQs 0..31 (UART0 RX/TX = IRQ 0/1, UART1 RX/TX = IRQ 2/3)
     VectorEntry { handler: UART0_IRQHandler },
     VectorEntry { handler: UART0_IRQHandler },
-    VectorEntry { handler: Default_Handler },
-    VectorEntry { handler: Default_Handler },
+    VectorEntry { handler: UART1_IRQHandler },
+    VectorEntry { handler: UART1_IRQHandler },
     VectorEntry { handler: Default_Handler },
     VectorEntry { handler: Default_Handler },
     VectorEntry { handler: Default_Handler },
@@ -203,6 +211,101 @@ pub unsafe extern "C" fn UART0_IRQHandler() {
 }
 
 // ---------------------------------------------------------------------------
+// 1b. ARM CMSDK APB UART1 Driver (`0x4000_5000`, NVIC IRQ 2/3) — MolyLink Bus
+// ---------------------------------------------------------------------------
+
+static UART1_ENABLED: AtomicBool = AtomicBool::new(false);
+static UART1_BAUD: AtomicU32 = AtomicU32::new(115_200);
+
+fn uart1_on(baud: u32, _tx: Option<u8>, _rx: Option<u8>) -> Result<UartExtStatus, &'static str> {
+    let b = baud.clamp(1_200, 1_500_000);
+    let div = (SYSCLK_HZ / b).max(16);
+    unsafe {
+        write_volatile(UART1_CTRL as *mut u32, 0);
+        write_volatile(UART1_BAUDDIV as *mut u32, div);
+        write_volatile(UART1_INTCLEAR as *mut u32, 0x0F);
+        write_volatile(UART1_CTRL as *mut u32, (1 << 0) | (1 << 1) | (1 << 3));
+
+        // NVIC priority 0x40 for IRQ 2 & 3
+        let ipr0 = read_volatile(NVIC_IPR0 as *const u32);
+        write_volatile(
+            NVIC_IPR0 as *mut u32,
+            (ipr0 & 0x0000_FFFF) | (0x40 << 24) | (0x40 << 16),
+        );
+        write_volatile(NVIC_ISER0 as *mut u32, (1 << 2) | (1 << 3));
+    }
+    UART1_BAUD.store(b, Ordering::Release);
+    UART1_ENABLED.store(true, Ordering::Release);
+    Ok(uart1_status())
+}
+
+fn uart1_off() {
+    UART1_ENABLED.store(false, Ordering::Release);
+    unsafe {
+        write_volatile(UART1_CTRL as *mut u32, 0);
+        write_volatile(UART1_INTCLEAR as *mut u32, 0x0F);
+    }
+}
+
+fn uart1_set_loopback(_enable: bool) -> Result<(), &'static str> {
+    Err("CMSDK UART1 hardware loopback not supported")
+}
+
+fn uart1_write_byte(b: u8) -> Result<(), &'static str> {
+    if !UART1_ENABLED.load(Ordering::Acquire) {
+        return Err("UART1 is off");
+    }
+    unsafe {
+        while (read_volatile(UART1_STATE as *const u32) & 0x01) != 0 {}
+        write_volatile(UART1_DATA as *mut u32, b as u32);
+    }
+    Ok(())
+}
+
+fn uart1_read_byte() -> Option<u8> {
+    if !UART1_ENABLED.load(Ordering::Acquire) {
+        return None;
+    }
+    unsafe {
+        if (read_volatile(UART1_STATE as *const u32) & 0x02) != 0 {
+            Some((read_volatile(UART1_DATA as *const u32) & 0xFF) as u8)
+        } else {
+            None
+        }
+    }
+}
+
+fn uart1_status() -> UartExtStatus {
+    UartExtStatus {
+        enabled: UART1_ENABLED.load(Ordering::Acquire),
+        baud: UART1_BAUD.load(Ordering::Acquire),
+        tx_pin: 0,
+        rx_pin: 1,
+        loopback: false,
+    }
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn UART1_IRQHandler() {
+    loop {
+        write_volatile(UART1_INTCLEAR as *mut u32, 0x0F);
+        moly_core::uart1::on_rx_irq();
+        if (read_volatile(UART1_STATE as *const u32) & 0x02) == 0 {
+            break;
+        }
+    }
+}
+
+static MPS2_UART1_OPS: Uart1Ops = Uart1Ops {
+    on: uart1_on,
+    off: uart1_off,
+    set_loopback: uart1_set_loopback,
+    write_byte: uart1_write_byte,
+    read_byte: uart1_read_byte,
+    status: uart1_status,
+};
+
+// ---------------------------------------------------------------------------
 // 2. Software PRNG & HAL v1 Board Registration
 // ---------------------------------------------------------------------------
 
@@ -246,7 +349,7 @@ fn start_first_task(first_sp: usize) -> ! {
 
 static MPS2_AN385_BOARD: BoardOps = BoardOps {
     abi_version: MOLY_HAL_ABI_V1,
-    caps: BoardCaps::NONE,
+    caps: BoardCaps(BoardCaps::UART1),
     info: board_info,
     heap_region,
     irq_save_disable: moly_arch_arm_cm::irq_save_disable,
@@ -261,7 +364,7 @@ static MPS2_AN385_BOARD: BoardOps = BoardOps {
     uart_read_byte,
     reboot: moly_arch_arm_cm::aircr_system_reset,
     gpio: None,
-    uart1: None,
+    uart1: Some(&MPS2_UART1_OPS),
     spi: None,
     pwm: None,
     i2c: None,
@@ -270,6 +373,7 @@ static MPS2_AN385_BOARD: BoardOps = BoardOps {
     wdt: None,
     wireless: None,
     power: None,
+    ota: None,
 };
 
 fn mps2_boot() -> ! {

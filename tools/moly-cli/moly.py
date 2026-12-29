@@ -30,7 +30,7 @@ import zlib
 from pathlib import Path
 from typing import Optional
 
-CLI_VERSION = "1.4.0"
+CLI_VERSION = "1.5.0"
 MFS_SLOT_SIZE = 16 * 1024
 MFS_HEADER_SIZE = 128
 MAX_MFS_FILE_SIZE = 4 * MFS_SLOT_SIZE - MFS_HEADER_SIZE  # 65,408 B (MolyFS v2)

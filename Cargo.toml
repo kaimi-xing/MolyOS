@@ -13,11 +13,13 @@ members = [
     "boards/qemu-virt",
     "boards/mps2-an385",
     "boards/sifive-u",
+    "boards/stm32f4-nucleo",
+    "boards/rp2350-pico2",
 ]
 default-members = ["boards/esp32c3"]
 
 [workspace.package]
-version = "1.4.0"
+version = "1.5.0"
 edition = "2021"
 authors = ["kaimi-xing"]
 license = "MIT OR Apache-2.0"

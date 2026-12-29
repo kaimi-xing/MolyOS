@@ -25,6 +25,7 @@ jobs:
       - name: Verify Moly Studio & CLI Python syntax
         run: |
           python3 -m py_compile tools/moly-studio/server.py
+          python3 -m py_compile tools/moly-studio/cluster_bus.py
           python3 -m py_compile tools/moly-cli/moly.py
 
   multi-arch-qemu:
@@ -99,7 +100,12 @@ jobs:
             exit 1
           fi
 
-      - name: Gate 5 — 64-bit SiFive Freedom U540 (29 tests)
+      - name: Gate 5b — Verify Real-Hardware ARM BSPs (STM32F4 Nucleo-64 & RP2350 Pico 2)
+        run: |
+          CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo build --release --target thumbv7m-none-eabi -p moly-board-stm32f4-nucleo
+          CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo build --release --target thumbv7m-none-eabi -p moly-board-rp2350-pico2
+
+      - name: Gate 5 — 64-bit SiFive Freedom U540 (30 tests)
         run: |
           set -o pipefail
           if ! bash test-sifive-u.sh 2>&1 | tee /tmp/gate5.log; then
@@ -146,13 +152,14 @@ jobs:
       - name: Build Moly OS ESP32-C3 kernel (release)
         run: cargo build -p moly-board-esp32c3 --release
 
-      - name: Package 4 MiB ESP32-C3 Flash image
+      - name: Package Dual-Slot A/B 4 MiB ESP32-C3 Flash image + raw OTA app
         run: |
           mkdir -p release-dist
           ELF="target/riscv32imc-unknown-none-elf/release/moly-esp32c3"
           cp "$ELF" release-dist/moly-esp32c3.elf
-          espflash save-image --chip esp32c3 --flash-size 4mb --merge "$ELF" release-dist/moly-esp32c3-flash.bin
-          (cd release-dist && sha256sum moly-esp32c3-flash.bin moly-esp32c3.elf > SHA256SUMS.txt)
+          espflash save-image --chip esp32c3 --flash-size 4mb --partition-table boards/esp32c3/partitions.csv --merge "$ELF" release-dist/moly-esp32c3-flash.bin
+          espflash save-image --chip esp32c3 "$ELF" release-dist/moly-esp32c3-app.bin
+          (cd release-dist && sha256sum moly-esp32c3-flash.bin moly-esp32c3-app.bin moly-esp32c3.elf > SHA256SUMS.txt)
           ls -lh release-dist
 
       - name: Upload workflow artifact
@@ -169,14 +176,15 @@ jobs:
           cat > release-dist/RELEASE_NOTES.md <<EOF
           ## Moly OS ${GITHUB_REF_NAME} — Cross-Architecture Bare-Metal Rust IoT OS
 
-          Pre-built 4 MiB merged Flash image for **Seeed Studio XIAO ESP32-C3**, ESP32-C3 DevKitM-1, Wokwi, and Espressif QEMU.
+          Pre-built Dual-Slot A/B 4 MiB merged Flash image (\`moly-esp32c3-flash.bin\`) and wireless OTA app binary (\`moly-esp32c3-app.bin\`) for **Seeed Studio XIAO ESP32-C3**, ESP32-C3 DevKitM-1, Wokwi, and Espressif QEMU.
 
-          ### Highlights
-          - **Modular Cargo \`[features]\` Microkernel (\`28.7 KiB\` Bare Footprint)**: Opt-in \`shell\` / \`repl\` / \`mapp\` features statically gated in CI — bare microkernel compiles to \`28.7 KiB\`, headless \`.mapp\` node to \`88.5 KiB\` (measured on ARM Cortex-M3), while default dev builds keep full Shell + REPL + Wasm32 sandbox.
-          - **4 MiB Flash Map & \`MolyFS v2\` (1 MiB @ \`0x300000\`, Up to 64 KiB Multi-Slot Extents)**: 1,504 KiB \`app_0\` + 1,504 KiB reserved \`app_1\` (for future A/B kernel OTA rollback) + 1,024 KiB \`MolyFS v2\` (64 × 16 KiB slots, 1..4 contiguous slots/file, full occupancy bitmap, 4 KiB streaming COW, NVS KV preserved at \`0x9000\`).
-          - **Cross-Chip Self-Organizing Wasm32 \`.mapp\` Sandbox + \`moly-sdk\` + \`moly-cli\`**: Expanded host ABI with \`board::caps/name/arch\`, direct inter-MCU \`uart1\`, blocking \`ipc\`, and bidirectional \`http\`/\`mqtt\`. The exact same compiled Rust binary auto-detects \`GATEWAY\` on ESP32-C3 and \`WORKER\` on ARM Cortex-M3 / RV32 / 64-bit RV64! Plus standalone \`tools/moly-cli/moly.py\` (\`new\` / \`build\` / \`push\` / \`info\`) for multi-file Cargo projects.
-          - **Native Single-Chip Wireless (Zero FreeRTOS / Zero ESP-IDF)**: 2.4 GHz Wi-Fi (WPA2/WPA3) + \`smoltcp\` TCP/IP/DHCP/DNS/UDP/HTTP/1.1 + SNTP + pure-Rust MQTT 3.1.1 + BLE 5.0 scanner & beacon advertiser + \`HAL v1\` \`PowerOps\` (clock-scaled WFI light sleep & RTC timer deep sleep).
-          - **Moly Studio ${GITHUB_REF_NAME} Trilingual Workbench (\`EN / 中文 / 日本語\`)**: Official SVG logo & favicon, 1-click flashing, **🦀 Build & Run \`.mapp\`**, 4-board QEMU hot-switching, auto-refreshing task explorer, Wi-Fi/KV/NTP/BLE/MQTT console, cable-free LAN OTA (up to 64 KiB), and real-time HTML5 Canvas telemetry chart.
+          ### Highlights (${GITHUB_REF_NAME})
+          - **\`MolyLink v1\` CRC16 Inter-MCU Protocol & 3-ISA Heterogeneous Cluster**: Framed CRC16-CCITT protocol over 3-wire \`UART1\` (\`link on/serve/ping/cmd/telemetry\`, Shell + REPL + \`moly-sdk::link\`), with real IRQ-driven \`UART1\` added to ARM Cortex-M3 & 64-bit SiFive FU540. Verified live in \`test-cluster.sh\` with ESP32-C3 (RV32) + ARM Cortex-M3 + 64-bit SiFive FU540 exchanging CRC16 pings, remote hardware GPIO RPC, and telemetry fan-in to \`MolyFS v2\` \`logbuf\` simultaneously.
+          - **Dual-Slot A/B Kernel Wireless OTA & Rollback (\`ota_0\` / \`ota_1\` / \`otadata\`)**: Brick-proof ESP-IDF-native dual-slot partition table (\`nvs\` @ \`0x9000\` & \`molyfs\` @ \`0x300000\` preserved!), hardware MMU active-slot detection, 4 KiB streaming HTTP/HTTPS TLS 1.3 \`ota fetch\`, \`ota clone\`, \`ota switch\`, \`ota confirm\`, and \`ota rollback\`.
+          - **Pure \`no_std\` Rust BLE 5.0 GATT NUS Server & Phone Wi-Fi Provisioning**: Zero NimBLE/Bluedroid — direct VHCI ACL + L2CAP + ATT Nordic UART Service (\`ble gatt on\`), allowing iOS/Android nRF Connect apps to provision Wi-Fi (\`wifi:<ssid>:<pass>\`) straight into Flash KV wirelessly.
+          - **6 Target Boards Across 3 CPU ISAs**: Added compiling real-hardware BSPs for **STM32 Nucleo-64 (\`boards/stm32f4-nucleo\`)** and **Raspberry Pi Pico 2 (\`boards/rp2350-pico2\` with native RP2350 \`PICOBIN IMAGE_DEF\`)**, joining ESP32-C3, QEMU RV32 \`virt\`, ARM Cortex-M3 \`MPS2-AN385\`, and 64-bit SiFive \`FU540\`.
+          - **Pure \`no_std\` Rust TLS 1.3 (\`https://\` & \`mqtts://\`) + Field Resilience (\`logbuf\` + \`wifi ensure\`)**: Zero C crypto libraries, 0 B idle RAM overhead, persistent offline ring-log spooling, and \`mapp-field-node\` store-and-forward telemetry.
+          - **Moly Studio ${GITHUB_REF_NAME} Trilingual Workbench**: New **Cluster / 3-ISA Virtual Crossbar Bus** tab, \`/ota/kernel/moly-esp32c3-app.bin\` LAN kernel OTA server, 1-click flashing, **🦀 Build & Run \`.mapp\`**, and real-time Canvas telemetry chart.
 
           ### One-Click Flash via Moly Studio
           Run \`python tools/moly-studio/server.py\` (or \`moly-studio.bat\`) → **GitHub Updates** → **Check** → **Download** \`moly-esp32c3-flash.bin\` → **Flash to ESP32-C3**.
@@ -184,6 +192,7 @@ jobs:
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             gh release upload "${GITHUB_REF_NAME}" \
               release-dist/moly-esp32c3-flash.bin \
+              release-dist/moly-esp32c3-app.bin \
               release-dist/moly-esp32c3.elf \
               release-dist/SHA256SUMS.txt \
               --clobber
@@ -194,6 +203,7 @@ jobs:
           else
             gh release create "${GITHUB_REF_NAME}" \
               release-dist/moly-esp32c3-flash.bin \
+              release-dist/moly-esp32c3-app.bin \
               release-dist/moly-esp32c3.elf \
               release-dist/SHA256SUMS.txt \
               --title "Moly OS ${GITHUB_REF_NAME}" \

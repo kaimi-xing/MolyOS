@@ -8,6 +8,7 @@ use crate::gpio;
 use crate::hal::{GpioEdge, GpioMode};
 use crate::i2c;
 use crate::ipc;
+use crate::link;
 use crate::pwm;
 use crate::spi;
 use crate::uart;
@@ -449,6 +450,135 @@ pub(super) fn cmd_ipc() {
     println!("----------------------------------------------");
     for c in list {
         println!("{:<20} {:<8} {:<8} {}", c.name, c.queued, c.total_sent, c.dropped);
+    }
+}
+
+pub(super) fn cmd_link(rest: &str) {
+    let mut parts = rest.splitn(2, char::is_whitespace);
+    let sub = parts.next().unwrap_or("status");
+    let arg = parts.next().unwrap_or("").trim();
+
+    match sub {
+        "" | "status" => {
+            let st = link::status();
+            println!("\x1b[1;36m=== MolyLink v1 (CRC16 Inter-MCU Bus) ===\x1b[0m");
+            println!("  Node ID    : {}", st.node_id);
+            println!("  UART1 Link : {}", if st.enabled { "ON" } else { "OFF" });
+            println!(
+                "  Responder  : {} (auto-spool={})",
+                if st.serving { "SERVING (bg)" } else { "IDLE" },
+                if st.auto_spool { "ON" } else { "OFF" }
+            );
+            println!(
+                "  Counters   : TX={} RX={} CRC_ERR={} INBOX={}",
+                st.tx_frames, st.rx_frames, st.crc_errors, st.inbox_len
+            );
+        }
+        "on" => {
+            let baud: u32 = arg.parse().unwrap_or(115_200);
+            match link::on(baud) {
+                Ok(u) => println!(
+                    "\x1b[32m[link]\x1b[0m MolyLink ON @ {} baud (node_id='{}')",
+                    u.baud,
+                    link::node_id()
+                ),
+                Err(e) => println!("\x1b[31m[link] Error:\x1b[0m {}", e),
+            }
+        }
+        "off" => {
+            link::off();
+            println!("\x1b[33m[link]\x1b[0m MolyLink OFF");
+        }
+        "serve" => {
+            if arg == "stop" || arg == "off" {
+                link::stop_serve();
+                println!("\x1b[33m[link]\x1b[0m Responder stopped");
+                return;
+            }
+            if arg == "spool" {
+                link::set_auto_spool(true);
+            }
+            match link::serve_bg() {
+                Ok(tid) => println!(
+                    "\x1b[32m[link]\x1b[0m Responder online as '{}' (task #{}, auto-spool={})",
+                    link::node_id(),
+                    tid,
+                    if link::status().auto_spool { "ON" } else { "OFF" }
+                ),
+                Err(e) => println!("\x1b[31m[link] Error:\x1b[0m {}", e),
+            }
+        }
+        "ping" => {
+            let mut it = arg.split_whitespace();
+            let target = it.next().unwrap_or("*");
+            let timeout_ms: u64 = it.next().and_then(|s| s.parse().ok()).unwrap_or(1500);
+            uart::set_foreground_busy(true);
+            let res = link::ping(target, timeout_ms, Some(uart::foreground_cancel_flag()));
+            uart::set_foreground_busy(false);
+            match res {
+                Ok((f, rtt_us)) => println!(
+                    "\x1b[32m[link]\x1b[0m PONG from '{}' ({}.{} ms): {}",
+                    f.topic,
+                    rtt_us / 1000,
+                    (rtt_us % 1000) / 100,
+                    f.payload
+                ),
+                Err(e) => println!("\x1b[31m[link] Error:\x1b[0m {}", e),
+            }
+        }
+        "cmd" => {
+            let mut it = arg.splitn(2, char::is_whitespace);
+            let (Some(target), Some(remote_cmd)) = (it.next(), it.next()) else {
+                println!("Usage: link cmd <node_id|*> <info|uptime|mem|gpio ...|adc ...>");
+                return;
+            };
+            uart::set_foreground_busy(true);
+            let res = link::send_cmd(target, remote_cmd.trim(), 2000, Some(uart::foreground_cancel_flag()));
+            uart::set_foreground_busy(false);
+            match res {
+                Ok(f) => println!("\x1b[32m[link resp]\x1b[0m {} => {}", f.topic, f.payload),
+                Err(e) => println!("\x1b[31m[link] Error:\x1b[0m {}", e),
+            }
+        }
+        "send" => {
+            let mut it = arg.splitn(2, char::is_whitespace);
+            let (Some(topic), Some(payload)) = (it.next(), it.next()) else {
+                println!("Usage: link send <topic> <payload>");
+                return;
+            };
+            match link::send_data(topic, payload.trim()) {
+                Ok(seq) => println!("\x1b[32m[link]\x1b[0m Sent DATA seq={} ({} => {})", seq, topic, payload.trim()),
+                Err(e) => println!("\x1b[31m[link] Error:\x1b[0m {}", e),
+            }
+        }
+        "telemetry" | "tele" => {
+            let mut it = arg.splitn(2, char::is_whitespace);
+            let (Some(topic), Some(payload)) = (it.next(), it.next()) else {
+                println!("Usage: link telemetry <src> <payload>");
+                return;
+            };
+            match link::send_telemetry(topic, payload.trim()) {
+                Ok(seq) => println!("\x1b[32m[link]\x1b[0m Sent TELEMETRY seq={} ({})", seq, topic),
+                Err(e) => println!("\x1b[31m[link] Error:\x1b[0m {}", e),
+            }
+        }
+        "recv" => {
+            let timeout_ms: u64 = arg.parse().unwrap_or(2000);
+            uart::set_foreground_busy(true);
+            let res = link::recv_frame(timeout_ms, Some(uart::foreground_cancel_flag()));
+            uart::set_foreground_busy(false);
+            match res {
+                Ok(Some(f)) => println!(
+                    "\x1b[32m[link rx]\x1b[0m kind={} seq={} {} => {}",
+                    f.kind, f.seq, f.topic, f.payload
+                ),
+                Ok(None) => println!("[link] (timeout, no frame)"),
+                Err(e) => println!("\x1b[31m[link] Error:\x1b[0m {}", e),
+            }
+        }
+        _ => println!(
+            "Usage: link status | on [baud] | off | serve [spool|stop] | ping [node] | cmd <node> <cmd> | send <topic> <msg> | telemetry <src> <msg> | recv [ms]"
+        ),
     }
 }
 

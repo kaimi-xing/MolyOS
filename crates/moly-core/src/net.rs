@@ -7,7 +7,9 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-pub use crate::hal::{BleAdvStatus, BleDevice, HttpResponse, MqttStatus, WifiApInfo, WifiStatus};
+pub use crate::hal::{
+    BleAdvStatus, BleDevice, BleGattStatus, HttpResponse, MqttStatus, WifiApInfo, WifiStatus,
+};
 use crate::{fs, hal, kv, task, uart};
 
 pub fn format_mac(m: [u8; 6]) -> String {
@@ -172,6 +174,22 @@ pub fn ble_adv_stop() -> Result<(), &'static str> {
 
 pub fn ble_adv_status() -> BleAdvStatus {
     hal::ble_adv_status()
+}
+
+pub fn ble_gatt_start(name: &str) -> Result<BleGattStatus, &'static str> {
+    hal::ble_gatt_start(name)
+}
+
+pub fn ble_gatt_stop() -> Result<(), &'static str> {
+    hal::ble_gatt_stop()
+}
+
+pub fn ble_gatt_send(data: &[u8]) -> Result<usize, &'static str> {
+    hal::ble_gatt_send(data)
+}
+
+pub fn ble_gatt_status() -> BleGattStatus {
+    hal::ble_gatt_status()
 }
 
 pub fn ntp_sync(server: &str, timeout_ms: u32) -> Result<u64, &'static str> {

@@ -43,7 +43,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-STUDIO_VERSION = "1.4.0"
+STUDIO_VERSION = "1.5.0"
 MAX_MFS_FILE_SIZE = 65408  # MolyFS v2: up to 4 contiguous 16 KiB slots (~64 KiB)
 STUDIO_DIR = Path(__file__).resolve().parent
 STATIC_DIR = STUDIO_DIR / "static"
@@ -1468,8 +1468,163 @@ class QemuManager:
         return self.status()
 
 
+class ClusterBusManager:
+    """Manages the 3-ISA Heterogeneous QEMU Virtual Crossbar Bus (`cluster_bus.py`)."""
+
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.proc: Optional[subprocess.Popen] = None
+        self.running = False
+        self.nodes: list[dict[str, Any]] = []
+        self.bus_bytes = 0
+        self.bus_frames = 0
+        self.log: list[str] = []
+        self._req_seq = 0
+        self._pending: dict[int, queue.Queue] = {}
+        self._ready_ev = threading.Event()
+        self._start_err: Optional[str] = None
+
+    def _reader_loop(self, proc: subprocess.Popen) -> None:
+        assert proc.stdout is not None
+        try:
+            for raw in proc.stdout:
+                line = raw.decode("utf-8", errors="replace").strip()
+                if not line:
+                    continue
+                try:
+                    msg = json.loads(line)
+                except Exception:
+                    continue
+                mtype = msg.get("type")
+                if mtype == "ready":
+                    with self.lock:
+                        self.running = True
+                        self.nodes = msg.get("nodes", [])
+                        self.bus_bytes = int(msg.get("bus_bytes", 0))
+                        self.bus_frames = int(msg.get("bus_frames", 0))
+                    self._ready_ev.set()
+                elif mtype == "error":
+                    self._start_err = msg.get("msg", "Cluster startup failed")
+                    self._ready_ev.set()
+                elif mtype == "reply":
+                    rid = msg.get("req_id")
+                    with self.lock:
+                        if "nodes" in msg:
+                            self.nodes = msg["nodes"]
+                        if "bus_bytes" in msg:
+                            self.bus_bytes = int(msg["bus_bytes"])
+                        if "bus_frames" in msg:
+                            self.bus_frames = int(msg["bus_frames"])
+                        q = self._pending.pop(rid, None)
+                    if q is not None:
+                        q.put(msg)
+        finally:
+            with self.lock:
+                self.running = False
+                for q in self._pending.values():
+                    q.put({"ok": False, "error": "Cluster daemon exited"})
+                self._pending.clear()
+            self._ready_ev.set()
+
+    def status(self) -> dict[str, Any]:
+        with self.lock:
+            alive = self.running and self.proc is not None and self.proc.poll() is None
+            return {
+                "running": alive,
+                "bus_bytes": self.bus_bytes,
+                "bus_frames": self.bus_frames,
+                "nodes": list(self.nodes) if alive else [],
+                "log": list(self.log[-24:]),
+            }
+
+    def start(self) -> dict[str, Any]:
+        with self.lock:
+            if self.running and self.proc is not None and self.proc.poll() is None:
+                return self.status()
+        self.stop()
+        self._ready_ev.clear()
+        self._start_err = None
+        proc = subprocess.Popen(
+            [
+                "wsl",
+                "-d",
+                WSL_DISTRO,
+                "--cd",
+                str(PROJECT_ROOT),
+                "--",
+                "python3",
+                "tools/moly-studio/cluster_bus.py",
+            ],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        )
+        with self.lock:
+            self.proc = proc
+            self.log = ["[cluster] Booting ESP32-C3 (RV32) + ARM Cortex-M3 + SiFive U540 (RV64)..."]
+        threading.Thread(target=self._reader_loop, args=(proc,), daemon=True).start()
+        if not self._ready_ev.wait(timeout=35.0):
+            self.stop()
+            raise HTTPException(status_code=504, detail="3-ISA Cluster boot timed out")
+        if self._start_err:
+            err = self._start_err
+            self.stop()
+            raise HTTPException(status_code=500, detail=err)
+        with self.lock:
+            self.log.append("[cluster] 3-ISA Virtual Crossbar Bus ONLINE (ESP32-C3 + ARM-CM3 + SiFive-U)")
+        bridge.broadcast({"type": "sys", "level": "info", "msg": "3-ISA Virtual Cluster ONLINE (RV32 + ARM Cortex-M3 + RV64)"})
+        return self.status()
+
+    def send_cmd(self, node: str, command: str) -> dict[str, Any]:
+        with self.lock:
+            if not self.running or self.proc is None or self.proc.poll() is not None or self.proc.stdin is None:
+                raise HTTPException(status_code=400, detail="Virtual Cluster is not running (click Start 3-ISA Cluster first)")
+            self._req_seq += 1
+            rid = self._req_seq
+            q: queue.Queue = queue.Queue()
+            self._pending[rid] = q
+            payload = json.dumps({"op": "cmd", "req_id": rid, "node": node, "command": command, "wait": 1.2}) + "\n"
+            self.proc.stdin.write(payload.encode("utf-8"))
+            self.proc.stdin.flush()
+        try:
+            reply = q.get(timeout=8.0)
+        except queue.Empty:
+            raise HTTPException(status_code=504, detail="Cluster RPC timed out")
+        if not reply.get("ok"):
+            raise HTTPException(status_code=400, detail=reply.get("error", "Cluster RPC failed"))
+        out = reply.get("output", "")
+        with self.lock:
+            self.log.append(f"[{node}] > {command}")
+            if out:
+                for ln in out.splitlines()[:4]:
+                    self.log.append(f"  {ln}")
+            self.log = self.log[-40:]
+        return {"ok": True, "node": node, "command": command, "output": out, "cluster": self.status()}
+
+    def stop(self) -> dict[str, Any]:
+        proc = None
+        with self.lock:
+            proc = self.proc
+            self.proc = None
+            self.running = False
+            self.nodes = []
+        if proc is not None:
+            try:
+                if proc.stdin:
+                    proc.stdin.write(b'{"op":"stop"}\n')
+                    proc.stdin.flush()
+                proc.wait(timeout=3.0)
+            except Exception:
+                try:
+                    proc.terminate()
+                except Exception:
+                    pass
+        return self.status()
+
+
 bridge = TerminalBridge()
 qemu_mgr = QemuManager()
+cluster_mgr = ClusterBusManager()
 
 
 @asynccontextmanager
@@ -1480,6 +1635,7 @@ async def _lifespan(_app: FastAPI):
     finally:
         bridge.disconnect("Server shutting down")
         qemu_mgr.stop()
+        cluster_mgr.stop()
 
 
 app = FastAPI(title="Moly Studio", version=STUDIO_VERSION, lifespan=_lifespan)
@@ -1508,6 +1664,15 @@ async def api_info() -> dict[str, Any]:
     }
 
 
+@app.get("/ota/kernel/moly-esp32c3-app.bin")
+async def serve_kernel_ota_app() -> FileResponse:
+    """Serve raw dual-slot ESP32-C3 kernel image for wireless `ota fetch http://<ip>:8765/ota/kernel/moly-esp32c3-app.bin`."""
+    app_bin = BUILD_DIR / "moly-esp32c3-app.bin"
+    if not app_bin.exists():
+        raise HTTPException(status_code=404, detail="build/moly-esp32c3-app.bin not found (run WSL2 build first)")
+    return FileResponse(app_bin, media_type="application/octet-stream", filename="moly-esp32c3-app.bin")
+
+
 @app.get("/ota/{filename}")
 async def serve_lan_ota(filename: str) -> PlainTextResponse:
     """Serve staged .moly script over LAN HTTP for cable-free `fs fetch` OTA updates."""
@@ -1522,6 +1687,31 @@ async def serve_lan_ota(filename: str) -> PlainTextResponse:
 @app.get("/api/board/info")
 async def api_board_info() -> dict[str, Any]:
     return await asyncio.to_thread(bridge.board_info)
+
+
+@app.get("/api/cluster/status")
+async def api_cluster_status() -> dict[str, Any]:
+    return cluster_mgr.status()
+
+
+@app.post("/api/cluster/start")
+async def api_cluster_start() -> dict[str, Any]:
+    return await asyncio.to_thread(cluster_mgr.start)
+
+
+@app.post("/api/cluster/stop")
+async def api_cluster_stop() -> dict[str, Any]:
+    return await asyncio.to_thread(cluster_mgr.stop)
+
+
+class ClusterCmdReq(BaseModel):
+    node: str = "esp32c3"
+    command: str = "link ping arm-cm3"
+
+
+@app.post("/api/cluster/cmd")
+async def api_cluster_cmd(req: ClusterCmdReq) -> dict[str, Any]:
+    return await asyncio.to_thread(cluster_mgr.send_cmd, req.node, req.command)
 
 
 @app.get("/api/wireless/status")

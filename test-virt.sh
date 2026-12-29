@@ -6,7 +6,7 @@ export PATH="$HOME/.cargo/bin:$PATH"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/moly-os-target}"
 ELF="$CARGO_TARGET_DIR/riscv32imc-unknown-none-elf/release/moly-qemu-virt"
 
-echo "=== [1/2] Building Moly OS v1.4.0 for Generic RISC-V 32 QEMU virt ==="
+echo "=== [1/2] Building Moly OS v1.5.0 for Generic RISC-V 32 QEMU virt ==="
 cd "$PROJECT_DIR"
 cargo build --release -p moly-board-qemu-virt
 
@@ -81,7 +81,7 @@ def check(name, cond, detail=""):
 
 try:
     ok, boot_txt = read_until("moly> ", timeout=8.0)
-    check("V1-Boot-Banner", ok and "Moly OS v1.4.0" in boot_txt and "QEMU RISC-V 32 virt" in boot_txt, boot_txt[-300:])
+    check("V1-Boot-Banner", ok and "Moly OS v1.5.0" in boot_txt and "QEMU RISC-V 32 virt" in boot_txt, boot_txt[-300:])
     check("V1-CoreOnly-Caps", "Core-Only (UART0/Timer/Heap)" in boot_txt and "MolyFS: disabled" in boot_txt, boot_txt[-300:])
 
     ok, out = send_cmd("info")

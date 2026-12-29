@@ -482,3 +482,77 @@ pub(super) fn cmd_json(rest: &str) {
     }
 }
 
+pub(super) fn cmd_ota(rest: &str) {
+    let mut parts = rest.splitn(2, char::is_whitespace);
+    let sub = parts.next().unwrap_or("status");
+    let arg = parts.next().unwrap_or("").trim();
+
+    match sub {
+        "" | "status" => match hal::ota_status() {
+            Some(st) => {
+                println!("\x1b[1;36m=== Dual-Slot A/B Kernel OTA ===\x1b[0m");
+                println!(
+                    "  Active Slot   : ota_{} @ 0x{:06x} ({} KiB)",
+                    st.active_slot,
+                    st.active_offset,
+                    st.slot_size / 1024
+                );
+                println!(
+                    "  Inactive Slot : ota_{} @ 0x{:06x} ({})",
+                    st.inactive_slot,
+                    st.inactive_offset,
+                    if st.inactive_valid {
+                        "VALID image ready"
+                    } else {
+                        "empty / uninitialized"
+                    }
+                );
+                println!("  OTA Seq/State : seq={} ({})", st.ota_seq, st.state);
+            }
+            None => println!("\x1b[33m[ota]\x1b[0m Dual-slot kernel OTA unsupported on this board"),
+        },
+        "clone" => {
+            println!("[ota] Cloning active kernel image into inactive slot...");
+            match hal::ota_clone_to_inactive() {
+                Ok(bytes) => println!(
+                    "\x1b[32m[ota]\x1b[0m Cloned & verified {} B into inactive slot (ready for `ota switch`)",
+                    bytes
+                ),
+                Err(e) => println!("\x1b[31m[ota] Error:\x1b[0m {}", e),
+            }
+        }
+        "fetch" => {
+            if arg.is_empty() {
+                println!("Usage: ota fetch <http(s)://host/moly-esp32c3-app.bin>");
+                return;
+            }
+            match hal::ota_stage_from_url(arg) {
+                Ok(bytes) => println!(
+                    "\x1b[32m[ota]\x1b[0m Staged {} B into inactive slot & armed otadata — run `reboot` to activate!",
+                    bytes
+                ),
+                Err(e) => println!("\x1b[31m[ota] Error:\x1b[0m {}", e),
+            }
+        }
+        "switch" => match hal::ota_switch_slot() {
+            Ok(slot) => println!(
+                "\x1b[32m[ota]\x1b[0m Next boot switched to ota_{} — run `reboot` to activate!",
+                slot
+            ),
+            Err(e) => println!("\x1b[31m[ota] Error:\x1b[0m {}", e),
+        },
+        "confirm" => match hal::ota_confirm() {
+            Ok(slot) => println!("\x1b[32m[ota]\x1b[0m Confirmed active slot ota_{} as VALID", slot),
+            Err(e) => println!("\x1b[31m[ota] Error:\x1b[0m {}", e),
+        },
+        "rollback" => match hal::ota_rollback() {
+            Ok(slot) => println!(
+                "\x1b[33m[ota]\x1b[0m Rolled back boot target to ota_{} — run `reboot`!",
+                slot
+            ),
+            Err(e) => println!("\x1b[31m[ota] Error:\x1b[0m {}", e),
+        },
+        _ => println!("Usage: ota status | clone | fetch <http(s)://...> | switch | confirm | rollback"),
+    }
+}
+

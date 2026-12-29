@@ -1,0 +1,25 @@
+[package]
+name = "moly-board-rp2350-pico2"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Raspberry Pi Pico 2 (RP2350 ARM Cortex-M33) Board Support Package for Moly OS"
+
+[[bin]]
+name = "moly-rp2350-pico2"
+path = "src/main.rs"
+test = false
+bench = false
+
+[features]
+default = ["shell", "repl", "mapp"]
+shell = ["moly-core/shell"]
+repl = ["moly-core/repl"]
+mapp = ["moly-core/mapp"]
+
+[dependencies]
+moly-core = { path = "../../crates/moly-core", default-features = false }
+moly-arch-arm-cm = { path = "../../crates/moly-arch-arm-cm" }
+moly-app = { path = "../../crates/moly-app" }

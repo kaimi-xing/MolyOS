@@ -471,6 +471,9 @@ extern "C" fn vhci_notify_recv(data: *mut u8, len: u16) -> c_int {
         return 0;
     }
     let pkt = unsafe { core::slice::from_raw_parts(data, len as usize) };
+    // Forward HCI ACL / Connection events to pure-Rust BLE GATT NUS server (non-blocking)
+    crate::radio::ble_gatt::on_hci_packet_from_vhci(pkt);
+
     // HCI Event = 0x04, Command Complete = 0x0E: [0x04, 0x0E, plen, num_pkts, op_lo, op_hi, status, ...]
     if pkt[0] == 0x04 && pkt[1] == 0x0E && pkt.len() >= 7 {
         let opcode = u16::from_le_bytes([pkt[4], pkt[5]]);
@@ -534,7 +537,22 @@ static VHCI_CB: VhciHostCallbacks = VhciHostCallbacks {
     notify_host_recv: vhci_notify_recv,
 };
 
-fn send_hci_cmd(cmd: &[u8]) -> Result<(), &'static str> {
+pub(crate) fn send_raw_hci_packet(pkt: &[u8]) -> Result<(), &'static str> {
+    let deadline = timer::now_us().saturating_add(1_000_000);
+    while timer::now_us() < deadline {
+        if unsafe { API_vhci_host_check_send_available() } {
+            VHCI_TX_READY.store(false, Ordering::Release);
+            unsafe {
+                API_vhci_host_send_packet(pkt.as_ptr(), pkt.len() as u16);
+            }
+            return Ok(());
+        }
+        task::sleep_until_us(timer::now_us().saturating_add(5_000));
+    }
+    Err("BLE VHCI ACL send timeout")
+}
+
+pub(crate) fn send_hci_cmd(cmd: &[u8]) -> Result<(), &'static str> {
     let expected_opcode = if cmd.len() >= 3 && cmd[0] == 0x01 {
         Some(u16::from_le_bytes([cmd[1], cmd[2]]))
     } else {
@@ -631,7 +649,7 @@ fn default_bt_config() -> esp_bt_controller_config_t {
 // 3. Shared BTDM Controller Lifecycle Helpers
 // ---------------------------------------------------------------------------
 
-fn ensure_btdm_up() -> Result<(), &'static str> {
+pub(crate) fn ensure_btdm_up() -> Result<(), &'static str> {
     if BTDM_RUNNING.load(Ordering::Acquire) {
         return Ok(());
     }
@@ -690,7 +708,7 @@ fn ensure_btdm_up() -> Result<(), &'static str> {
     Ok(())
 }
 
-fn teardown_btdm() {
+pub(crate) fn teardown_btdm() {
     let saved = moly_arch_riscv32::irq_save_disable();
     let was_running = BTDM_RUNNING.load(Ordering::Relaxed);
     BTDM_RUNNING.store(false, Ordering::Relaxed);

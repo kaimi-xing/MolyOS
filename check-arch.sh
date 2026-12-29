@@ -8,7 +8,7 @@ FAIL=0
 pass() { echo "  [PASS] $1"; }
 fail() { echo "  [FAIL] $1"; FAIL=$((FAIL + 1)); }
 
-echo "=== Moly OS v1.4.0 Static Architecture & Hygiene Guard ==="
+echo "=== Moly OS v1.5.0 Static Architecture & Hygiene Guard ==="
 
 # 1. Shared crates & non-Espressif boards MUST NOT depend on Espressif PAC/radio blobs
 for toml in \
@@ -22,7 +22,9 @@ for toml in \
     crates/moly-sdk/Cargo.toml \
     boards/qemu-virt/Cargo.toml \
     boards/mps2-an385/Cargo.toml \
-    boards/sifive-u/Cargo.toml; do
+    boards/sifive-u/Cargo.toml \
+    boards/stm32f4-nucleo/Cargo.toml \
+    boards/rp2350-pico2/Cargo.toml; do
     if grep -E 'esp32|esp-wifi-sys|esp-hal' "$toml" >/dev/null 2>&1; then
         fail "Chip dependency leaked into $toml"
     else

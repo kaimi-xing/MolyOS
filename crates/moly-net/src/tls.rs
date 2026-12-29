@@ -436,6 +436,107 @@ pub fn https_request(
     Ok(raw)
 }
 
+/// Stream a large HTTPS (TLS 1.3) response body (e.g., 1 MiB kernel OTA image) chunk-by-chunk
+/// without buffering the entire payload in SRAM.
+pub fn https_download_stream(
+    host: &str,
+    target_ip: Ipv4Address,
+    port: u16,
+    req_bytes: &[u8],
+    timeout_ms: u32,
+    on_chunk: &mut dyn FnMut(&[u8]) -> Result<(), &'static str>,
+) -> Result<u32, &'static str> {
+    let deadline = hal::now_us().saturating_add((timeout_ms.max(30_000) as u64) * 1_000);
+    let handle = open_tcp_socket(target_ip, port, deadline)?;
+    let _sock_guard = SocketCleanupGuard::new(handle);
+
+    let mut read_buf = vec![0u8; TLS_READ_BUF_SIZE];
+    let mut write_buf = vec![0u8; TLS_WRITE_BUF_SIZE];
+    let stream = SmolTcpStream::new(handle, deadline, true);
+    let mut tls: Box<TlsConnection<'_, SmolTcpStream, Aes128GcmSha256>> =
+        Box::new(TlsConnection::new(stream, &mut read_buf, &mut write_buf));
+
+    let config = TlsConfig::new()
+        .with_server_name(host)
+        .enable_rsa_signatures();
+    let provider = UnsecureProvider::new::<Aes128GcmSha256>(HwRng);
+    tls.open(TlsContext::new(&config, provider))
+        .map_err(map_tls_err)?;
+
+    let mut off = 0usize;
+    while off < req_bytes.len() {
+        let n = tls.write(&req_bytes[off..]).map_err(map_tls_err)?;
+        if n == 0 {
+            return Err("TLS write stalled");
+        }
+        off += n;
+    }
+    tls.flush().map_err(map_tls_err)?;
+
+    let mut hdr_buf: Vec<u8> = Vec::with_capacity(512);
+    let mut headers_done = false;
+    let mut expected_len: Option<u32> = None;
+    let mut total_body: u32 = 0;
+    let mut tmp = [0u8; 512];
+
+    loop {
+        match tls.read(&mut tmp) {
+            Ok(0) => break,
+            Ok(n) => {
+                if !headers_done {
+                    hdr_buf.extend_from_slice(&tmp[..n]);
+                    if let Some(pos) = hdr_buf.windows(4).position(|w| w == b"\r\n\r\n") {
+                        let hdr_str = core::str::from_utf8(&hdr_buf[..pos]).unwrap_or("");
+                        let status: u16 = hdr_str
+                            .lines()
+                            .next()
+                            .and_then(|l| l.split_whitespace().nth(1))
+                            .and_then(|c| c.parse().ok())
+                            .unwrap_or(0);
+                        if status != 200 {
+                            return Err("HTTPS OTA returned non-200 status");
+                        }
+                        for line in hdr_str.lines().skip(1) {
+                            if let Some((k, v)) = line.split_once(':') {
+                                if k.trim().eq_ignore_ascii_case("content-length") {
+                                    expected_len = v.trim().parse::<u32>().ok();
+                                }
+                            }
+                        }
+                        headers_done = true;
+                        let body_part = &hdr_buf[pos + 4..];
+                        if !body_part.is_empty() {
+                            on_chunk(body_part)?;
+                            total_body = total_body.saturating_add(body_part.len() as u32);
+                        }
+                        hdr_buf.clear();
+                        hdr_buf.shrink_to_fit();
+                    } else if hdr_buf.len() > 4096 {
+                        return Err("HTTPS response headers too large");
+                    }
+                } else {
+                    on_chunk(&tmp[..n])?;
+                    total_body = total_body.saturating_add(n as u32);
+                }
+                if let Some(exp) = expected_len {
+                    if total_body >= exp {
+                        break;
+                    }
+                }
+            }
+            Err(TlsError::ConnectionClosed) => break,
+            Err(TlsError::IoError) if total_body > 0 => break,
+            Err(e) => return Err(map_tls_err(e)),
+        }
+    }
+
+    let _ = tls.close();
+    if !headers_done || total_body == 0 {
+        return Err("HTTPS OTA stream returned empty payload");
+    }
+    Ok(total_body)
+}
+
 // ---------------------------------------------------------------------------
 // 5. MQTTS (MQTT 3.1.1 over Persistent TLS 1.3 Session)
 // ---------------------------------------------------------------------------

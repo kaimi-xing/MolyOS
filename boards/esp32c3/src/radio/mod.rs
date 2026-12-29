@@ -8,6 +8,7 @@
 //! ESP32-C3's 400 KiB internal SRAM while leaving >150 KiB free for user scripts & `smoltcp`.
 
 pub mod ble;
+pub mod ble_gatt;
 pub mod compat;
 pub mod net;
 pub mod phy;

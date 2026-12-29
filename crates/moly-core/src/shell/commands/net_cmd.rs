@@ -359,7 +359,53 @@ pub(super) fn cmd_ble(rest: &str) {
                 _ => println!("Usage: ble adv start <name> [interval_ms] [mfg_hex] | ble adv stop"),
             }
         }
-        _ => println!("Usage: ble scan [ms] | ble adv start <name> [interval_ms] [mfg_hex] | ble adv stop | ble status"),
+        "gatt" => {
+            let action = parts.next().unwrap_or("status");
+            match action {
+                "on" | "start" => {
+                    let name = parts.next().unwrap_or("MolyOS-BLE");
+                    match net::ble_gatt_start(name) {
+                        Ok(st) => println!(
+                            "\x1b[32m[ble-gatt]\x1b[0m NUS Server ON: '{}' (MAC {}, UUID 6E400001-... — connect via nRF Connect)",
+                            st.name,
+                            net::format_mac(st.mac)
+                        ),
+                        Err(e) => println!("\x1b[31m[ble-gatt] Error:\x1b[0m {}", e),
+                    }
+                }
+                "off" | "stop" => match net::ble_gatt_stop() {
+                    Ok(()) => println!("\x1b[33m[ble-gatt]\x1b[0m NUS Server OFF (2.4 GHz radio released)"),
+                    Err(e) => println!("\x1b[31m[ble-gatt] Error:\x1b[0m {}", e),
+                },
+                "send" => {
+                    let msg: Vec<&str> = parts.collect();
+                    let payload = msg.join(" ");
+                    if payload.is_empty() {
+                        println!("Usage: ble gatt send <message>");
+                        return;
+                    }
+                    match net::ble_gatt_send(payload.as_bytes()) {
+                        Ok(n) => println!("\x1b[32m[ble-gatt]\x1b[0m Notified {} B to connected client", n),
+                        Err(e) => println!("\x1b[31m[ble-gatt] Error:\x1b[0m {}", e),
+                    }
+                }
+                "status" => {
+                    let st = net::ble_gatt_status();
+                    println!(
+                        "[ble-gatt] {} | name='{}' | client={} | notify={} | RX={} TX={} | MAC={}",
+                        if st.running { "ON (NUS)" } else { "OFF" },
+                        st.name,
+                        if st.connected { "CONNECTED" } else { "waiting" },
+                        if st.notify_enabled { "ON" } else { "OFF" },
+                        st.rx_count,
+                        st.tx_count,
+                        net::format_mac(st.mac)
+                    );
+                }
+                _ => println!("Usage: ble gatt on [name] | off | send <msg> | status"),
+            }
+        }
+        _ => println!("Usage: ble scan [ms] | ble adv start/stop | ble gatt on/off/send/status | ble status"),
     }
 }
 

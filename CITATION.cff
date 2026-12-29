@@ -6,7 +6,7 @@ authors:
   - name: "kaimi-xing"
 repository-code: "https://github.com/kaimi-xing/MolyOS"
 url: "https://github.com/kaimi-xing/MolyOS"
-abstract: "A modular, zero-dependency no_std Rust preemptive IoT operating system across RISC-V 32 (ESP32-C3 / QEMU virt), ARM Cortex-M, and 64-bit RISC-V, featuring a 1000 Hz priority+RR scheduler, zero-FreeRTOS native Wi-Fi/BLE/HTTPS/MQTTS (pure-Rust TLS 1.3)/LAN OTA, power-safe copy-on-write MolyFS v2 with persistent offline ring-log spooling, a live Rust-Lite hardware REPL, and a cross-architecture WebAssembly (.mapp) sandbox."
+abstract: "A modular, zero-dependency no_std Rust preemptive IoT operating system across 6 boards and 3 CPU ISAs (ESP32-C3 / QEMU virt RV32, ARM Cortex-M3/M4/M33 including STM32 Nucleo-64 & Raspberry Pi Pico 2, and 64-bit SiFive RV64), featuring a 1000 Hz scheduler, zero-FreeRTOS native Wi-Fi/BLE GATT NUS/HTTPS & MQTTS (pure-Rust TLS 1.3), Dual-Slot A/B Kernel OTA, MolyLink CRC16 inter-MCU clustering, power-safe MolyFS v2 with offline logbuf spooling, live Rust-Lite REPL, and a cross-architecture Wasm32 (.mapp) sandbox."
 keywords:
   - rust
   - no-std
@@ -23,5 +23,5 @@ keywords:
 # repository is dual-licensed MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
 license: MIT
 doi: "10.5281/zenodo.25716295"
-version: "1.4.0"
+version: "1.5.0"
 date-released: "2026-12-29"

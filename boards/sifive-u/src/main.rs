@@ -14,11 +14,12 @@
 use core::arch::{asm, global_asm};
 use core::panic::PanicInfo;
 use core::ptr::{read_volatile, write_volatile};
-use core::sync::atomic::{AtomicU32, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
 use moly_arch_riscv64::TrapFrame;
 use moly_core::hal::{
-    self, BoardCaps, BoardInfo, BoardOps, GpioEdge, GpioMode, GpioOps, MOLY_HAL_ABI_V1,
+    self, BoardCaps, BoardInfo, BoardOps, GpioEdge, GpioMode, GpioOps, Uart1Ops, UartExtStatus,
+    MOLY_HAL_ABI_V1,
 };
 use moly_core::println;
 use moly_core::task::{self, ReschedReason};
@@ -39,6 +40,14 @@ const UART0_RXCTRL: usize = UART0_BASE + 0x0C;
 const UART0_IE: usize = UART0_BASE + 0x10;
 const UART0_DIV: usize = UART0_BASE + 0x18;
 
+const UART1_BASE: usize = 0x1001_1000;
+const UART1_TXDATA: usize = UART1_BASE + 0x00;
+const UART1_RXDATA: usize = UART1_BASE + 0x04;
+const UART1_TXCTRL: usize = UART1_BASE + 0x08;
+const UART1_RXCTRL: usize = UART1_BASE + 0x0C;
+const UART1_IE: usize = UART1_BASE + 0x10;
+const UART1_DIV: usize = UART1_BASE + 0x18;
+
 const GPIO0_BASE: usize = 0x1006_0000;
 const GPIO_VALUE: usize = GPIO0_BASE + 0x00;
 const GPIO_INPUT_EN: usize = GPIO0_BASE + 0x04;
@@ -49,6 +58,7 @@ const GPIO_RISE_IE: usize = GPIO0_BASE + 0x18;
 const GPIO_FALL_IE: usize = GPIO0_BASE + 0x20;
 
 const UART0_IRQ: u32 = 4;
+const UART1_IRQ: u32 = 5;
 const GPIO_COUNT: u8 = 16;
 const TICK_HZ: u32 = 1000;
 const TICK_CYCLES: u64 = 1_000; // 1 ms @ 1 MHz CLINT RTC
@@ -123,6 +133,83 @@ fn uart_read_byte() -> Option<u8> {
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// 1b. SiFive UART1 Auxiliary Driver (`0x1001_1000`, PLIC IRQ 5) — MolyLink Bus
+// ---------------------------------------------------------------------------
+
+static UART1_ENABLED: AtomicBool = AtomicBool::new(false);
+static UART1_BAUD: AtomicU32 = AtomicU32::new(115_200);
+
+fn uart1_on(baud: u32, _tx: Option<u8>, _rx: Option<u8>) -> Result<UartExtStatus, &'static str> {
+    let b = baud.clamp(1_200, 2_000_000);
+    unsafe {
+        write_volatile(UART1_DIV as *mut u32, 16);
+        write_volatile(UART1_TXCTRL as *mut u32, 0x01);
+        write_volatile(UART1_RXCTRL as *mut u32, 0x01);
+        write_volatile(UART1_IE as *mut u32, 0x02);
+    }
+    UART1_BAUD.store(b, Ordering::Release);
+    UART1_ENABLED.store(true, Ordering::Release);
+    Ok(uart1_status())
+}
+
+fn uart1_off() {
+    UART1_ENABLED.store(false, Ordering::Release);
+    unsafe {
+        write_volatile(UART1_IE as *mut u32, 0);
+        write_volatile(UART1_TXCTRL as *mut u32, 0);
+        write_volatile(UART1_RXCTRL as *mut u32, 0);
+    }
+}
+
+fn uart1_set_loopback(_enable: bool) -> Result<(), &'static str> {
+    Err("SiFive UART1 hardware loopback not supported")
+}
+
+fn uart1_write_byte(b: u8) -> Result<(), &'static str> {
+    if !UART1_ENABLED.load(Ordering::Acquire) {
+        return Err("UART1 is off");
+    }
+    unsafe {
+        while (read_volatile(UART1_TXDATA as *const u32) & 0x8000_0000) != 0 {}
+        write_volatile(UART1_TXDATA as *mut u32, b as u32);
+    }
+    Ok(())
+}
+
+fn uart1_read_byte() -> Option<u8> {
+    if !UART1_ENABLED.load(Ordering::Acquire) {
+        return None;
+    }
+    unsafe {
+        let v = read_volatile(UART1_RXDATA as *const u32);
+        if (v & 0x8000_0000) == 0 {
+            Some((v & 0xFF) as u8)
+        } else {
+            None
+        }
+    }
+}
+
+fn uart1_status() -> UartExtStatus {
+    UartExtStatus {
+        enabled: UART1_ENABLED.load(Ordering::Acquire),
+        baud: UART1_BAUD.load(Ordering::Acquire),
+        tx_pin: 0,
+        rx_pin: 1,
+        loopback: false,
+    }
+}
+
+static SIFIVE_U_UART1: Uart1Ops = Uart1Ops {
+    on: uart1_on,
+    off: uart1_off,
+    set_loopback: uart1_set_loopback,
+    write_byte: uart1_write_byte,
+    read_byte: uart1_read_byte,
+    status: uart1_status,
+};
 
 // ---------------------------------------------------------------------------
 // 2. SiFive GPIO0 Hardware Driver (`0x1006_0000`, 16 Pins)
@@ -276,9 +363,13 @@ fn intr_init() {
     moly_arch_riscv64::install_trap_vector();
 
     unsafe {
-        // Enable UART0 (IRQ 4) in PLIC for Hart 0 M-mode (Context 0)
+        // Enable UART0 (IRQ 4) and UART1 (IRQ 5) in PLIC for Hart 0 M-mode (Context 0)
         write_volatile((PLIC_BASE + (UART0_IRQ as usize) * 4) as *mut u32, 1);
-        write_volatile(PLIC_M_ENABLE0 as *mut u32, 1u32 << UART0_IRQ);
+        write_volatile((PLIC_BASE + (UART1_IRQ as usize) * 4) as *mut u32, 1);
+        write_volatile(
+            PLIC_M_ENABLE0 as *mut u32,
+            (1u32 << UART0_IRQ) | (1u32 << UART1_IRQ),
+        );
         write_volatile(PLIC_M_THRESHOLD0 as *mut u32, 0);
 
         // Arm first 1 ms CLINT timer tick before enabling MTIE + MEIE
@@ -310,6 +401,9 @@ pub extern "C" fn __moly_board_trap_handler(
                 let irq = unsafe { read_volatile(PLIC_M_CLAIM0 as *const u32) };
                 let woke = if irq == UART0_IRQ {
                     moly_core::uart::on_rx_irq()
+                } else if irq == UART1_IRQ {
+                    moly_core::uart1::on_rx_irq();
+                    false
                 } else {
                     false
                 };
@@ -403,7 +497,7 @@ static SIFIVE_U_GPIO: GpioOps = GpioOps {
 
 static SIFIVE_U_BOARD: BoardOps = BoardOps {
     abi_version: MOLY_HAL_ABI_V1,
-    caps: BoardCaps(BoardCaps::GPIO),
+    caps: BoardCaps(BoardCaps::GPIO | BoardCaps::UART1),
     info: board_info,
     heap_region,
     irq_save_disable: moly_arch_riscv64::irq_save_disable,
@@ -418,7 +512,7 @@ static SIFIVE_U_BOARD: BoardOps = BoardOps {
     uart_read_byte,
     reboot: software_halt,
     gpio: Some(&SIFIVE_U_GPIO),
-    uart1: None,
+    uart1: Some(&SIFIVE_U_UART1),
     spi: None,
     pwm: None,
     i2c: None,
@@ -427,6 +521,7 @@ static SIFIVE_U_BOARD: BoardOps = BoardOps {
     wdt: None,
     wireless: None,
     power: None,
+    ota: None,
 };
 
 #[no_mangle]

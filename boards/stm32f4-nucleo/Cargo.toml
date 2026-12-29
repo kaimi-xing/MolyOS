@@ -1,0 +1,25 @@
+[package]
+name = "moly-board-stm32f4-nucleo"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "STM32 Nucleo-64 (STM32F401RE/F411RE/F446RE, ARM Cortex-M4) Board Support Package for Moly OS"
+
+[[bin]]
+name = "moly-stm32f4-nucleo"
+path = "src/main.rs"
+test = false
+bench = false
+
+[features]
+default = ["shell", "repl", "mapp"]
+shell = ["moly-core/shell"]
+repl = ["moly-core/repl"]
+mapp = ["moly-core/mapp"]
+
+[dependencies]
+moly-core = { path = "../../crates/moly-core", default-features = false }
+moly-arch-arm-cm = { path = "../../crates/moly-arch-arm-cm" }
+moly-app = { path = "../../crates/moly-app" }

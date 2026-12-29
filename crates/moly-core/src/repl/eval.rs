@@ -1115,6 +1115,100 @@ fn call_builtin(
             Ok(Val::Int(cleared as i64))
         }
 
+        // --- MolyLink v1 CRC16 inter-MCU protocol over UART1 ---
+        (Some("link"), "on") => {
+            let baud = args
+                .first()
+                .map(|v| v.as_i64())
+                .transpose()?
+                .unwrap_or(115_200)
+                .clamp(1_200, 2_000_000) as u32;
+            crate::link::on(baud)?;
+            Ok(Val::Str(crate::link::node_id()))
+        }
+        (Some("link"), "off") => {
+            crate::link::off();
+            Ok(Val::Unit)
+        }
+        (Some("link"), "node_id") => Ok(Val::Str(crate::link::node_id())),
+        (Some("link"), "serve") => {
+            let tid = crate::link::serve_bg()?;
+            Ok(Val::Int(tid as i64))
+        }
+        (Some("link"), "stop") => {
+            crate::link::stop_serve();
+            Ok(Val::Unit)
+        }
+        (Some("link"), "ping") => {
+            let target = args
+                .first()
+                .map(|v| v.as_str())
+                .transpose()?
+                .unwrap_or("*");
+            let timeout_ms = args
+                .get(1)
+                .map(|v| v.as_i64())
+                .transpose()?
+                .unwrap_or(1500)
+                .clamp(200, 15_000) as u64;
+            let (f, _rtt) = crate::link::ping(target, timeout_ms, cancel)?;
+            Ok(Val::Str(format!("{}:{}", f.topic, f.payload)))
+        }
+        (Some("link"), "cmd") => {
+            let target = args
+                .first()
+                .ok_or("usage: link::cmd(\"target\", \"command\"[, timeout_ms])")?
+                .as_str()?;
+            let command = args
+                .get(1)
+                .ok_or("usage: link::cmd(\"target\", \"command\"[, timeout_ms])")?
+                .as_str()?;
+            let timeout_ms = args
+                .get(2)
+                .map(|v| v.as_i64())
+                .transpose()?
+                .unwrap_or(2000)
+                .clamp(300, 15_000) as u64;
+            let f = crate::link::send_cmd(target, command, timeout_ms, cancel)?;
+            Ok(Val::Str(f.payload))
+        }
+        (Some("link"), "send") => {
+            let topic = args
+                .first()
+                .ok_or("usage: link::send(\"topic\", \"payload\")")?
+                .as_str()?;
+            let payload = args
+                .get(1)
+                .ok_or("usage: link::send(\"topic\", \"payload\")")?
+                .as_str()?;
+            let seq = crate::link::send_data(topic, payload)?;
+            Ok(Val::Int(seq as i64))
+        }
+        (Some("link"), "telemetry") => {
+            let topic = args
+                .first()
+                .ok_or("usage: link::telemetry(\"src\", \"payload\")")?
+                .as_str()?;
+            let payload = args
+                .get(1)
+                .ok_or("usage: link::telemetry(\"src\", \"payload\")")?
+                .as_str()?;
+            let seq = crate::link::send_telemetry(topic, payload)?;
+            Ok(Val::Int(seq as i64))
+        }
+        (Some("link"), "recv") => {
+            let timeout_ms = args
+                .first()
+                .map(|v| v.as_i64())
+                .transpose()?
+                .unwrap_or(1000)
+                .clamp(0, 30_000) as u64;
+            match crate::link::recv_frame(timeout_ms, cancel)? {
+                Some(f) => Ok(Val::Str(format!("{}|{}", f.topic, f.payload))),
+                None => Ok(Val::Str(String::new())),
+            }
+        }
+
         // --- Preemptive task control primitives ---
         (Some("task"), "ps") => {
             crate::shell::commands::dispatch("ps");

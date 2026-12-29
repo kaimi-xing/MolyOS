@@ -37,6 +37,7 @@ impl BoardCaps {
     pub const MQTT: u32 = 1 << 12;
     pub const BLE: u32 = 1 << 13;
     pub const POWER: u32 = 1 << 14;
+    pub const OTA: u32 = 1 << 15;
 
     #[inline]
     pub const fn contains(self, flag: u32) -> bool {
@@ -57,6 +58,7 @@ impl BoardCaps {
         if self.contains(Self::UART1) { parts.push("UART1"); }
         if self.contains(Self::WDT) { parts.push("WDT"); }
         if self.contains(Self::POWER) { parts.push("Power"); }
+        if self.contains(Self::OTA) { parts.push("OTA-A/B"); }
         if self.contains(Self::FLASH_FS) { parts.push("MolyFS"); }
         if parts.is_empty() {
             String::from("Core-Only (UART0/Timer/Heap)")
@@ -197,6 +199,32 @@ pub struct BleAdvStatus {
     pub mfg_len: usize,
 }
 
+/// Live status of the pure-Rust BLE GATT NUS wireless console & Wi-Fi provisioning server.
+#[derive(Debug, Clone, Default)]
+pub struct BleGattStatus {
+    pub running: bool,
+    pub connected: bool,
+    pub notify_enabled: bool,
+    pub name: String,
+    pub mac: [u8; 6],
+    pub rx_count: u32,
+    pub tx_count: u32,
+}
+
+/// Live status of Dual-Slot A/B Kernel OTA partitions (`ota_0` / `ota_1` / `otadata`).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct OtaStatus {
+    pub active_slot: u8,
+    pub active_offset: u32,
+    pub inactive_slot: u8,
+    pub inactive_offset: u32,
+    pub slot_size: u32,
+    pub ota_seq: u32,
+    pub state: &'static str,
+    pub pending_verify: bool,
+    pub inactive_valid: bool,
+}
+
 /// Live status of hardware power management, reset cause, and sleep counters.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct PowerStatus {
@@ -332,12 +360,25 @@ pub struct WirelessOps {
     pub ble_adv_start: fn(name: &str, interval_ms: u16, mfg_data: &[u8]) -> Result<BleAdvStatus, &'static str>,
     pub ble_adv_stop: fn() -> Result<(), &'static str>,
     pub ble_adv_status: fn() -> BleAdvStatus,
+    pub ble_gatt_start: fn(name: &str) -> Result<BleGattStatus, &'static str>,
+    pub ble_gatt_stop: fn() -> Result<(), &'static str>,
+    pub ble_gatt_send: fn(data: &[u8]) -> Result<usize, &'static str>,
+    pub ble_gatt_status: fn() -> BleGattStatus,
 }
 
 pub struct PowerOps {
     pub status: fn() -> PowerStatus,
     pub light_sleep_ms: fn(duration_ms: u32) -> Result<u64, &'static str>,
     pub deep_sleep_ms: fn(duration_ms: u32) -> Result<(), &'static str>,
+}
+
+pub struct OtaOps {
+    pub status: fn() -> OtaStatus,
+    pub clone_to_inactive: fn() -> Result<u32, &'static str>,
+    pub stage_from_url: fn(url: &str) -> Result<u32, &'static str>,
+    pub switch_slot: fn() -> Result<u8, &'static str>,
+    pub confirm: fn() -> Result<u8, &'static str>,
+    pub rollback: fn() -> Result<u8, &'static str>,
 }
 
 /// Top-level HAL v1 vtable implemented by every board support package (BSP).
@@ -381,6 +422,7 @@ pub struct BoardOps {
     pub wdt: Option<&'static WdtOps>,
     pub wireless: Option<&'static WirelessOps>,
     pub power: Option<&'static PowerOps>,
+    pub ota: Option<&'static OtaOps>,
 }
 
 static BOARD_PTR: AtomicPtr<BoardOps> = AtomicPtr::new(core::ptr::null_mut());
@@ -802,6 +844,32 @@ pub fn ble_adv_status() -> BleAdvStatus {
 }
 
 #[inline(always)]
+pub fn ble_gatt_start(name: &str) -> Result<BleGattStatus, &'static str> {
+    let ops = board().wireless.ok_or("BLE GATT unsupported on this board")?;
+    (ops.ble_gatt_start)(name)
+}
+
+#[inline(always)]
+pub fn ble_gatt_stop() -> Result<(), &'static str> {
+    let ops = board().wireless.ok_or("BLE GATT unsupported on this board")?;
+    (ops.ble_gatt_stop)()
+}
+
+#[inline(always)]
+pub fn ble_gatt_send(data: &[u8]) -> Result<usize, &'static str> {
+    let ops = board().wireless.ok_or("BLE GATT unsupported on this board")?;
+    (ops.ble_gatt_send)(data)
+}
+
+#[inline(always)]
+pub fn ble_gatt_status() -> BleGattStatus {
+    board()
+        .wireless
+        .map(|ops| (ops.ble_gatt_status)())
+        .unwrap_or_default()
+}
+
+#[inline(always)]
 pub fn wdt_enable(timeout_ms: u32) -> Result<WdtStatus, &'static str> {
     let ops = board().wdt.ok_or("Hardware WDT unsupported on this board")?;
     (ops.enable)(timeout_ms)
@@ -841,4 +909,39 @@ pub fn power_deep_sleep_ms(duration_ms: u32) -> Result<(), &'static str> {
         .power
         .ok_or("Hardware power management unsupported on this board")?;
     (ops.deep_sleep_ms)(duration_ms)
+}
+
+#[inline(always)]
+pub fn ota_status() -> Option<OtaStatus> {
+    board().ota.map(|ops| (ops.status)())
+}
+
+#[inline(always)]
+pub fn ota_clone_to_inactive() -> Result<u32, &'static str> {
+    let ops = board().ota.ok_or("Dual-slot kernel OTA unsupported on this board")?;
+    (ops.clone_to_inactive)()
+}
+
+#[inline(always)]
+pub fn ota_stage_from_url(url: &str) -> Result<u32, &'static str> {
+    let ops = board().ota.ok_or("Dual-slot kernel OTA unsupported on this board")?;
+    (ops.stage_from_url)(url)
+}
+
+#[inline(always)]
+pub fn ota_switch_slot() -> Result<u8, &'static str> {
+    let ops = board().ota.ok_or("Dual-slot kernel OTA unsupported on this board")?;
+    (ops.switch_slot)()
+}
+
+#[inline(always)]
+pub fn ota_confirm() -> Result<u8, &'static str> {
+    let ops = board().ota.ok_or("Dual-slot kernel OTA unsupported on this board")?;
+    (ops.confirm)()
+}
+
+#[inline(always)]
+pub fn ota_rollback() -> Result<u8, &'static str> {
+    let ops = board().ota.ok_or("Dual-slot kernel OTA unsupported on this board")?;
+    (ops.rollback)()
 }

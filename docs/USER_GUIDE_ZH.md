@@ -1,8 +1,8 @@
-# Moly OS v1.4.0 使用说明文档（用户手册）
+# Moly OS v1.5.0 使用说明文档（用户手册）
 
-> **跨架构裸机抢占式物联网操作系统 · 纯 Rust TLS 1.3 (`https://`/`mqtts://`) · 断网环形缓存 (`logbuf`) · `MolyFS v2` (1 MiB) · 标准 Rust Wasm32 沙箱 (`.mapp`) & `moly-cli` · Moly Studio v1.4.0 三语工作台**
+> **跨架构裸机抢占式物联网操作系统 · `MolyLink` 3 架构集群互联 · A/B 双槽内核 OTA 回滚 · 纯 Rust BLE GATT 配网 · 纯 Rust TLS 1.3 · `MolyFS v2` + `logbuf` · Wasm32 `.mapp` & `moly-cli` · Moly Studio v1.5.0**
 >
-> **版本**：`v1.4.0` ｜ **作者**：`kaimi-xing` ｜ **文档语言**：中文 / [English](USER_GUIDE_EN.md) ｜ **开发与移植**：[开发者文档（中文）](DEVELOPER_GUIDE_ZH.md) / [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md)
+> **版本**：`v1.5.0` ｜ **作者**：`kaimi-xing` ｜ **文档语言**：中文 / [English](USER_GUIDE_EN.md) ｜ **开发与移植**：[开发者文档（中文）](DEVELOPER_GUIDE_ZH.md) / [Developer Guide (EN)](DEVELOPER_GUIDE_EN.md)
 
 ---
 
@@ -428,10 +428,11 @@ python tools/moly-cli/moly.py push my-node --ota --run   # 经本地 Moly Studio
 
 | 起始地址 | 大小 | 用途 |
 | :--- | :--- | :--- |
-| `0x0000_0000` | `36 KiB` | Bootloader + 分区表 |
-| `0x0000_9000` | `24 KiB` | **Flash KV**（NVS 持久化键值存储，CRC32 校验，升级无损保留） |
-| `0x0001_0000` | `1,504 KiB` | **`app_0` 主内核槽**（当前 `v1.4.0` 全功能含纯 Rust TLS 1.3 固件约 `~907 KiB`，裕度充足） |
-| `0x0018_8000` | `1,504 KiB` | **`app_1` 预留槽**（为未来 A/B 双槽内核无线 OTA 自动回滚预留） |
+| `0x0000_0000` | `36 KiB` | Bootloader + 分区表（`boards/esp32c3/partitions.csv`） |
+| `0x0000_9000` | `24 KiB` | **Flash KV**（`nvs`，CRC32 校验，升级无损保留） |
+| `0x0000_F000` | `8 KiB` | **`otadata`**（2 × 4 KiB 乒乓槽位状态表，兼容官方 Bootloader） |
+| `0x0002_0000` | `1,472 KiB` | **`ota_0` 内核 A 槽**（`v1.5.0` 全功能固件约 `~948 KiB`） |
+| `0x0019_0000` | `1,472 KiB` | **`ota_1` 内核 B 槽**（双槽 A/B 无线内核 OTA 目标与回滚槽） |
 | `0x0030_0000` | `1,024 KiB` | **`MolyFS v2` 片上文件系统**（`64 × 16 KiB` 连续多块槽位，单文件最大 `65,408 B`） |
 
 ### 8.3 常见问题排查（FAQ）

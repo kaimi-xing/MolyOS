@@ -112,6 +112,9 @@
       'fs.tabTasks': '任务',
       'iot.tabWireless': '无线',
       'iot.tabTelemetry': '图表',
+      'iot.tabCluster': '集群',
+      'iot.clusterStart': '启动3板集群',
+      'iot.clusterStop': '停止',
       'iot.wifiScan': '扫描',
       'iot.ntpSync': 'NTP 对时',
       'iot.wifiOff': '关闭',
@@ -308,6 +311,9 @@
       'fs.tabTasks': 'タスク',
       'iot.tabWireless': '無線',
       'iot.tabTelemetry': '波形',
+      'iot.tabCluster': 'クラスタ',
+      'iot.clusterStart': '3板クラスタ起動',
+      'iot.clusterStop': '停止',
       'iot.wifiScan': 'スキャン',
       'iot.ntpSync': 'NTP 同期',
       'iot.wifiOff': 'OFF',
@@ -504,6 +510,9 @@
       'fs.tabTasks': 'Tasks',
       'iot.tabWireless': 'Wireless',
       'iot.tabTelemetry': 'Chart',
+      'iot.tabCluster': 'Cluster',
+      'iot.clusterStart': 'Start 3-ISA Bus',
+      'iot.clusterStop': 'Stop',
       'iot.wifiScan': 'Scan',
       'iot.ntpSync': 'NTP Sync',
       'iot.wifiOff': 'Off',
@@ -1464,10 +1473,12 @@
     $('tabTasks').classList.toggle('active', tab === 'tasks');
     if ($('tabWireless')) $('tabWireless').classList.toggle('active', tab === 'wireless');
     if ($('tabTelemetry')) $('tabTelemetry').classList.toggle('active', tab === 'telemetry');
+    if ($('tabCluster')) $('tabCluster').classList.toggle('active', tab === 'cluster');
     $('viewFiles').classList.toggle('hidden', tab !== 'files');
     $('viewTasks').classList.toggle('hidden', tab !== 'tasks');
     if ($('viewWireless')) $('viewWireless').classList.toggle('hidden', tab !== 'wireless');
     if ($('viewTelemetry')) $('viewTelemetry').classList.toggle('hidden', tab !== 'telemetry');
+    if ($('viewCluster')) $('viewCluster').classList.toggle('hidden', tab !== 'cluster');
     if (window.MolyStudio && window.MolyStudio.onTabActivated) {
       window.MolyStudio.onTabActivated(tab);
     }
@@ -1480,6 +1491,7 @@
   };
   if ($('tabWireless')) $('tabWireless').onclick = () => setExplorerTab('wireless');
   if ($('tabTelemetry')) $('tabTelemetry').onclick = () => setExplorerTab('telemetry');
+  if ($('tabCluster')) $('tabCluster').onclick = () => setExplorerTab('cluster');
 
   async function refreshFilesAndTasks(silent = false) {
     await refreshBoardFiles(silent);

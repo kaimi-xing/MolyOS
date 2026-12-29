@@ -109,10 +109,10 @@ def check(suite, desc, cond, detail=""):
     print(f"[{status}] {suite}: {desc}{extra}")
 
 # T1: Boot & system info
-boot_raw = read_for(1.5)
-boot_moly = boot_raw.split(b"Loaded app from partition at offset 0x10000")[-1]
+boot_raw = read_for(1.8)
+boot_moly = boot_raw.split(b"Loaded app from partition at offset 0x20000")[-1]
 boot_txt = boot_moly.decode("utf-8", errors="replace")
-check("T1-Boot", "ESP32-C3 ROM -> 2nd-stage -> Moly OS v1.4.0 booted", "Moly OS v1.4.0" in boot_txt and "moly>" in boot_txt, boot_txt[-200:])
+check("T1-Boot", "ESP32-C3 ROM -> 2nd-stage -> Moly OS v1.5.0 booted (ota_0 @ 0x20000)", "Moly OS v1.5.0" in boot_txt and "moly>" in boot_txt, boot_txt[-200:])
 check("T1-Boot", "Default plain-text mode emits 0 ANSI ESC bytes", b"\x1b" not in boot_moly)
 info_txt = cmd("info", 0.3).decode("utf-8", errors="replace")
 check("T1-Boot", "`info` reports ESP32-C3 160MHz / 400KiB / 1000Hz / HAL ABI v1.0", "ESP32-C3" in info_txt and "160 MHz" in info_txt and "1000 Hz" in info_txt and "HAL ABI     : v1.0" in info_txt)
@@ -619,6 +619,34 @@ if _hello_p.exists() and _trap_p.exists():
               and "PASS: zero leak & complete coalescing!" in mem_f,
               up_f[-120:] + ex_f[-280:] + st_f + mem_f[-120:])
 
+    # T38: v1.5.0 Dual-Slot A/B Kernel OTA (`ota_0 @ 0x20000` <-> `ota_1 @ 0x190000` real reboot & rollback!)
+    ota0 = cmd("ota status", 0.35).decode("utf-8", errors="replace")
+    ota_cl = cmd("ota clone", 4.5).decode("utf-8", errors="replace")
+    ota_sw = cmd("ota switch", 0.35).decode("utf-8", errors="replace")
+    ota_b1 = cmd("reboot", 2.2).decode("utf-8", errors="replace")
+    ota1 = cmd("ota status", 0.35).decode("utf-8", errors="replace")
+    ota_rb = cmd("ota rollback", 0.35).decode("utf-8", errors="replace")
+    ota_b2 = cmd("reboot", 2.2).decode("utf-8", errors="replace")
+    ota2 = cmd("ota status", 0.35).decode("utf-8", errors="replace")
+    check("T38-DualSlot-OTA-AB", "Dual-slot A/B OTA clones, switches `ota_0 -> ota_1` across reboot & rolls back cleanly",
+          "Active Slot   : ota_0 @ 0x020000" in ota0
+          and "Cloned & verified" in ota_cl
+          and "Next boot switched to ota_1" in ota_sw
+          and "offset 0x190000" in ota_b1
+          and "Active Slot   : ota_1 @ 0x190000" in ota1
+          and "offset 0x20000" in ota_b2
+          and "Active Slot   : ota_0 @ 0x020000" in ota2,
+          ota0 + ota_cl + ota1 + ota2)
+
+    # T39: v1.5.0 BLE GATT NUS Server guard & `MolyLink` status
+    bg_st = cmd("ble gatt status", 0.25).decode("utf-8", errors="replace")
+    bg_on = cmd("ble gatt on", 0.25).decode("utf-8", errors="replace")
+    lk_st = cmd("link status", 0.25).decode("utf-8", errors="replace")
+    check("T39-BleGatt-MolyLink", "`ble gatt` guards QEMU cleanly & `link status` reports esp32c3 CRC16 counters",
+          "[ble-gatt] OFF" in bg_st and "not emulated in QEMU" in bg_on
+          and "Node ID    : esp32c3" in lk_st and "CRC_ERR=0" in lk_st,
+          bg_st + bg_on + lk_st)
+
 stop_flag = True
 proc.terminate()
 try:
@@ -630,7 +658,7 @@ srv.close()
 
 passed = sum(1 for r in results if r[1] == "PASS")
 total = len(results)
-print(f"\n=== MOLY OS v1.4.0 REGRESSION SUITE: {passed}/{total} PASSED ===")
+print(f"\n=== MOLY OS v1.5.0 REGRESSION SUITE: {passed}/{total} PASSED ===")
 sys.exit(0 if passed == total else 1)
 PY
 rm -f "$TEST_FLASH"

@@ -17,6 +17,7 @@ use crate::hal::{self, GpioMode};
 use crate::i2c;
 use crate::ipc::{self, IpcMsg};
 use crate::kv;
+use crate::link;
 use crate::logbuf;
 use crate::mapp::parser::WasmVal;
 use crate::mapp::vm::LinearMemory;
@@ -574,6 +575,77 @@ pub fn invoke_host(
                 Err(_) => -1,
             };
             Ok(Some(WasmVal::I32(rc)))
+        }
+
+        // --- MolyLink v1 Inter-MCU CRC16 Cluster Protocol ---
+        "moly_link_on" => {
+            let baud = arg_i32(args, 0)?.clamp(1_200, 2_000_000) as u32;
+            let rc = if link::on(baud).is_ok() { 0 } else { -1 };
+            Ok(Some(WasmVal::I32(rc)))
+        }
+        "moly_link_off" => {
+            link::off();
+            Ok(Some(WasmVal::I32(0)))
+        }
+        "moly_link_node_id" => {
+            let out_ptr = arg_i32(args, 0)?;
+            let out_cap = arg_i32(args, 1)?;
+            let id = link::node_id();
+            Ok(Some(WasmVal::I32(write_guest_bytes(mem, out_ptr, out_cap, id.as_bytes())?)))
+        }
+        "moly_link_ping" => {
+            let target = String::from(read_guest_str(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?);
+            let out_ptr = arg_i32(args, 2)?;
+            let out_cap = arg_i32(args, 3)?;
+            let timeout_ms = arg_i32(args, 4)?.clamp(200, 15_000) as u64;
+            match link::ping(&target, timeout_ms, cancel) {
+                Ok((f, _rtt)) => {
+                    let s = format!("{}:{}", f.topic, f.payload);
+                    Ok(Some(WasmVal::I32(write_guest_bytes(mem, out_ptr, out_cap, s.as_bytes())?)))
+                }
+                Err(_) => Ok(Some(WasmVal::I32(-1))),
+            }
+        }
+        "moly_link_telemetry" => {
+            let topic = String::from(read_guest_str(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?);
+            let payload = String::from(read_guest_str(mem, arg_i32(args, 2)?, arg_i32(args, 3)?)?);
+            let rc = match link::send_telemetry(&topic, &payload) {
+                Ok(seq) => seq as i32,
+                Err(_) => -1,
+            };
+            Ok(Some(WasmVal::I32(rc)))
+        }
+        "moly_link_cmd" => {
+            let target = String::from(read_guest_str(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?);
+            let command = String::from(read_guest_str(mem, arg_i32(args, 2)?, arg_i32(args, 3)?)?);
+            let out_ptr = arg_i32(args, 4)?;
+            let out_cap = arg_i32(args, 5)?;
+            let timeout_ms = arg_i32(args, 6)?.clamp(300, 15_000) as u64;
+            match link::send_cmd(&target, &command, timeout_ms, cancel) {
+                Ok(f) => Ok(Some(WasmVal::I32(write_guest_bytes(
+                    mem,
+                    out_ptr,
+                    out_cap,
+                    f.payload.as_bytes(),
+                )?))),
+                Err(_) => Ok(Some(WasmVal::I32(-1))),
+            }
+        }
+        "moly_link_recv" => {
+            let topic_ptr = arg_i32(args, 0)?;
+            let topic_cap = arg_i32(args, 1)?;
+            let payload_ptr = arg_i32(args, 2)?;
+            let payload_cap = arg_i32(args, 3)?;
+            let timeout_ms = arg_i32(args, 4)?.clamp(0, 30_000) as u64;
+            match link::recv_frame(timeout_ms, cancel) {
+                Ok(Some(f)) => {
+                    let tn = write_guest_bytes(mem, topic_ptr, topic_cap, f.topic.as_bytes())? & 0x7FFF;
+                    let pn = write_guest_bytes(mem, payload_ptr, payload_cap, f.payload.as_bytes())? & 0xFFFF;
+                    Ok(Some(WasmVal::I32((tn << 16) | pn)))
+                }
+                Ok(None) => Ok(Some(WasmVal::I32(-1))),
+                Err(_) => Ok(Some(WasmVal::I32(-2))),
+            }
         }
 
         _ => Err(format!("unknown host import '{}::{}'", module, name)),

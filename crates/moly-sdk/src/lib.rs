@@ -179,6 +179,39 @@ pub mod raw {
         ) -> i32;
         pub fn moly_logbuf_pop(name_ptr: *const u8, name_len: i32, n: i32) -> i32;
         pub fn moly_logbuf_clear(name_ptr: *const u8, name_len: i32) -> i32;
+
+        pub fn moly_link_on(baud: i32) -> i32;
+        pub fn moly_link_off() -> i32;
+        pub fn moly_link_node_id(out_ptr: *mut u8, out_cap: i32) -> i32;
+        pub fn moly_link_ping(
+            target_ptr: *const u8,
+            target_len: i32,
+            out_ptr: *mut u8,
+            out_cap: i32,
+            timeout_ms: i32,
+        ) -> i32;
+        pub fn moly_link_telemetry(
+            topic_ptr: *const u8,
+            topic_len: i32,
+            payload_ptr: *const u8,
+            payload_len: i32,
+        ) -> i32;
+        pub fn moly_link_cmd(
+            target_ptr: *const u8,
+            target_len: i32,
+            cmd_ptr: *const u8,
+            cmd_len: i32,
+            out_ptr: *mut u8,
+            out_cap: i32,
+            timeout_ms: i32,
+        ) -> i32;
+        pub fn moly_link_recv(
+            topic_ptr: *mut u8,
+            topic_cap: i32,
+            payload_ptr: *mut u8,
+            payload_cap: i32,
+            timeout_ms: i32,
+        ) -> i32;
     }
 }
 
@@ -882,5 +915,92 @@ pub mod logbuf {
     pub fn clear(name: &str) -> Result<usize, ()> {
         let rc = unsafe { raw::moly_logbuf_clear(name.as_ptr(), name.len() as i32) };
         if rc >= 0 { Ok(rc as usize) } else { Err(()) }
+    }
+}
+
+/// `MolyLink v1` — Framed CRC16-CCITT inter-MCU cluster protocol over 3-wire `UART1`.
+pub mod link {
+    use super::raw;
+
+    pub fn on(baud: u32) -> Result<(), ()> {
+        if unsafe { raw::moly_link_on(baud as i32) } == 0 { Ok(()) } else { Err(()) }
+    }
+
+    pub fn off() {
+        unsafe { let _ = raw::moly_link_off(); }
+    }
+
+    pub fn node_id(buf: &mut [u8]) -> &str {
+        let n = unsafe { raw::moly_link_node_id(buf.as_mut_ptr(), buf.len() as i32) };
+        if n > 0 {
+            core::str::from_utf8(&buf[..(n as usize).min(buf.len())]).unwrap_or("moly-node")
+        } else {
+            "moly-node"
+        }
+    }
+
+    pub fn ping(target: &str, out: &mut [u8], timeout_ms: u32) -> Result<usize, ()> {
+        let rc = unsafe {
+            raw::moly_link_ping(
+                target.as_ptr(),
+                target.len() as i32,
+                out.as_mut_ptr(),
+                out.len() as i32,
+                timeout_ms as i32,
+            )
+        };
+        if rc >= 0 { Ok(rc as usize) } else { Err(()) }
+    }
+
+    pub fn telemetry(topic: &str, payload: &str) -> Result<u8, ()> {
+        let rc = unsafe {
+            raw::moly_link_telemetry(
+                topic.as_ptr(),
+                topic.len() as i32,
+                payload.as_ptr(),
+                payload.len() as i32,
+            )
+        };
+        if rc >= 0 { Ok(rc as u8) } else { Err(()) }
+    }
+
+    pub fn cmd(target: &str, command: &str, out: &mut [u8], timeout_ms: u32) -> Result<usize, ()> {
+        let rc = unsafe {
+            raw::moly_link_cmd(
+                target.as_ptr(),
+                target.len() as i32,
+                command.as_ptr(),
+                command.len() as i32,
+                out.as_mut_ptr(),
+                out.len() as i32,
+                timeout_ms as i32,
+            )
+        };
+        if rc >= 0 { Ok(rc as usize) } else { Err(()) }
+    }
+
+    pub fn recv(
+        topic_buf: &mut [u8],
+        payload_buf: &mut [u8],
+        timeout_ms: u32,
+    ) -> Result<Option<(usize, usize)>, ()> {
+        let rc = unsafe {
+            raw::moly_link_recv(
+                topic_buf.as_mut_ptr(),
+                topic_buf.len() as i32,
+                payload_buf.as_mut_ptr(),
+                payload_buf.len() as i32,
+                timeout_ms as i32,
+            )
+        };
+        if rc >= 0 {
+            let tn = ((rc as u32) >> 16) as usize;
+            let pn = ((rc as u32) & 0xFFFF) as usize;
+            Ok(Some((tn, pn)))
+        } else if rc == -1 {
+            Ok(None)
+        } else {
+            Err(())
+        }
     }
 }

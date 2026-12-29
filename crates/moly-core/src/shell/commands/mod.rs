@@ -99,6 +99,7 @@ fn dispatch_single(line: &str) {
         "time" => sys_cmd::cmd_time(rest),
         "wdt" => sys_cmd::cmd_wdt(rest),
         "power" => sys_cmd::cmd_power(rest),
+        "ota" => sys_cmd::cmd_ota(rest),
         "mem" => sys_cmd::cmd_mem(rest),
         "ps" | "tasks" => sys_cmd::cmd_ps(),
         "apps" => sys_cmd::cmd_apps(),
@@ -118,6 +119,7 @@ fn dispatch_single(line: &str) {
         "kill" => sys_cmd::cmd_kill(rest),
         "gpio" => hw_cmd::cmd_gpio(rest),
         "uart1" => hw_cmd::cmd_uart1_status(),
+        "link" => hw_cmd::cmd_link(rest),
         "pwm" => hw_cmd::cmd_pwm(rest),
         "i2c" => hw_cmd::cmd_i2c(rest),
         "spi" => hw_cmd::cmd_spi(rest),
@@ -170,8 +172,9 @@ fn cmd_help() {
     println!("  \x1b[33mwifi\x1b[0m on|off|scan|connect|ensure Native 2.4 GHz Wi-Fi STA + Flash KV + auto-reconnect");
     println!("  \x1b[33mnet\x1b[0m  udp|http get|http post    TCP/UDP/DNS/HTTP(S) TLS 1.3 client over Wi-Fi");
     println!("  \x1b[33mmqtt\x1b[0m connect|pub|sub|recv|close Native MQTT(S) 3.1.1 over TCP or TLS 1.3");
-    println!("  \x1b[33mble\x1b[0m  scan|adv start|adv stop   BLE 5.0 scanner & beacon advertiser");
+    println!("  \x1b[33mble\x1b[0m  scan|adv|gatt on/off/send BLE 5.0 scanner, beacon & GATT NUS provisioning");
     println!("  \x1b[33mpower\x1b[0m status|sleep|deep        Hardware power, reset cause, light/deep sleep");
+    println!("  \x1b[33mota\x1b[0m  status|clone|fetch|switch Dual-slot A/B kernel OTA & rollback");
     println!("  \x1b[33mwdt\x1b[0m  on <ms>|feed|off|status   Hardware watchdog timer (TIMG0 MWDT)");
     println!("  \x1b[33mjson\x1b[0m <dotted.key> <json>       Lightweight JSON path extractor");
     println!("  \x1b[33mgpio\x1b[0m mode|set|get|irq|wait     Real hardware GPIO & EXTI edge interrupts");
@@ -180,7 +183,7 @@ fn cmd_help() {
     println!("  \x1b[33mspi\x1b[0m  on|xfer|loopback|off      Hardware SPI2 master bus (Modes 0..3, full-duplex)");
     println!("  \x1b[33madc\x1b[0m  <pin> / \x1b[33mevt\x1b[0m <topic> <v>   12-bit calibrated ADC1 / structured JSONL telemetry");
     println!("  \x1b[33mkv\x1b[0m   list|get|set|del|clear    Persistent SPI Flash key-value store (survives reboot)");
-    println!("  \x1b[33mipc\x1b[0m  / \x1b[33muart1\x1b[0m / \x1b[33mrand\x1b[0m            IPC queues / UART1 status / hardware RNG");
+    println!("  \x1b[33mipc\x1b[0m  / \x1b[33muart1\x1b[0m / \x1b[33mlink\x1b[0m / \x1b[33mrand\x1b[0m    IPC queues / UART1 / MolyLink CRC16 cluster / RNG");
     println!("  \x1b[33mput\x1b[0m / \x1b[33mcalc\x1b[0m / \x1b[33mcolor\x1b[0m / \x1b[33mabayo\x1b[0m     Text / fixed-point calc / ANSI toggle / greeting");
     println!("  \x1b[33mclear\x1b[0m / \x1b[33mreboot\x1b[0m                 Clear screen / hardware reset");
 }
