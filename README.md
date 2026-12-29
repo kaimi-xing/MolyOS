@@ -23,6 +23,20 @@
 
 https://github.com/user-attachments/assets/21610b41-a161-41ea-9694-bf820c041090
 
+### Real-Silicon & 3-ISA Workbench Gallery (`v1.5.0`)
+
+<p align="center">
+  <img src="assets/showcase-studio-v15.png" width="100%" alt="Moly Studio v1.5.0 — Live ESP32-C3 Serial Console, 3-ISA MolyLink Virtual Bus (RV32 + ARM Cortex-M3 + RV64), and Standard Rust .mapp Editor" />
+  <br />
+  <em>Moly Studio v1.5.0 connected to real ESP32-C3 silicon (COM9) alongside the live 3-ISA MolyLink cluster (RV32 + ARM Cortex-M3 + 64-bit SiFive FU540) and standard <code>#![no_std]</code> Rust <code>.mapp</code> editor.</em>
+</p>
+
+<p align="center">
+  <img src="assets/showcase-ble-gatt.png" width="72%" alt="iOS nRF Connect discovering MolyOS-BLE pure no_std Rust GATT Nordic UART Service" />
+  <br />
+  <em>Zero-NimBLE, zero-FreeRTOS pure <code>no_std</code> Rust BLE 5.0 ATT/GATT server (Nordic UART Service) discovered and provisioned live from iOS nRF Connect.</em>
+</p>
+
 ---
 
 ## Why Moly OS?
