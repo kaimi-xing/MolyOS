@@ -118,7 +118,14 @@ fn uart_init() {
 
 fn uart_write_byte(b: u8) {
     unsafe {
-        while (read_volatile(UART0_TXDATA as *const u32) & 0x8000_0000) != 0 {}
+        let mut spins = 0u32;
+        while (read_volatile(UART0_TXDATA as *const u32) & 0x8000_0000) != 0 {
+            spins += 1;
+            if spins >= 1_000_000 {
+                return;
+            }
+            core::hint::spin_loop();
+        }
         write_volatile(UART0_TXDATA as *mut u32, b as u32);
     }
 }
@@ -171,8 +178,18 @@ fn uart1_write_byte(b: u8) -> Result<(), &'static str> {
     if !UART1_ENABLED.load(Ordering::Acquire) {
         return Err("UART1 is off");
     }
+    // Bounded wait: prevents indefinite hang if UART1 TX FIFO stays latched FULL
+    // (e.g., peer stalled or QEMU >= 9 `sifive_uart` with an unconnected serial1 backend).
+    let deadline = now_us().saturating_add(5_000);
     unsafe {
-        while (read_volatile(UART1_TXDATA as *const u32) & 0x8000_0000) != 0 {}
+        let mut spins = 0u32;
+        while (read_volatile(UART1_TXDATA as *const u32) & 0x8000_0000) != 0 {
+            spins += 1;
+            if spins >= 200_000 || now_us() >= deadline {
+                return Err("SiFive UART1 TX FIFO timeout");
+            }
+            core::hint::spin_loop();
+        }
         write_volatile(UART1_TXDATA as *mut u32, b as u32);
     }
     Ok(())

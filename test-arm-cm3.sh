@@ -76,7 +76,8 @@ def check(name, cond, detail=""):
         print(f"  [PASS] {name}")
     else:
         failed += 1
-        print(f"  [FAIL] {name} :: {detail}")
+        one_line = " | ".join(line.strip() for line in detail.splitlines() if line.strip())
+        print(f"  [FAIL] {name} :: {one_line}")
 
 try:
     ok, boot_txt = read_until("moly> ", timeout=12.0)
