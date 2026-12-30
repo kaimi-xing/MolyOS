@@ -475,11 +475,16 @@ pub(super) fn cmd_link(rest: &str) {
             );
         }
         "on" => {
-            let baud: u32 = arg.parse().unwrap_or(115_200);
-            match link::on(baud) {
+            let mut it = arg.split_whitespace();
+            let baud: u32 = it.next().and_then(|s| s.parse().ok()).unwrap_or(115_200);
+            let tx_pin: Option<u8> = it.next().and_then(|s| s.parse().ok());
+            let rx_pin: Option<u8> = it.next().and_then(|s| s.parse().ok());
+            match link::on_pins(baud, tx_pin, rx_pin) {
                 Ok(u) => println!(
-                    "\x1b[32m[link]\x1b[0m MolyLink ON @ {} baud (node_id='{}')",
+                    "\x1b[32m[link]\x1b[0m MolyLink ON @ {} baud (TX=GPIO{} RX=GPIO{}, node_id='{}')",
                     u.baud,
+                    u.tx_pin,
+                    u.rx_pin,
                     link::node_id()
                 ),
                 Err(e) => println!("\x1b[31m[link] Error:\x1b[0m {}", e),

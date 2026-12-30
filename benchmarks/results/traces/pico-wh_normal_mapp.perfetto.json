@@ -10,7 +10,46 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42686162,
+      "ts": 62300276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62301276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62302276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62303278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -23,7 +62,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42687160,
+      "ts": 62304276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -36,7 +75,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42688160,
+      "ts": 62305276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -49,7 +88,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42689160,
+      "ts": 62306276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -62,7 +101,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42690160,
+      "ts": 62307276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -75,7 +114,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42691162,
+      "ts": 62308278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -88,7 +127,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42692160,
+      "ts": 62309276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -101,7 +140,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42693160,
+      "ts": 62310276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -114,7 +153,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42694160,
+      "ts": 62311276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -127,7 +166,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42695160,
+      "ts": 62312276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -140,72 +179,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42696162,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1002
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42697160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 998
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42698160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42699160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42700160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42701161,
+      "ts": 62313277,
       "args": {
         "next_tid": 2,
         "dt_us": 1001
@@ -218,7 +192,871 @@
       "s": "p",
       "pid": 1,
       "tid": 2,
-      "ts": 42701163,
+      "ts": 62313279,
+      "args": {
+        "from": 1,
+        "to": 2,
+        "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62314304,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1027
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62314333,
+      "args": {
+        "from": 2,
+        "to": 1,
+        "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62315276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 972
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62316276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62317276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62318276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62319278,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1002
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62320276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 998
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62321276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62322276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62323276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62324278,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1002
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62325276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 998
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62326276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62327276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62328276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62329278,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1002
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62330276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 998
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62331276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62332276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62333277,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62333279,
+      "args": {
+        "from": 1,
+        "to": 2,
+        "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62334322,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1045
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62334351,
+      "args": {
+        "from": 2,
+        "to": 1,
+        "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62335276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 954
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62336276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62337276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62338276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62339278,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1002
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62340276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 998
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62341276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62342276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62343276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62344278,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1002
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62345276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 998
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62346276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62347276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62348276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62349278,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1002
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62350276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 998
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62351276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62352276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62353277,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62353279,
+      "args": {
+        "from": 1,
+        "to": 2,
+        "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62354291,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1014
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62354320,
+      "args": {
+        "from": 2,
+        "to": 1,
+        "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62355276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 985
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62356276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62357276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62358276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62359278,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1002
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62360276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 998
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62361276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62362276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62363276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62364278,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1002
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62365276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 998
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62366276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62367276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62368276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62369278,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1002
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62370276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 998
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62371276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62372276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62373277,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62373279,
       "args": {
         "from": 1,
         "to": 2,
@@ -232,7 +1070,7 @@
       "s": "p",
       "pid": 1,
       "tid": 1,
-      "ts": 42702054,
+      "ts": 62374295,
       "args": {
         "from": 2,
         "to": 1,
@@ -246,10 +1084,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42702160,
+      "ts": 62374347,
       "args": {
         "next_tid": 1,
-        "dt_us": 999
+        "dt_us": 1070
       }
     },
     {
@@ -259,10 +1097,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42703160,
+      "ts": 62375276,
       "args": {
         "next_tid": 1,
-        "dt_us": 1000
+        "dt_us": 929
       }
     },
     {
@@ -272,20 +1110,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42704160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42705160,
+      "ts": 62376276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -298,7 +1123,20 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42706162,
+      "ts": 62377276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62378278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -311,7 +1149,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42707160,
+      "ts": 62379276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -324,7 +1162,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42708160,
+      "ts": 62380276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -337,7 +1175,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42709160,
+      "ts": 62381276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -350,7 +1188,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42710160,
+      "ts": 62382276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -363,7 +1201,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42711162,
+      "ts": 62383278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -376,7 +1214,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42712160,
+      "ts": 62384276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -389,7 +1227,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42713160,
+      "ts": 62385276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -402,7 +1240,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42714160,
+      "ts": 62386276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -415,7 +1253,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42715160,
+      "ts": 62387276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -428,7 +1266,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42716162,
+      "ts": 62388278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -441,7 +1279,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42717160,
+      "ts": 62389276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -454,7 +1292,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42718160,
+      "ts": 62390276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -467,7 +1305,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42719160,
+      "ts": 62391276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -480,7 +1318,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42720160,
+      "ts": 62392276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -493,7 +1331,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42721161,
+      "ts": 62393277,
       "args": {
         "next_tid": 2,
         "dt_us": 1001
@@ -506,11 +1344,24 @@
       "s": "p",
       "pid": 1,
       "tid": 2,
-      "ts": 42721163,
+      "ts": 62393279,
       "args": {
         "from": 1,
         "to": 2,
         "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62394304,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1027
       }
     },
     {
@@ -520,7 +1371,7 @@
       "s": "p",
       "pid": 1,
       "tid": 1,
-      "ts": 42721994,
+      "ts": 62394400,
       "args": {
         "from": 2,
         "to": 1,
@@ -534,10 +1385,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42722160,
+      "ts": 62395276,
       "args": {
         "next_tid": 1,
-        "dt_us": 999
+        "dt_us": 972
       }
     },
     {
@@ -547,20 +1398,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42723160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42724160,
+      "ts": 62396276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -573,7 +1411,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42725160,
+      "ts": 62397276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -586,7 +1424,20 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42726162,
+      "ts": 62398276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62399278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -599,7 +1450,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42727160,
+      "ts": 62400276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -612,7 +1463,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42728160,
+      "ts": 62401276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -625,7 +1476,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42729160,
+      "ts": 62402276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -638,7 +1489,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42730160,
+      "ts": 62403276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -651,7 +1502,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42731162,
+      "ts": 62404278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -664,7 +1515,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42732160,
+      "ts": 62405276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -677,7 +1528,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42733160,
+      "ts": 62406276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -690,7 +1541,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42734160,
+      "ts": 62407276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -703,7 +1554,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42735160,
+      "ts": 62408276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -716,7 +1567,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42736162,
+      "ts": 62409278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -729,7 +1580,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42737160,
+      "ts": 62410276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -742,7 +1593,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42738160,
+      "ts": 62411276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -755,7 +1606,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42739160,
+      "ts": 62412276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -768,20 +1619,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42740160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42741161,
+      "ts": 62413277,
       "args": {
         "next_tid": 2,
         "dt_us": 1001
@@ -794,11 +1632,24 @@
       "s": "p",
       "pid": 1,
       "tid": 2,
-      "ts": 42741163,
+      "ts": 62413279,
       "args": {
         "from": 1,
         "to": 2,
         "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62414285,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1008
       }
     },
     {
@@ -808,7 +1659,7 @@
       "s": "p",
       "pid": 1,
       "tid": 1,
-      "ts": 42741990,
+      "ts": 62414377,
       "args": {
         "from": 2,
         "to": 1,
@@ -822,10 +1673,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42742160,
+      "ts": 62415276,
       "args": {
         "next_tid": 1,
-        "dt_us": 999
+        "dt_us": 991
       }
     },
     {
@@ -835,20 +1686,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42743160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42744160,
+      "ts": 62416276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -861,7 +1699,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42745160,
+      "ts": 62417276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -874,7 +1712,20 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42746162,
+      "ts": 62418276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62419278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -887,7 +1738,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42747160,
+      "ts": 62420276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -900,7 +1751,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42748160,
+      "ts": 62421276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -913,7 +1764,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42749160,
+      "ts": 62422276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -926,7 +1777,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42750160,
+      "ts": 62423276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -939,7 +1790,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42751162,
+      "ts": 62424278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -952,7 +1803,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42752160,
+      "ts": 62425276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -965,7 +1816,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42753160,
+      "ts": 62426276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -978,7 +1829,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42754160,
+      "ts": 62427276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -991,7 +1842,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42755160,
+      "ts": 62428276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1004,7 +1855,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42756162,
+      "ts": 62429278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -1017,7 +1868,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42757160,
+      "ts": 62430276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -1030,7 +1881,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42758160,
+      "ts": 62431276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1043,7 +1894,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42759160,
+      "ts": 62432276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1056,20 +1907,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42760160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42761161,
+      "ts": 62433277,
       "args": {
         "next_tid": 2,
         "dt_us": 1001
@@ -1082,11 +1920,24 @@
       "s": "p",
       "pid": 1,
       "tid": 2,
-      "ts": 42761163,
+      "ts": 62433279,
       "args": {
         "from": 1,
         "to": 2,
         "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62434291,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1014
       }
     },
     {
@@ -1096,7 +1947,7 @@
       "s": "p",
       "pid": 1,
       "tid": 1,
-      "ts": 42761968,
+      "ts": 62434372,
       "args": {
         "from": 2,
         "to": 1,
@@ -1110,10 +1961,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42762160,
+      "ts": 62435276,
       "args": {
         "next_tid": 1,
-        "dt_us": 999
+        "dt_us": 985
       }
     },
     {
@@ -1123,20 +1974,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42763160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42764160,
+      "ts": 62436276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1149,7 +1987,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42765160,
+      "ts": 62437276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1162,7 +2000,20 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42766162,
+      "ts": 62438276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62439278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -1175,7 +2026,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42767160,
+      "ts": 62440276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -1188,7 +2039,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42768160,
+      "ts": 62441276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1201,7 +2052,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42769160,
+      "ts": 62442276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1214,7 +2065,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42770160,
+      "ts": 62443276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1227,7 +2078,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42771162,
+      "ts": 62444278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -1240,7 +2091,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42772160,
+      "ts": 62445276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -1253,7 +2104,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42773160,
+      "ts": 62446276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1266,7 +2117,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42774160,
+      "ts": 62447276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1279,7 +2130,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42775160,
+      "ts": 62448276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1292,7 +2143,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42776162,
+      "ts": 62449278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -1305,7 +2156,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42777160,
+      "ts": 62450276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -1318,7 +2169,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42778160,
+      "ts": 62451276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1331,7 +2182,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42779160,
+      "ts": 62452276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1344,20 +2195,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42780160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42781161,
+      "ts": 62453277,
       "args": {
         "next_tid": 2,
         "dt_us": 1001
@@ -1370,11 +2208,24 @@
       "s": "p",
       "pid": 1,
       "tid": 2,
-      "ts": 42781163,
+      "ts": 62453279,
       "args": {
         "from": 1,
         "to": 2,
         "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62454300,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1023
       }
     },
     {
@@ -1384,7 +2235,7 @@
       "s": "p",
       "pid": 1,
       "tid": 1,
-      "ts": 42781971,
+      "ts": 62454403,
       "args": {
         "from": 2,
         "to": 1,
@@ -1398,10 +2249,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42782160,
+      "ts": 62455276,
       "args": {
         "next_tid": 1,
-        "dt_us": 999
+        "dt_us": 976
       }
     },
     {
@@ -1411,20 +2262,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42783160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42784160,
+      "ts": 62456276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1437,7 +2275,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42785160,
+      "ts": 62457276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1450,7 +2288,20 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42786162,
+      "ts": 62458276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62459278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -1463,7 +2314,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42787160,
+      "ts": 62460276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -1476,7 +2327,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42788160,
+      "ts": 62461276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1489,7 +2340,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42789160,
+      "ts": 62462276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1502,7 +2353,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42790160,
+      "ts": 62463276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1515,7 +2366,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42791162,
+      "ts": 62464278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -1528,7 +2379,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42792160,
+      "ts": 62465276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -1541,7 +2392,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42793160,
+      "ts": 62466276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1554,7 +2405,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42794160,
+      "ts": 62467276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1567,7 +2418,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42795160,
+      "ts": 62468276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1580,7 +2431,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42796162,
+      "ts": 62469278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -1593,7 +2444,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42797160,
+      "ts": 62470276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -1606,7 +2457,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42798160,
+      "ts": 62471276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1619,7 +2470,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42799160,
+      "ts": 62472276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1632,20 +2483,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42800160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42801161,
+      "ts": 62473277,
       "args": {
         "next_tid": 2,
         "dt_us": 1001
@@ -1658,7 +2496,7 @@
       "s": "p",
       "pid": 1,
       "tid": 2,
-      "ts": 42801163,
+      "ts": 62473279,
       "args": {
         "from": 1,
         "to": 2,
@@ -1672,7 +2510,7 @@
       "s": "p",
       "pid": 1,
       "tid": 1,
-      "ts": 42802059,
+      "ts": 62474304,
       "args": {
         "from": 2,
         "to": 1,
@@ -1686,10 +2524,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42802160,
+      "ts": 62474360,
       "args": {
         "next_tid": 1,
-        "dt_us": 999
+        "dt_us": 1083
       }
     },
     {
@@ -1699,10 +2537,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42803160,
+      "ts": 62475276,
       "args": {
         "next_tid": 1,
-        "dt_us": 1000
+        "dt_us": 916
       }
     },
     {
@@ -1712,20 +2550,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42804160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42805160,
+      "ts": 62476276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1738,7 +2563,20 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42806162,
+      "ts": 62477276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62478278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -1751,7 +2589,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42807160,
+      "ts": 62479276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -1764,7 +2602,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42808160,
+      "ts": 62480276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1777,7 +2615,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42809160,
+      "ts": 62481276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1790,7 +2628,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42810160,
+      "ts": 62482276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1803,7 +2641,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42811162,
+      "ts": 62483278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -1816,7 +2654,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42812160,
+      "ts": 62484276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -1829,7 +2667,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42813160,
+      "ts": 62485276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1842,7 +2680,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42814160,
+      "ts": 62486276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1855,7 +2693,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42815160,
+      "ts": 62487276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1868,7 +2706,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42816162,
+      "ts": 62488278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -1881,7 +2719,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42817160,
+      "ts": 62489276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -1894,7 +2732,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42818160,
+      "ts": 62490276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1907,7 +2745,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42819160,
+      "ts": 62491276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1920,7 +2758,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42820160,
+      "ts": 62492276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -1933,7 +2771,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42821161,
+      "ts": 62493277,
       "args": {
         "next_tid": 2,
         "dt_us": 1001
@@ -1946,11 +2784,24 @@
       "s": "p",
       "pid": 1,
       "tid": 2,
-      "ts": 42821163,
+      "ts": 62493279,
       "args": {
         "from": 1,
         "to": 2,
         "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62494289,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1012
       }
     },
     {
@@ -1960,7 +2811,7 @@
       "s": "p",
       "pid": 1,
       "tid": 1,
-      "ts": 42821981,
+      "ts": 62494374,
       "args": {
         "from": 2,
         "to": 1,
@@ -1974,10 +2825,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42822160,
+      "ts": 62495276,
       "args": {
         "next_tid": 1,
-        "dt_us": 999
+        "dt_us": 987
       }
     },
     {
@@ -1987,20 +2838,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42823160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42824160,
+      "ts": 62496276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2013,7 +2851,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42825160,
+      "ts": 62497276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2026,7 +2864,20 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42826162,
+      "ts": 62498276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62499278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -2039,7 +2890,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42827160,
+      "ts": 62500276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -2052,7 +2903,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42828160,
+      "ts": 62501276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2065,7 +2916,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42829160,
+      "ts": 62502276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2078,7 +2929,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42830160,
+      "ts": 62503276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2091,7 +2942,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42831162,
+      "ts": 62504278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -2104,7 +2955,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42832160,
+      "ts": 62505276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -2117,7 +2968,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42833160,
+      "ts": 62506276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2130,7 +2981,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42834160,
+      "ts": 62507276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2143,7 +2994,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42835160,
+      "ts": 62508276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2156,7 +3007,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42836162,
+      "ts": 62509278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -2169,7 +3020,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42837160,
+      "ts": 62510276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -2182,7 +3033,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42838160,
+      "ts": 62511276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2195,7 +3046,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42839160,
+      "ts": 62512276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2208,20 +3059,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42840160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42841161,
+      "ts": 62513277,
       "args": {
         "next_tid": 2,
         "dt_us": 1001
@@ -2234,7 +3072,295 @@
       "s": "p",
       "pid": 1,
       "tid": 2,
-      "ts": 42841163,
+      "ts": 62513279,
+      "args": {
+        "from": 1,
+        "to": 2,
+        "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62514296,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1019
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62514324,
+      "args": {
+        "from": 2,
+        "to": 1,
+        "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62515276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 980
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62516276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62517276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62518276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62519278,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1002
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62520276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 998
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62521276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62522276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62523276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62524278,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1002
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62525276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 998
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62526276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62527276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62528276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62529278,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1002
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62530276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 998
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62531276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62532276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62533277,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62533279,
       "args": {
         "from": 1,
         "to": 2,
@@ -2248,7 +3374,7 @@
       "s": "p",
       "pid": 1,
       "tid": 1,
-      "ts": 42841941,
+      "ts": 62534293,
       "args": {
         "from": 2,
         "to": 1,
@@ -2262,10 +3388,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42842160,
+      "ts": 62534347,
       "args": {
         "next_tid": 1,
-        "dt_us": 999
+        "dt_us": 1070
       }
     },
     {
@@ -2275,10 +3401,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42843160,
+      "ts": 62535276,
       "args": {
         "next_tid": 1,
-        "dt_us": 1000
+        "dt_us": 929
       }
     },
     {
@@ -2288,20 +3414,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42844160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42845160,
+      "ts": 62536276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2314,7 +3427,20 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42846162,
+      "ts": 62537276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62538278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -2327,7 +3453,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42847160,
+      "ts": 62539276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -2340,7 +3466,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42848160,
+      "ts": 62540276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2353,7 +3479,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42849160,
+      "ts": 62541276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2366,7 +3492,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42850160,
+      "ts": 62542276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2379,7 +3505,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42851162,
+      "ts": 62543278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -2392,7 +3518,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42852160,
+      "ts": 62544276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -2405,7 +3531,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42853160,
+      "ts": 62545276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2418,7 +3544,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42854160,
+      "ts": 62546276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2431,7 +3557,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42855160,
+      "ts": 62547276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2444,7 +3570,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42856162,
+      "ts": 62548278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -2457,7 +3583,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42857160,
+      "ts": 62549276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -2470,7 +3596,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42858160,
+      "ts": 62550276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2483,7 +3609,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42859160,
+      "ts": 62551276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2496,7 +3622,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42860160,
+      "ts": 62552276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2509,7 +3635,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42861161,
+      "ts": 62553277,
       "args": {
         "next_tid": 2,
         "dt_us": 1001
@@ -2522,7 +3648,7 @@
       "s": "p",
       "pid": 1,
       "tid": 2,
-      "ts": 42861163,
+      "ts": 62553279,
       "args": {
         "from": 1,
         "to": 2,
@@ -2536,7 +3662,7 @@
       "s": "p",
       "pid": 1,
       "tid": 1,
-      "ts": 42861939,
+      "ts": 62554277,
       "args": {
         "from": 2,
         "to": 1,
@@ -2550,10 +3676,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42862160,
+      "ts": 62554333,
       "args": {
         "next_tid": 1,
-        "dt_us": 999
+        "dt_us": 1056
       }
     },
     {
@@ -2563,10 +3689,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42863160,
+      "ts": 62555276,
       "args": {
         "next_tid": 1,
-        "dt_us": 1000
+        "dt_us": 943
       }
     },
     {
@@ -2576,20 +3702,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42864160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42865160,
+      "ts": 62556276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2602,7 +3715,20 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42866162,
+      "ts": 62557276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62558278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -2615,7 +3741,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42867160,
+      "ts": 62559276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -2628,7 +3754,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42868160,
+      "ts": 62560276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2641,7 +3767,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42869160,
+      "ts": 62561276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2654,7 +3780,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42870160,
+      "ts": 62562276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2667,7 +3793,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42871162,
+      "ts": 62563278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -2680,7 +3806,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42872160,
+      "ts": 62564276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -2693,7 +3819,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42873160,
+      "ts": 62565276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2706,7 +3832,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42874160,
+      "ts": 62566276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2719,7 +3845,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42875160,
+      "ts": 62567276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2732,7 +3858,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42876162,
+      "ts": 62568278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -2745,7 +3871,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42877160,
+      "ts": 62569276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -2758,7 +3884,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42878160,
+      "ts": 62570276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2771,7 +3897,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42879160,
+      "ts": 62571276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2784,7 +3910,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42880160,
+      "ts": 62572276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2797,7 +3923,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42881161,
+      "ts": 62573277,
       "args": {
         "next_tid": 2,
         "dt_us": 1001
@@ -2810,11 +3936,24 @@
       "s": "p",
       "pid": 1,
       "tid": 2,
-      "ts": 42881163,
+      "ts": 62573279,
       "args": {
         "from": 1,
         "to": 2,
         "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62574320,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1043
       }
     },
     {
@@ -2824,7 +3963,295 @@
       "s": "p",
       "pid": 1,
       "tid": 1,
-      "ts": 42882050,
+      "ts": 62574344,
+      "args": {
+        "from": 2,
+        "to": 1,
+        "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62575276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 956
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62576276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62577276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62578276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62579278,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1002
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62580276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 998
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62581276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62582276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62583276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62584278,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1002
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62585276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 998
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62586276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62587276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62588276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62589278,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1002
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62590276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 998
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62591276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62592276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62593277,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62593279,
+      "args": {
+        "from": 1,
+        "to": 2,
+        "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62594305,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1028
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62594385,
       "args": {
         "from": 2,
         "to": 1,
@@ -2838,10 +4265,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42882160,
+      "ts": 62595276,
       "args": {
         "next_tid": 1,
-        "dt_us": 999
+        "dt_us": 971
       }
     },
     {
@@ -2851,20 +4278,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42883160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42884160,
+      "ts": 62596276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2877,7 +4291,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42885160,
+      "ts": 62597276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2890,7 +4304,20 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42886162,
+      "ts": 62598276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62599278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -2903,7 +4330,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42887160,
+      "ts": 62600276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -2916,7 +4343,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42888160,
+      "ts": 62601276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2929,7 +4356,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42889160,
+      "ts": 62602276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2942,7 +4369,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42890160,
+      "ts": 62603276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2955,7 +4382,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42891162,
+      "ts": 62604278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -2968,7 +4395,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42892160,
+      "ts": 62605276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -2981,7 +4408,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42893160,
+      "ts": 62606276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -2994,7 +4421,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42894160,
+      "ts": 62607276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3007,7 +4434,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42895160,
+      "ts": 62608276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3020,7 +4447,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42896162,
+      "ts": 62609278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -3033,7 +4460,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42897160,
+      "ts": 62610276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -3046,7 +4473,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42898160,
+      "ts": 62611276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3059,7 +4486,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42899160,
+      "ts": 62612276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3072,20 +4499,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42900160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42901161,
+      "ts": 62613277,
       "args": {
         "next_tid": 2,
         "dt_us": 1001
@@ -3098,11 +4512,24 @@
       "s": "p",
       "pid": 1,
       "tid": 2,
-      "ts": 42901163,
+      "ts": 62613279,
       "args": {
         "from": 1,
         "to": 2,
         "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62614287,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1010
       }
     },
     {
@@ -3112,7 +4539,7 @@
       "s": "p",
       "pid": 1,
       "tid": 1,
-      "ts": 42901997,
+      "ts": 62614390,
       "args": {
         "from": 2,
         "to": 1,
@@ -3126,10 +4553,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42902160,
+      "ts": 62615276,
       "args": {
         "next_tid": 1,
-        "dt_us": 999
+        "dt_us": 989
       }
     },
     {
@@ -3139,20 +4566,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42903160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42904160,
+      "ts": 62616276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3165,7 +4579,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42905160,
+      "ts": 62617276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3178,7 +4592,20 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42906162,
+      "ts": 62618276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62619278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -3191,7 +4618,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42907160,
+      "ts": 62620276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -3204,7 +4631,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42908160,
+      "ts": 62621276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3217,7 +4644,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42909160,
+      "ts": 62622276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3230,7 +4657,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42910160,
+      "ts": 62623276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3243,7 +4670,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42911162,
+      "ts": 62624278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -3256,7 +4683,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42912160,
+      "ts": 62625276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -3269,7 +4696,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42913160,
+      "ts": 62626276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3282,7 +4709,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42914160,
+      "ts": 62627276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3295,7 +4722,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42915160,
+      "ts": 62628276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3308,7 +4735,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42916162,
+      "ts": 62629278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -3321,7 +4748,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42917160,
+      "ts": 62630276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -3334,7 +4761,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42918160,
+      "ts": 62631276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3347,7 +4774,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42919160,
+      "ts": 62632276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3360,20 +4787,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42920160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42921161,
+      "ts": 62633277,
       "args": {
         "next_tid": 2,
         "dt_us": 1001
@@ -3386,11 +4800,24 @@
       "s": "p",
       "pid": 1,
       "tid": 2,
-      "ts": 42921163,
+      "ts": 62633279,
       "args": {
         "from": 1,
         "to": 2,
         "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62634286,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1009
       }
     },
     {
@@ -3400,7 +4827,7 @@
       "s": "p",
       "pid": 1,
       "tid": 1,
-      "ts": 42921950,
+      "ts": 62634401,
       "args": {
         "from": 2,
         "to": 1,
@@ -3414,10 +4841,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42922160,
+      "ts": 62635276,
       "args": {
         "next_tid": 1,
-        "dt_us": 999
+        "dt_us": 990
       }
     },
     {
@@ -3427,20 +4854,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42923160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42924160,
+      "ts": 62636276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3453,7 +4867,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42925160,
+      "ts": 62637276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3466,7 +4880,20 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42926162,
+      "ts": 62638276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62639278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -3479,7 +4906,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42927160,
+      "ts": 62640276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -3492,7 +4919,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42928160,
+      "ts": 62641276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3505,7 +4932,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42929160,
+      "ts": 62642276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3518,7 +4945,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42930160,
+      "ts": 62643276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3531,7 +4958,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42931162,
+      "ts": 62644278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -3544,7 +4971,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42932160,
+      "ts": 62645276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -3557,7 +4984,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42933160,
+      "ts": 62646276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3570,7 +4997,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42934160,
+      "ts": 62647276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3583,7 +5010,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42935160,
+      "ts": 62648276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3596,7 +5023,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42936162,
+      "ts": 62649278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -3609,7 +5036,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42937160,
+      "ts": 62650276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -3622,7 +5049,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42938160,
+      "ts": 62651276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3635,7 +5062,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42939160,
+      "ts": 62652276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3648,20 +5075,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42940160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42941161,
+      "ts": 62653277,
       "args": {
         "next_tid": 2,
         "dt_us": 1001
@@ -3674,11 +5088,24 @@
       "s": "p",
       "pid": 1,
       "tid": 2,
-      "ts": 42941163,
+      "ts": 62653279,
       "args": {
         "from": 1,
         "to": 2,
         "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62654289,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1012
       }
     },
     {
@@ -3688,7 +5115,7 @@
       "s": "p",
       "pid": 1,
       "tid": 1,
-      "ts": 42941959,
+      "ts": 62654374,
       "args": {
         "from": 2,
         "to": 1,
@@ -3702,10 +5129,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42942160,
+      "ts": 62655276,
       "args": {
         "next_tid": 1,
-        "dt_us": 999
+        "dt_us": 987
       }
     },
     {
@@ -3715,20 +5142,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42943160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42944160,
+      "ts": 62656276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3741,7 +5155,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42945160,
+      "ts": 62657276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3754,7 +5168,20 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42946162,
+      "ts": 62658276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62659278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -3767,7 +5194,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42947160,
+      "ts": 62660276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -3780,7 +5207,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42948160,
+      "ts": 62661276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3793,7 +5220,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42949160,
+      "ts": 62662276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3806,7 +5233,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42950160,
+      "ts": 62663276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3819,7 +5246,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42951162,
+      "ts": 62664278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -3832,7 +5259,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42952160,
+      "ts": 62665276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -3845,7 +5272,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42953160,
+      "ts": 62666276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3858,7 +5285,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42954160,
+      "ts": 62667276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3871,7 +5298,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42955160,
+      "ts": 62668276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3884,7 +5311,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42956162,
+      "ts": 62669278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -3897,7 +5324,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42957160,
+      "ts": 62670276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -3910,7 +5337,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42958160,
+      "ts": 62671276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3923,7 +5350,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42959160,
+      "ts": 62672276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -3936,20 +5363,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42960160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42961161,
+      "ts": 62673277,
       "args": {
         "next_tid": 2,
         "dt_us": 1001
@@ -3962,7 +5376,7 @@
       "s": "p",
       "pid": 1,
       "tid": 2,
-      "ts": 42961163,
+      "ts": 62673279,
       "args": {
         "from": 1,
         "to": 2,
@@ -3976,7 +5390,7 @@
       "s": "p",
       "pid": 1,
       "tid": 1,
-      "ts": 42961975,
+      "ts": 62674304,
       "args": {
         "from": 2,
         "to": 1,
@@ -3990,10 +5404,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42962160,
+      "ts": 62674360,
       "args": {
         "next_tid": 1,
-        "dt_us": 999
+        "dt_us": 1083
       }
     },
     {
@@ -4003,10 +5417,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42963160,
+      "ts": 62675276,
       "args": {
         "next_tid": 1,
-        "dt_us": 1000
+        "dt_us": 916
       }
     },
     {
@@ -4016,20 +5430,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42964160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42965160,
+      "ts": 62676276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4042,7 +5443,20 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42966162,
+      "ts": 62677276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62678278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -4055,7 +5469,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42967160,
+      "ts": 62679276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -4068,7 +5482,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42968160,
+      "ts": 62680276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4081,7 +5495,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42969160,
+      "ts": 62681276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4094,7 +5508,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42970160,
+      "ts": 62682276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4107,7 +5521,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42971162,
+      "ts": 62683278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -4120,7 +5534,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42972160,
+      "ts": 62684276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -4133,7 +5547,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42973160,
+      "ts": 62685276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4146,7 +5560,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42974160,
+      "ts": 62686276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4159,7 +5573,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42975160,
+      "ts": 62687276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4172,7 +5586,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42976162,
+      "ts": 62688278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -4185,7 +5599,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42977160,
+      "ts": 62689276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -4198,7 +5612,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42978160,
+      "ts": 62690276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4211,7 +5625,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42979160,
+      "ts": 62691276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4224,7 +5638,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42980160,
+      "ts": 62692276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4237,7 +5651,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 42981161,
+      "ts": 62693277,
       "args": {
         "next_tid": 2,
         "dt_us": 1001
@@ -4250,11 +5664,24 @@
       "s": "p",
       "pid": 1,
       "tid": 2,
-      "ts": 42981163,
+      "ts": 62693279,
       "args": {
         "from": 1,
         "to": 2,
         "reason": 0
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62694302,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1025
       }
     },
     {
@@ -4264,312 +5691,24 @@
       "s": "p",
       "pid": 1,
       "tid": 1,
-      "ts": 42981972,
+      "ts": 62694326,
       "args": {
         "from": 2,
         "to": 1,
-        "reason": 2
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42982160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 999
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42983160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42984160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42985160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42986162,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1002
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42987160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 998
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42988160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42989160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42990160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42991162,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1002
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42992160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 998
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42993160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42994160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42995160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42996162,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1002
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42997160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 998
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42998160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 42999160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43000160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43001161,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 1001
-      }
-    },
-    {
-      "name": "ctx_switch",
-      "cat": "sched",
-      "ph": "i",
-      "s": "p",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43001163,
-      "args": {
-        "from": 1,
-        "to": 2,
         "reason": 0
       }
     },
     {
-      "name": "ctx_switch",
-      "cat": "sched",
-      "ph": "i",
-      "s": "p",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43001966,
-      "args": {
-        "from": 2,
-        "to": 1,
-        "reason": 2
-      }
-    },
-    {
       "name": "tick",
       "cat": "sched",
       "ph": "i",
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43002160,
+      "ts": 62695276,
       "args": {
         "next_tid": 1,
-        "dt_us": 999
+        "dt_us": 974
       }
     },
     {
@@ -4579,7 +5718,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43003160,
+      "ts": 62696276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4592,7 +5731,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43004160,
+      "ts": 62697276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4605,7 +5744,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43005160,
+      "ts": 62698276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4618,7 +5757,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43006162,
+      "ts": 62699278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -4631,7 +5770,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43007160,
+      "ts": 62700276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -4644,7 +5783,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43008160,
+      "ts": 62701276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4657,7 +5796,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43009160,
+      "ts": 62702276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4670,7 +5809,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43010160,
+      "ts": 62703276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4683,7 +5822,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43011162,
+      "ts": 62704278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -4696,7 +5835,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43012160,
+      "ts": 62705276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -4709,7 +5848,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43013160,
+      "ts": 62706276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4722,7 +5861,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43014160,
+      "ts": 62707276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4735,7 +5874,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43015160,
+      "ts": 62708276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4748,7 +5887,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43016162,
+      "ts": 62709278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -4761,7 +5900,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43017160,
+      "ts": 62710276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -4774,7 +5913,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43018160,
+      "ts": 62711276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4787,7 +5926,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43019160,
+      "ts": 62712276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -4800,20 +5939,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43020160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43021161,
+      "ts": 62713277,
       "args": {
         "next_tid": 2,
         "dt_us": 1001
@@ -4826,1159 +5952,7 @@
       "s": "p",
       "pid": 1,
       "tid": 2,
-      "ts": 43021163,
-      "args": {
-        "from": 1,
-        "to": 2,
-        "reason": 0
-      }
-    },
-    {
-      "name": "ctx_switch",
-      "cat": "sched",
-      "ph": "i",
-      "s": "p",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43021981,
-      "args": {
-        "from": 2,
-        "to": 1,
-        "reason": 2
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43022160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 999
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43023160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43024160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43025160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43026162,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1002
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43027160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 998
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43028160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43029160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43030160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43031162,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1002
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43032160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 998
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43033160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43034160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43035160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43036162,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1002
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43037160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 998
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43038160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43039160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43040160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43041161,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 1001
-      }
-    },
-    {
-      "name": "ctx_switch",
-      "cat": "sched",
-      "ph": "i",
-      "s": "p",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43041163,
-      "args": {
-        "from": 1,
-        "to": 2,
-        "reason": 0
-      }
-    },
-    {
-      "name": "ctx_switch",
-      "cat": "sched",
-      "ph": "i",
-      "s": "p",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43042065,
-      "args": {
-        "from": 2,
-        "to": 1,
-        "reason": 2
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43042160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 999
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43043160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43044160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43045160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43046162,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1002
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43047160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 998
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43048160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43049160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43050160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43051162,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1002
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43052160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 998
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43053160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43054160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43055160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43056162,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1002
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43057160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 998
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43058160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43059160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43060160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43061161,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 1001
-      }
-    },
-    {
-      "name": "ctx_switch",
-      "cat": "sched",
-      "ph": "i",
-      "s": "p",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43061163,
-      "args": {
-        "from": 1,
-        "to": 2,
-        "reason": 0
-      }
-    },
-    {
-      "name": "ctx_switch",
-      "cat": "sched",
-      "ph": "i",
-      "s": "p",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43061992,
-      "args": {
-        "from": 2,
-        "to": 1,
-        "reason": 2
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43062160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 999
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43063160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43064160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43065160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43066162,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1002
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43067160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 998
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43068160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43069160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43070160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43071162,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1002
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43072160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 998
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43073160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43074160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43075160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43076162,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1002
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43077160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 998
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43078160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43079160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43080160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43081161,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 1001
-      }
-    },
-    {
-      "name": "ctx_switch",
-      "cat": "sched",
-      "ph": "i",
-      "s": "p",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43081163,
-      "args": {
-        "from": 1,
-        "to": 2,
-        "reason": 0
-      }
-    },
-    {
-      "name": "ctx_switch",
-      "cat": "sched",
-      "ph": "i",
-      "s": "p",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43081955,
-      "args": {
-        "from": 2,
-        "to": 1,
-        "reason": 2
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43082160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 999
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43083160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43084160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43085160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43086162,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1002
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43087160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 998
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43088160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43089160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43090160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43091162,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1002
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43092160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 998
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43093160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43094160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43095160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43096162,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1002
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43097160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 998
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43098160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43099160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43100160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43101161,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 1001
-      }
-    },
-    {
-      "name": "ctx_switch",
-      "cat": "sched",
-      "ph": "i",
-      "s": "p",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43101163,
+      "ts": 62713279,
       "args": {
         "from": 1,
         "to": 2,
@@ -5992,7 +5966,7 @@
       "s": "g",
       "pid": 1,
       "tid": 2,
-      "ts": 43102174,
+      "ts": 62714290,
       "args": {
         "next_tid": 2,
         "dt_us": 1013
@@ -6005,10 +5979,10 @@
       "s": "g",
       "pid": 1,
       "tid": 2,
-      "ts": 43103161,
+      "ts": 62715294,
       "args": {
         "next_tid": 2,
-        "dt_us": 987
+        "dt_us": 1004
       }
     },
     {
@@ -6018,10 +5992,10 @@
       "s": "g",
       "pid": 1,
       "tid": 2,
-      "ts": 43104161,
+      "ts": 62716276,
       "args": {
         "next_tid": 2,
-        "dt_us": 1000
+        "dt_us": 982
       }
     },
     {
@@ -6031,254 +6005,7 @@
       "s": "g",
       "pid": 1,
       "tid": 2,
-      "ts": 43105171,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 1010
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43106216,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 1045
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43107167,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 951
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43108214,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 1047
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43109178,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 964
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43110200,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 1022
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43111217,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 1017
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43112205,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 988
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43113189,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 984
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43114200,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 1011
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43115196,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 996
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43116215,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 1019
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43117198,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 983
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43118205,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 1007
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43119198,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 993
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43120188,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 990
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43121229,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 1041
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43122178,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 949
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43123190,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 1012
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43124198,
+      "ts": 62717284,
       "args": {
         "next_tid": 2,
         "dt_us": 1008
@@ -6291,10 +6018,10 @@
       "s": "g",
       "pid": 1,
       "tid": 2,
-      "ts": 43125167,
+      "ts": 62718308,
       "args": {
         "next_tid": 2,
-        "dt_us": 969
+        "dt_us": 1024
       }
     },
     {
@@ -6304,7 +6031,98 @@
       "s": "g",
       "pid": 1,
       "tid": 2,
-      "ts": 43126176,
+      "ts": 62719300,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 992
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62720283,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 983
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62721289,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1006
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62722302,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1013
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62723349,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1047
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62724298,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 949
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62725300,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1002
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62726309,
       "args": {
         "next_tid": 2,
         "dt_us": 1009
@@ -6317,10 +6135,10 @@
       "s": "g",
       "pid": 1,
       "tid": 2,
-      "ts": 43127161,
+      "ts": 62727297,
       "args": {
         "next_tid": 2,
-        "dt_us": 985
+        "dt_us": 988
       }
     },
     {
@@ -6330,10 +6148,10 @@
       "s": "g",
       "pid": 1,
       "tid": 2,
-      "ts": 43128160,
+      "ts": 62728364,
       "args": {
         "next_tid": 2,
-        "dt_us": 999
+        "dt_us": 1067
       }
     },
     {
@@ -6343,7 +6161,46 @@
       "s": "g",
       "pid": 1,
       "tid": 2,
-      "ts": 43129161,
+      "ts": 62729300,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 936
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62730294,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 994
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62731300,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1006
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62732301,
       "args": {
         "next_tid": 2,
         "dt_us": 1001
@@ -6356,7 +6213,98 @@
       "s": "g",
       "pid": 1,
       "tid": 2,
-      "ts": 43130161,
+      "ts": 62733345,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1044
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62734301,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 956
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62735314,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1013
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62736289,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 975
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62737281,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 992
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62738314,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1033
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62739276,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 962
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62740276,
       "args": {
         "next_tid": 2,
         "dt_us": 1000
@@ -6369,22 +6317,10 @@
       "s": "g",
       "pid": 1,
       "tid": 2,
-      "ts": 43131165,
+      "ts": 62741276,
       "args": {
         "next_tid": 2,
-        "dt_us": 1004
-      }
-    },
-    {
-      "name": "mapp_run",
-      "cat": "mapp",
-      "ph": "E",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43131498,
-      "args": {
-        "exit": 0,
-        "elapsed_us": 2031766
+        "dt_us": 1000
       }
     },
     {
@@ -6394,7 +6330,45 @@
       "s": "g",
       "pid": 1,
       "tid": 2,
-      "ts": 43132161,
+      "ts": 62742276,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "mapp_run",
+      "cat": "mapp",
+      "ph": "E",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62742992,
+      "args": {
+        "exit": 0,
+        "elapsed_us": 2030450
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62743302,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1026
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62744298,
       "args": {
         "next_tid": 2,
         "dt_us": 996
@@ -6407,23 +6381,10 @@
       "s": "g",
       "pid": 1,
       "tid": 2,
-      "ts": 43133160,
+      "ts": 62745276,
       "args": {
         "next_tid": 2,
-        "dt_us": 999
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 2,
-      "ts": 43134163,
-      "args": {
-        "next_tid": 2,
-        "dt_us": 1003
+        "dt_us": 978
       }
     },
     {
@@ -6433,7 +6394,7 @@
       "s": "p",
       "pid": 1,
       "tid": 1,
-      "ts": 43134327,
+      "ts": 62746009,
       "args": {
         "from": 2,
         "to": 1,
@@ -6447,10 +6408,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43135160,
+      "ts": 62746292,
       "args": {
         "next_tid": 1,
-        "dt_us": 997
+        "dt_us": 1016
       }
     },
     {
@@ -6460,10 +6421,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43136160,
+      "ts": 62747280,
       "args": {
         "next_tid": 1,
-        "dt_us": 1000
+        "dt_us": 988
       }
     },
     {
@@ -6473,10 +6434,10 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43137160,
+      "ts": 62748276,
       "args": {
         "next_tid": 1,
-        "dt_us": 1000
+        "dt_us": 996
       }
     },
     {
@@ -6486,46 +6447,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43138160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1000
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43139173,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 1013
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43140160,
-      "args": {
-        "next_tid": 1,
-        "dt_us": 987
-      }
-    },
-    {
-      "name": "tick",
-      "cat": "sched",
-      "ph": "i",
-      "s": "g",
-      "pid": 1,
-      "tid": 1,
-      "ts": 43141160,
+      "ts": 62749276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -6538,7 +6460,33 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43142160,
+      "ts": 62750280,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1004
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62751276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 996
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62752276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -6551,7 +6499,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43143160,
+      "ts": 62753276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -6564,7 +6512,20 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43144162,
+      "ts": 62754276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62755278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -6577,7 +6538,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43145160,
+      "ts": 62756276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -6590,7 +6551,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43146160,
+      "ts": 62757276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -6603,7 +6564,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43147160,
+      "ts": 62758276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -6616,7 +6577,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43148160,
+      "ts": 62759276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -6629,7 +6590,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43149162,
+      "ts": 62760278,
       "args": {
         "next_tid": 1,
         "dt_us": 1002
@@ -6642,7 +6603,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43150160,
+      "ts": 62761276,
       "args": {
         "next_tid": 1,
         "dt_us": 998
@@ -6655,7 +6616,7 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43151160,
+      "ts": 62762276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
@@ -6668,10 +6629,36 @@
       "s": "g",
       "pid": 1,
       "tid": 1,
-      "ts": 43152160,
+      "ts": 62763276,
       "args": {
         "next_tid": 1,
         "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62764276,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 62765278,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1002
       }
     },
     {
@@ -6681,7 +6668,7 @@
       "s": "p",
       "pid": 1,
       "tid": 2,
-      "ts": 43152544,
+      "ts": 62765928,
       "args": {
         "from": 1,
         "to": 2,
@@ -6695,10 +6682,23 @@
       "s": "g",
       "pid": 1,
       "tid": 2,
-      "ts": 43153175,
+      "ts": 62766325,
       "args": {
         "next_tid": 2,
-        "dt_us": 1015
+        "dt_us": 1047
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 62767307,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 982
       }
     }
   ]

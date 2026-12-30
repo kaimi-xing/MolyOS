@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-12-30T11:58:44Z",
+  "timestamp": "2026-12-30T13:33:47Z",
   "boards": {
     "esp32c3": {
       "board": "esp32c3",
@@ -7,10 +7,10 @@
       "label": "Seeed XIAO ESP32-C3 (RISC-V 32 @ 160 MHz)",
       "scenarios": {
         "idle_baseline": {
-          "hw_samples": 2002,
-          "hw_min_us": 998,
+          "hw_samples": 2001,
+          "hw_min_us": 994,
           "hw_max_us": 1002,
-          "hw_max_jitter_us": 2,
+          "hw_max_jitter_us": 6,
           "events": 512,
           "tick_intervals": 511,
           "parse_ok": true,
@@ -24,28 +24,28 @@
           "max_dt_us": 1002
         },
         "normal_mapp_50hz": {
-          "hw_samples": 2031,
-          "hw_min_us": 313,
-          "hw_max_us": 1741,
-          "hw_max_jitter_us": 741,
+          "hw_samples": 2030,
+          "hw_min_us": 297,
+          "hw_max_us": 1826,
+          "hw_max_jitter_us": 826,
           "events": 512,
           "tick_intervals": 464,
           "parse_ok": true,
           "file": "esp32c3_normal_mapp.perfetto.json",
           "p50_jitter_us": 0,
-          "p95_jitter_us": 2,
-          "p99_jitter_us": 21,
-          "max_jitter_us": 33,
-          "mean_jitter_us": 1.13,
-          "min_dt_us": 967,
-          "max_dt_us": 1026,
-          "bench_50hz_line": "[bench-50hz] n=100 | min_dt=19493us max_dt=20553us | mean_jitter=483us max_jitter=553us | avg_mv=0"
+          "p95_jitter_us": 5,
+          "p99_jitter_us": 26,
+          "max_jitter_us": 34,
+          "mean_jitter_us": 1.71,
+          "min_dt_us": 966,
+          "max_dt_us": 1029,
+          "bench_50hz_line": "[bench-50hz] n=100 | min_dt=19541us max_dt=20548us | mean_jitter=439us max_jitter=548us | avg_mv=0"
         },
         "malicious_inf_loop_mapp": {
-          "hw_samples": 1502,
-          "hw_min_us": 987,
+          "hw_samples": 1501,
+          "hw_min_us": 992,
           "hw_max_us": 1003,
-          "hw_max_jitter_us": 13,
+          "hw_max_jitter_us": 8,
           "events": 512,
           "tick_intervals": 511,
           "parse_ok": true,
@@ -53,10 +53,10 @@
           "p50_jitter_us": 0,
           "p95_jitter_us": 2,
           "p99_jitter_us": 2,
-          "max_jitter_us": 2,
+          "max_jitter_us": 3,
           "mean_jitter_us": 0.8,
-          "min_dt_us": 998,
-          "max_dt_us": 1002
+          "min_dt_us": 997,
+          "max_dt_us": 1003
         }
       }
     },
@@ -66,10 +66,10 @@
       "label": "Raspberry Pi Pico WH (ARM Cortex-M0+ @ 125 MHz)",
       "scenarios": {
         "idle_baseline": {
-          "hw_samples": 2022,
-          "hw_min_us": 966,
-          "hw_max_us": 1007,
-          "hw_max_jitter_us": 34,
+          "hw_samples": 2024,
+          "hw_min_us": 973,
+          "hw_max_us": 1004,
+          "hw_max_jitter_us": 27,
           "events": 512,
           "tick_intervals": 511,
           "parse_ok": true,
@@ -83,39 +83,39 @@
           "max_dt_us": 1002
         },
         "normal_mapp_50hz": {
-          "hw_samples": 3339,
-          "hw_min_us": 949,
-          "hw_max_us": 1047,
-          "hw_max_jitter_us": 51,
+          "hw_samples": 3268,
+          "hw_min_us": 910,
+          "hw_max_us": 1089,
+          "hw_max_jitter_us": 90,
           "events": 512,
           "tick_intervals": 468,
           "parse_ok": true,
           "file": "pico-wh_normal_mapp.perfetto.json",
           "p50_jitter_us": 0,
-          "p95_jitter_us": 9,
-          "p99_jitter_us": 41,
-          "max_jitter_us": 51,
-          "mean_jitter_us": 1.88,
-          "min_dt_us": 949,
-          "max_dt_us": 1047,
-          "bench_50hz_line": "[bench-50hz] n=100 | min_dt=20322us max_dt=21590us | mean_jitter=395us max_jitter=1590us | avg_mv=1641"
+          "p95_jitter_us": 29,
+          "p99_jitter_us": 71,
+          "max_jitter_us": 84,
+          "mean_jitter_us": 5.11,
+          "min_dt_us": 916,
+          "max_dt_us": 1083,
+          "bench_50hz_line": "[bench-50hz] n=100 | min_dt=19755us max_dt=20982us | mean_jitter=256us max_jitter=982us | avg_mv=1588"
         },
         "malicious_inf_loop_mapp": {
           "hw_samples": 1286,
-          "hw_min_us": 943,
-          "hw_max_us": 1060,
-          "hw_max_jitter_us": 60,
+          "hw_min_us": 944,
+          "hw_max_us": 1057,
+          "hw_max_jitter_us": 57,
           "events": 512,
           "tick_intervals": 509,
           "parse_ok": true,
           "file": "pico-wh_inf_loop_mapp.perfetto.json",
-          "p50_jitter_us": 2,
-          "p95_jitter_us": 5,
-          "p99_jitter_us": 7,
-          "max_jitter_us": 23,
-          "mean_jitter_us": 1.88,
-          "min_dt_us": 993,
-          "max_dt_us": 1023
+          "p50_jitter_us": 0,
+          "p95_jitter_us": 2,
+          "p99_jitter_us": 4,
+          "max_jitter_us": 24,
+          "mean_jitter_us": 0.92,
+          "min_dt_us": 987,
+          "max_dt_us": 1024
         }
       }
     },
@@ -142,39 +142,39 @@
           "max_dt_us": 1001
         },
         "normal_mapp_50hz": {
-          "hw_samples": 3175,
+          "hw_samples": 3191,
           "hw_min_us": 988,
           "hw_max_us": 1012,
           "hw_max_jitter_us": 12,
           "events": 512,
-          "tick_intervals": 256,
+          "tick_intervals": 255,
           "parse_ok": true,
           "file": "nrf52840_normal_mapp.perfetto.json",
           "p50_jitter_us": 1,
           "p95_jitter_us": 10,
-          "p99_jitter_us": 10,
-          "max_jitter_us": 10,
-          "mean_jitter_us": 1.59,
-          "min_dt_us": 990,
-          "max_dt_us": 1010,
-          "bench_50hz_line": "[bench-50hz] n=100 | min_dt=19481us max_dt=20446us | mean_jitter=470us max_jitter=519us | avg_mv=1695"
+          "p99_jitter_us": 11,
+          "max_jitter_us": 11,
+          "mean_jitter_us": 1.64,
+          "min_dt_us": 989,
+          "max_dt_us": 1011,
+          "bench_50hz_line": "[bench-50hz] n=100 | min_dt=19403us max_dt=20367us | mean_jitter=452us max_jitter=597us | avg_mv=1525"
         },
         "malicious_inf_loop_mapp": {
-          "hw_samples": 1249,
+          "hw_samples": 1259,
           "hw_min_us": 990,
-          "hw_max_us": 1009,
+          "hw_max_us": 1010,
           "hw_max_jitter_us": 10,
           "events": 512,
           "tick_intervals": 362,
           "parse_ok": true,
           "file": "nrf52840_inf_loop_mapp.perfetto.json",
-          "p50_jitter_us": 1,
+          "p50_jitter_us": 0,
           "p95_jitter_us": 1,
           "p99_jitter_us": 1,
-          "max_jitter_us": 9,
-          "mean_jitter_us": 0.82,
+          "max_jitter_us": 10,
+          "mean_jitter_us": 0.42,
           "min_dt_us": 999,
-          "max_dt_us": 1009
+          "max_dt_us": 1010
         }
       }
     }

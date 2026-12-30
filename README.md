@@ -7,7 +7,7 @@
 > **A bare-metal, cross-architecture preemptive IoT operating system in pure `no_std` Rust — verified on 3 heterogeneous real-silicon microcontrollers (ESP32-C3 RV32, Raspberry Pi Pico WH ARMv6-M, Seeed XIAO BLE nRF52840 ARMv7-M) and 8 target boards across 4 CPU ISAs (`RV32`, `RV64`, `ARMv7-M`, `ARMv6-M`). Features a 1000 Hz scheduler (`28.7 KiB` bare microkernel), 17-config TLA+ formal verification, opt-in `MolyTrace` microsecond Perfetto profiler, native single-chip Wi-Fi / HTTPS & MQTTS (pure-Rust TLS 1.3) / BLE 5.0 GATT NUS (zero FreeRTOS / zero ESP-IDF), Dual-Slot A/B Kernel OTA with corrupt-image fallback, physical 3-wire `MolyLink v1` CRC16 clustering, power-loss-safe `MolyFS v2` + `MKV2`, ISA-agnostic Wasm32 `.mapp` sandbox + `moly-cli`, live Rust-Lite REPL, frozen `HAL v1`, and the trilingual Moly Studio workbench.**
 
 [![CI & Release](https://github.com/kaimi-xing/MolyOS/actions/workflows/release.yml/badge.svg)](https://github.com/kaimi-xing/MolyOS/actions/workflows/release.yml)
-[![Version](https://img.shields.io/badge/version-v1.6.0-blue.svg)](https://github.com/kaimi-xing/MolyOS/releases)
+[![Version](https://img.shields.io/badge/version-v1.6.1-blue.svg)](https://github.com/kaimi-xing/MolyOS/releases)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25716295.svg)](https://doi.org/10.5281/zenodo.25716295)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](LICENSE-MIT)
 [![HAL v1](https://img.shields.io/badge/HAL%20v1-RV32%20%7C%20RV64%20%7C%20ARMv7--M%20%7C%20ARMv6--M-emerald.svg)](HAL_PORTING_GUIDE.md)
@@ -46,10 +46,10 @@ IoT microcontroller development usually forces a frustrating trade-off:
 - **Scripting runtimes (MicroPython / CircuitPython)** feel great for quick experiments, but suffer from single-threaded blocking, GC pauses, and weak hard-real-time concurrency.
 - **Traditional bare-metal C / RTOS firmware** is fast and deterministic, but forces a slow edit → compile → flash → reboot cycle just to toggle a pin, tune a servo angle, or test an MQTT payload.
 
-**Moly OS v1.6.0 aims to combine both worlds cleanly in `no_std` Rust:**
+**Moly OS v1.6.1 aims to combine both worlds cleanly in `no_std` Rust:**
 
 1. **Deterministic 1000 Hz Preemptive Microkernel (`28.7 KiB` Bare Footprint) + TLA+ Verified Protocols**: 5 priority levels + 5 ms round-robin slicing, coalescing dynamic heap, zero GC pauses, 17/17 TLC formal-verification configs ([`specs/tla/`](specs/tla/README.md)), opt-in zero-overhead `MolyTrace` microsecond Perfetto profiler (`--features trace`), and compile-time Cargo `[features]` (`shell` / `repl` / `mapp` / `trace` / `tls`).
-2. **Physical Cross-ISA Clustering (`MolyLink v1` CRC16) Across Real Silicon**: Wire ESP32-C3 (RISC-V 32) ↔ Raspberry Pi Pico WH (ARM Cortex-M0+) over 3 copper jumpers (`21.4–22.5 ms` RTT, `CRC_ERR=0`) or link ARM Cortex-M3 / 64-bit SiFive RV64 via Moly Studio's Virtual Crossbar Bus for peer discovery, remote hardware GPIO RPC, and telemetry fan-in straight to `MolyFS v2` `logbuf`!
+2. **Physical Full-Duplex Cross-ISA Clustering (`MolyLink v1` CRC16) Across Real Silicon**: Wire ESP32-C3 (RISC-V 32) ↔ Raspberry Pi Pico WH (ARM Cortex-M0+) over 3 copper jumpers (`12.1–24.2 ms` bidirectional RTT, `CRC_ERR=0`, remote GPIO toggle in both directions) or link ARM Cortex-M3 / 64-bit SiFive RV64 via Moly Studio's Virtual Crossbar Bus for peer discovery, remote hardware RPC, and telemetry fan-in straight to `MolyFS v2` `logbuf`!
 3. **Pure `no_std` Rust TLS 1.3 (`https://`/`mqtts://`), Dual-Slot A/B Kernel OTA & BLE GATT NUS**: Zero C crypto or BLE host stacks (no mbedTLS, no NimBLE, no FreeRTOS). Features 0 B idle TLS RAM overhead, brick-proof `ota_0`/`ota_1`/`otadata` streaming kernel upgrades + hardware corrupt-image auto-fallback (`323 ms`), power-loss-safe `MolyFS v2` + 6-sector rotating COW `MKV2`, and phone Wi-Fi provisioning over BLE Nordic UART Service (`ble gatt on`).
 4. **Write Once, Execute Identically Across 4 CPU ISAs — Wasm32 `.mapp` Sandbox + `moly-sdk` + `moly-cli`**: Compile standard `#![no_std] #![forbid(unsafe_code)]` Rust projects once and run the **exact same SHA-256 `.mapp` binary unmodified** across real ESP32-C3 (RV32), real Pico WH (ARMv6-M), real XIAO nRF52840 (ARMv7-M), and 64-bit SiFive U540 (RV64) with **100% adversarial trap containment and 0-byte leak** ([`benchmarks/`](benchmarks/README.md)).
 
@@ -67,7 +67,7 @@ New to Moly OS? Start at whichever tier matches your task — no lock-in:
 
 ---
 
-## Verified Cross-Chip Matrix (`v1.6.0` — 8 Boards Across 4 CPU ISAs, 3 Real Silicon Chips)
+## Verified Cross-Chip Matrix (`v1.6.1` — 8 Boards Across 4 CPU ISAs, 3 Real Silicon Chips)
 
 | Target Board | CPU ISA | Peripherals & Capabilities | Verification |
 | :--- | :--- | :--- | :---: |
@@ -93,17 +93,17 @@ New to Moly OS? Start at whichever tier matches your task — no lock-in:
 
 ---
 
-## Real-Silicon Evaluation Highlights (`v1.6.0` · Full Report in [`benchmarks/README.md`](benchmarks/README.md))
+## Real-Silicon Evaluation Highlights (`v1.6.1` · Full Report in [`benchmarks/README.md`](benchmarks/README.md))
 
 - **3-Chip Zero-Recompile `.mapp` Portability**: Identical unmodified SHA-256 `hello.mapp` (`4,911 B`) & `mesh.mapp` (`7,637 B`) executed across real **ESP32-C3 (RV32)**, **Pico WH (ARMv6-M)**, and **XIAO nRF52840 (ARMv7-M)** with 0 B heap leak (`benchmarks/results/three_board_same_mapp.json`).
-- **6-Vector Adversarial Sandbox Containment**: **100% intercept rate** across OOB memory access, uncooperative infinite-loop DoS (`9–22 ms` cancel), deep recursion (`MAX_CALL_DEPTH=16`), div-by-zero/`panic!`, and forged hostcall pointers on all 3 chips; **100/100 consecutive on-chip crashes** on ESP32-C3 at **`8.3 ms` median teardown** and **`0 B` heap leak** (`benchmarks/results/adversarial_results.json`).
+- **6-Vector Adversarial Sandbox Containment**: **100% intercept rate** across OOB memory access, uncooperative infinite-loop DoS (`9.8–28.4 ms` cancel), deep recursion (`MAX_CALL_DEPTH=16`), div-by-zero/`panic!`, and forged hostcall pointers on all 3 chips; **100/100 consecutive on-chip crashes** on ESP32-C3 at **`8.17 ms` median teardown** and **`0 B` heap leak** (`benchmarks/results/adversarial_results.json`).
 - **`MolyTrace` 1000 Hz Real-Silicon Tick Jitter (Perfetto JSON)**:
-  - **ESP32-C3 (160 MHz)**: Idle `0 / 2 / 2 us` (P50/P99/Max) · Malicious infinite-loop `.mapp` DoS `0 / 2 / 2 us` (HW max `13 us`)
-  - **XIAO nRF52840 (64 MHz)**: Idle `1 / 1 / 1 us` · Malicious infinite-loop `.mapp` DoS `1 / 1 / 9 us` (HW max `10 us`)
-  - **Pico WH (125 MHz)**: Idle `0 / 2 / 2 us` (HW max `34 us`) · Malicious infinite-loop `.mapp` DoS `2 / 7 / 23 us` (HW max `60 us`)
-- **0 ms OS Downtime Hot-Redeploy (ESP32-C3)**: 1-line Rust edit → `1.01 s` incremental `wasm32` compile → `1.16 s` hot upload to `MolyFS` → **`0 ms` kernel downtime** (concurrent `beacon` task uninterrupted).
-- **Physical 3-Wire `MolyLink v1` (ESP32-C3 ↔ Pico WH)**: `21.4–22.5 ms` physical RTT over copper jumpers, `CRC_ERR = 0`, bidirectional ping + cross-ISA telemetry auto-spooled into ESP32-C3 SPI Flash (`cluster.log`).
-- **Fault Tolerance**: **5/5** physical USB Hub power-cut survival across `MolyFS v2` + full 6-sector `MKV2` wraparound (`slot 2→3→4→5→0→1`), plus hardware bootloader corrupt-image A/B OTA auto-fallback (`ota_1 → ota_0` in `323 ms`).
+  - **ESP32-C3 (160 MHz)**: Idle `0 / 2 / 2 us` (P50/P99/Max, HW max `6 us`) · Malicious infinite-loop `.mapp` DoS `0 / 2 / 3 us` (HW max `8 us`)
+  - **XIAO nRF52840 (64 MHz)**: Idle `1 / 1 / 1 us` · Malicious infinite-loop `.mapp` DoS `0 / 1 / 10 us` (HW max `10 us`)
+  - **Pico WH (125 MHz)**: Idle `0 / 2 / 2 us` (HW max `27 us`) · Malicious infinite-loop `.mapp` DoS `0 / 4 / 24 us` (HW max `57 us`)
+- **Same-Board ESP32-C3 Head-to-Head vs MicroPython `v1.29.0`**: Full image `966.2 KiB` vs `1,713.6 KiB` (**43.6% smaller**), free heap `224.0 KiB` vs `170.5 KiB` (**+31.3% more free RAM**), 50 Hz jitter `256 us` mean / `464 us` max vs `495 us` mean / `980 us` max (**2.1× tighter**), and **`0 ms` OS downtime** hot-redeploy (`1.40 s` cargo + `1.17 s` upload).
+- **Physical 3-Wire Full-Duplex `MolyLink v1` (ESP32-C3 ↔ Pico WH)**: `12.1–24.2 ms` bidirectional RTT over copper jumpers with both nodes serving simultaneously, `CRC_ERR = 0`, remote GPIO toggle (`0→1→0`) in both directions, and cross-ISA telemetry spooled into `cluster.log`.
+- **Fault Tolerance**: **5/5** real mid-write physical USB Hub power-cut survival across **3,662 live COW commits** (`MolyFS v2` + 6-sector `MKV2`, 0 errors / 0 torn files), plus hardware bootloader corrupt-image A/B OTA auto-fallback (`ota_1 → ota_0`).
 - **ESP32-C3 Wireless Cloud Stack**: Cold Wi-Fi + DHCPv4 `4.76 s`, SNTP `0.24 s`, HTTP/HTTPS GET `0.34–0.76 s`, LAN OTA `0.23–1.2 s`, MQTT 3.1.1 cloud→servo→ACK `0.43 s`, native BLE 5.0 scan 14–19 devices, `~221 KiB` free heap.
 
 ---

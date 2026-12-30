@@ -133,9 +133,17 @@ pub fn set_auto_spool(enable: bool) {
 }
 
 pub fn on(baud: u32) -> Result<UartExtStatus, &'static str> {
+    on_pins(baud, None, None)
+}
+
+pub fn on_pins(
+    baud: u32,
+    tx_pin: Option<u8>,
+    rx_pin: Option<u8>,
+) -> Result<UartExtStatus, &'static str> {
     RX_ACCUM.lock().clear();
     INBOX.lock().clear();
-    uart1::on(baud, None, None)
+    uart1::on(baud, tx_pin, rx_pin)
 }
 
 pub fn off() {
@@ -345,6 +353,52 @@ pub fn recv_frame(
     }
 }
 
+/// Extract the first queued inbox frame matching `(kind, seq)` without disturbing
+/// unrelated telemetry/data frames (prevents INBOX livelock when `link serve` is active).
+fn take_matching_inbox(kind: u8, seq: u8) -> Option<LinkFrame> {
+    let mut q = INBOX.lock();
+    let idx = q.iter().position(|f| f.kind == kind && f.seq == seq)?;
+    q.remove(idx)
+}
+
+fn wait_for_reply(
+    expected_kind: u8,
+    expected_seq: u8,
+    deadline: u64,
+    cancel: Option<&AtomicBool>,
+) -> Result<Option<LinkFrame>, &'static str> {
+    if !uart1::status().enabled {
+        return Err("MolyLink UART1 is off (run 'link on' first)");
+    }
+    loop {
+        if let Some(flag) = cancel {
+            if flag.load(Ordering::Acquire) {
+                return Err("interrupted (Ctrl+C)");
+            }
+        }
+        if task::is_current_cancelled() {
+            return Err("cancelled");
+        }
+        if let Some(f) = take_matching_inbox(expected_kind, expected_seq) {
+            return Ok(Some(f));
+        }
+        while let Some(f) = pump_uart1_into_accum() {
+            if f.kind == expected_kind && f.seq == expected_seq {
+                return Ok(Some(f));
+            }
+            if f.kind == KIND_PING || f.kind == KIND_CMD || f.kind == KIND_TELEMETRY {
+                handle_served_frame(f);
+            } else {
+                push_inbox(f);
+            }
+        }
+        if time::now_us() >= deadline {
+            return Ok(None);
+        }
+        task::sleep_until_us(time::now_us().saturating_add(5_000).min(deadline));
+    }
+}
+
 /// Ping a peer node (`target = "*"` for any single peer, or specific node id like `"arm-cm3"`).
 pub fn ping(
     target: &str,
@@ -360,15 +414,9 @@ pub fn ping(
     let seq = send_frame(KIND_PING, tgt, &node_id())?;
     let deadline = t0.saturating_add(timeout_ms.max(200).saturating_mul(1_000));
 
-    while time::now_us() < deadline {
-        let rem_ms = deadline.saturating_sub(time::now_us()) / 1000;
-        if let Some(f) = recv_frame(rem_ms.min(100), cancel)? {
-            if f.kind == KIND_PONG && f.seq == seq {
-                let rtt_us = time::now_us().saturating_sub(t0);
-                return Ok((f, rtt_us));
-            }
-            push_inbox(f);
-        }
+    if let Some(f) = wait_for_reply(KIND_PONG, seq, deadline, cancel)? {
+        let rtt_us = time::now_us().saturating_sub(t0);
+        return Ok((f, rtt_us));
     }
     Err("MolyLink PING timeout (no PONG received)")
 }
@@ -391,14 +439,8 @@ pub fn send_cmd(
     let seq = send_frame(KIND_CMD, tgt, cmd_str.trim())?;
     let deadline = time::now_us().saturating_add(timeout_ms.max(300).saturating_mul(1_000));
 
-    while time::now_us() < deadline {
-        let rem_ms = deadline.saturating_sub(time::now_us()) / 1000;
-        if let Some(f) = recv_frame(rem_ms.min(100), cancel)? {
-            if f.kind == KIND_RESP && f.seq == seq {
-                return Ok(f);
-            }
-            push_inbox(f);
-        }
+    if let Some(f) = wait_for_reply(KIND_RESP, seq, deadline, cancel)? {
+        return Ok(f);
     }
     Err("MolyLink CMD timeout (no RESP received)")
 }

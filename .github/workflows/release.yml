@@ -32,6 +32,7 @@ jobs:
           python3 -m py_compile benchmarks/run_jitter.py
           python3 -m py_compile benchmarks/test_powercut_molyfs.py
           python3 -m py_compile benchmarks/compare_esp32c3/run_moly_compare.py
+          python3 -m py_compile benchmarks/compare_esp32c3/run_micropython_compare.py
 
   tla-formal-verification:
     name: TLA+ Bounded Model Checking (17 Configs)

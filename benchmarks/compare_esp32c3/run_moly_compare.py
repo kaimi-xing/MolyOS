@@ -116,11 +116,15 @@ def main():
     wsl_cmd = (
         'export PATH="$HOME/.cargo/bin:$PATH"; '
         f'cd "$(wslpath -u "{win_dir}")" && '
+        't0=$(date +%s%3N); '
         'RUSTFLAGS="-C link-arg=--stack-first -C link-arg=-zstack-size=8192 -C link-arg=--max-memory=65536" '
-        'cargo build --release --target wasm32-unknown-unknown'
+        'cargo build --release --target wasm32-unknown-unknown && '
+        't1=$(date +%s%3N); echo "CARGO_MS=$((t1-t0))"'
     )
-    subprocess.run(["wsl", "-e", "bash", "-c", wsl_cmd], check=True)
-    compile_ms = (time.perf_counter() - t_c0) * 1000.0
+    proc = subprocess.run(["wsl", "-e", "bash", "-c", wsl_cmd], check=True, capture_output=True, text=True)
+    wall_compile_ms = (time.perf_counter() - t_c0) * 1000.0
+    m_cms = re.search(r"CARGO_MS=(\d+)", proc.stdout)
+    cargo_compile_ms = float(m_cms.group(1)) if m_cms else wall_compile_ms
     src.write_text(orig_src, encoding="utf-8")
 
     wasm_bytes = WASM_OUT.read_bytes()
@@ -162,9 +166,11 @@ def main():
         "heap_used_bytes": heap_used_b,
         "heap_free_bytes": heap_free_b,
         "mapp_binary_bytes": len(wasm_bytes),
-        "one_line_edit_compile_ms": round(compile_ms, 1),
+        "cargo_incremental_compile_ms": round(cargo_compile_ms, 1),
+        "wall_compile_including_wsl_ms": round(wall_compile_ms, 1),
         "hot_upload_ms": round(upload_ms, 1),
-        "total_hot_redeploy_ms": round(compile_ms + upload_ms, 1),
+        "total_hot_redeploy_cargo_plus_upload_ms": round(cargo_compile_ms + upload_ms, 1),
+        "total_hot_redeploy_including_wsl_ms": round(wall_compile_ms + upload_ms, 1),
         "os_kernel_downtime_ms": 0 if beacon_survived else None,
         "background_task_survived_redeploy": beacon_survived,
         "bench_50hz_exec_ms": round(exec_ms, 1),

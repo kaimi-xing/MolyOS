@@ -173,10 +173,12 @@ pub extern "C" fn __moly_board_trap_handler(
 
     if is_interrupt {
         match code {
-            // Standard RISC-V Machine Timer Interrupt (CLINT)
+            // Standard RISC-V Machine Timer Interrupt (CLINT): clear MTIP before scheduling and re-arm after
             7 => {
+                write_mtimecmp(u64::MAX);
+                let next_sp = task::schedule_from_trap(current_sp, ReschedReason::TimerTick);
                 arm_next_tick();
-                task::schedule_from_trap(current_sp, ReschedReason::TimerTick)
+                next_sp
             }
             // Standard RISC-V Machine External Interrupt (PLIC)
             11 => {

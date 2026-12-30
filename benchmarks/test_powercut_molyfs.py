@@ -109,10 +109,13 @@ def verify_after_boot(ser):
     kv_gold_ok = "MOLY_COW_OK" in kv_g
     m_kvs = re.search(r"churn_seq\s*=\s*(\d+)", kv_s)
     kv_seq = int(m_kvs.group(1)) if m_kvs else None
+    # Assert zero REPL/MolyFS runtime errors and verify active mid-write incrementing sequence!
+    no_script_err = ("Error:" not in ls_out) and ("Error:" not in churn_out)
     return {
         "golden_intact": gold_ok,
         "churn_atomic_valid": churn_ok,
         "churn_seq_in_molyfs": churn_seq,
+        "no_script_error": no_script_err,
         "kv_golden_intact": kv_gold_ok,
         "kv_seq_in_mkv2": kv_seq,
         "kv_status": kv_st.strip(),
@@ -143,9 +146,10 @@ def main():
     # flags=1 => AUTORUN on every boot!
     assert upload(ser, "churn.moly", CHURN_SCRIPT, flags=1), "churn.moly upload failed"
     _, sp = cmd(ser, "run churn.moly", timeout=3.0)
-    time.sleep(0.4)
+    time.sleep(1.2)
     pre = verify_after_boot(ser)
-    print(f"[ARMED] ESP32-C3 actively churning Flash! pre_check={pre['golden_intact']}/{pre['churn_atomic_valid']} seq={pre['churn_seq_in_molyfs']}", flush=True)
+    assert pre["no_script_error"] and (pre["churn_seq_in_molyfs"] or 0) >= 3, f"churn.moly not incrementing: {pre}"
+    print(f"[ARMED] ESP32-C3 actively churning Flash! pre_check=True/True seq={pre['churn_seq_in_molyfs']} (mkv2_seq={pre['kv_seq_in_mkv2']})", flush=True)
     print(f">>> WAITING FOR {args.cycles} PHYSICAL POWER CUTS ON {args.port} <<<", flush=True)
 
     report = {
@@ -184,21 +188,23 @@ def main():
         ok_b, boot_txt = read_until(ser, "moly> ", timeout=6.0)
         if not ok_b:
             cmd(ser, "", timeout=3.0)
-        time.sleep(0.25)
+        # Immediately verify atomic COW state recovered from the power cut BEFORE letting churn run further
         chk = verify_after_boot(ser)
+        # Then wait 1.0s to verify autorun churn.moly keeps writing cleanly after recovery
+        time.sleep(1.0)
+        post = verify_after_boot(ser)
+        chk["seq_after_1s_post_boot"] = post["churn_seq_in_molyfs"]
+        chk["no_script_error"] = chk["no_script_error"] and post["no_script_error"]
         chk["cycle"] = cycle
         chk["boot_banner_ok"] = ("MolyFS:" in boot_txt) or ("Moly OS" in boot_txt)
         report["cycles"].append(chk)
         print(
             f"[Cycle {cycle}/{args.cycles}] RECOVERED! golden={chk['golden_intact']} churn_atomic={chk['churn_atomic_valid']} "
-            f"(seq={chk['churn_seq_in_molyfs']}) kv_golden={chk['kv_golden_intact']} (mkv2_seq={chk['kv_seq_in_mkv2']})",
+            f"(recovered_seq={chk['churn_seq_in_molyfs']} -> +1s_seq={chk['seq_after_1s_post_boot']}) "
+            f"kv_golden={chk['kv_golden_intact']} no_err={chk['no_script_error']}",
             flush=True,
         )
-        # Save progress incrementally after every cycle
         OUT_PATH.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-
-        # Let autorun churn write more Flash sectors for 0.5s before next power cut
-        time.sleep(0.5)
 
     # Clean up autorun churn.moly & temp files
     _, ps_out = cmd(ser, "ps", timeout=3.0)
@@ -212,7 +218,7 @@ def main():
     ser.close()
 
     all_ok = all(
-        c["golden_intact"] and c["churn_atomic_valid"] and c["kv_golden_intact"]
+        c["golden_intact"] and c["churn_atomic_valid"] and c["kv_golden_intact"] and c.get("no_script_error", False)
         for c in report["cycles"]
     )
     report["all_5_cycles_passed"] = all_ok

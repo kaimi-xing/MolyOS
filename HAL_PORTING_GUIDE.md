@@ -1,8 +1,8 @@
-# Moly OS HAL v1 Porting Guide (`v1.6.0`)
+# Moly OS HAL v1 Porting Guide (`v1.6.1`)
 
 > **How to port Moly OS to a brand-new microcontroller or SoC in ~200–580 lines of Rust — without modifying a single line of `moly-core`.**
 
-Moly OS `v1.6.0` targets **8 distinct boards across 4 CPU architectures** (32-bit RISC-V `RV32IMC`, 64-bit RISC-V `RV64IMAC`, 32-bit ARM Cortex-M3/M4/M4F/M33 `Thumb-2`, and 32-bit ARM Cortex-M0+ `ARMv6-M Thumb-1`) — including **3 heterogeneous real-silicon verified boards** (Seeed Studio XIAO ESP32-C3, Raspberry Pi Pico WH, and Seeed Studio XIAO BLE nRF52840) — sharing the exact same unmodified kernel crate (`crates/moly-core`).
+Moly OS `v1.6.1` targets **8 distinct boards across 4 CPU architectures** (32-bit RISC-V `RV32IMC`, 64-bit RISC-V `RV64IMAC`, 32-bit ARM Cortex-M3/M4/M4F/M33 `Thumb-2`, and 32-bit ARM Cortex-M0+ `ARMv6-M Thumb-1`) — including **3 heterogeneous real-silicon verified boards** (Seeed Studio XIAO ESP32-C3, Raspberry Pi Pico WH, and Seeed Studio XIAO BLE nRF52840) — sharing the exact same unmodified kernel crate (`crates/moly-core`).
 
 ---
 

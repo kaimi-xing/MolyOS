@@ -391,10 +391,15 @@ pub extern "C" fn __moly_board_trap_handler(
 
     if is_interrupt {
         match code {
-            // Machine Timer Interrupt (CLINT)
+            // Machine Timer Interrupt (CLINT): clear MTIP before scheduling and re-arm after,
+            // preventing timer-storm livelock on heavily loaded QEMU CI runners.
             7 => {
+                unsafe {
+                    write_volatile(CLINT_MTIMECMP0 as *mut u64, u64::MAX);
+                }
+                let next_sp = task::schedule_from_trap(current_sp, ReschedReason::TimerTick);
                 arm_next_tick();
-                task::schedule_from_trap(current_sp, ReschedReason::TimerTick)
+                next_sp
             }
             // Machine External Interrupt (PLIC)
             11 => {

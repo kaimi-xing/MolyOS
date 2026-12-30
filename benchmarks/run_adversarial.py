@@ -140,7 +140,7 @@ def test_board(kind: str, port: str, label: str, has_fs: bool):
     vectors = [
         ("adv-oob-mem", "adv-oob-mem.mapp", 0.0, "Out-of-bounds linear memory read/write"),
         ("adv-inf-loop", "adv-inf-loop.mapp", 0.5, "Uncooperative infinite-loop CPU DoS (256-step cancel)"),
-        ("adv-deep-rec", "adv-deep-rec.mapp", 0.0, "Deep non-tail recursion (MAX_CALL_DEPTH=32)"),
+        ("adv-deep-rec", "adv-deep-rec.mapp", 0.0, "Deep non-tail recursion (MAX_CALL_DEPTH=16)"),
         ("adv-div-zero", "adv-div-zero.mapp", 0.0, "Integer divide-by-zero / Rust panic! trap"),
         ("adv-bad-hostcall", "adv-bad-hostcall.mapp", 0.0, "Forged illegal hostcall ptr/len past sandbox"),
     ]

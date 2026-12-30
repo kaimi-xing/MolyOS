@@ -43,7 +43,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-STUDIO_VERSION = "1.6.0"
+STUDIO_VERSION = "1.6.1"
 MAX_MFS_FILE_SIZE = 65408  # MolyFS v2: up to 4 contiguous 16 KiB slots (~64 KiB)
 STUDIO_DIR = Path(__file__).resolve().parent
 STATIC_DIR = STUDIO_DIR / "static"

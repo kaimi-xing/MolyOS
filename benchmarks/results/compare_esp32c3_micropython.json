@@ -1,0 +1,24 @@
+{
+  "timestamp": "2026-12-30T13:29:25Z",
+  "board": "Seeed XIAO ESP32-C3 (RISC-V 32 @ 160 MHz)",
+  "firmware_url": "https://micropython.org/resources/firmware/ESP32_GENERIC_C3-20260824-v1.29.0.bin",
+  "firmware_bytes": 1754736,
+  "version_info": "3.4.0; MicroPython v1.29.0 on 2026-08-24\r\nFREE: 177776",
+  "free_ram_bytes": 177776,
+  "one_line_edit_upload_ms": 181.2,
+  "background_tasks_survive_redeploy": false,
+  "bench_50hz_exec_ms": 2193.1,
+  "bench_50hz": {
+    "samples": 100,
+    "min_dt_us": 19020,
+    "max_dt_us": 19982,
+    "mean_jitter_us": 495,
+    "max_jitter_us": 980,
+    "avg_mv": 17,
+    "free_ram_in_bench_bytes": 174640
+  },
+  "crash_probe_ms": 14.3,
+  "crash_stderr": "Traceback (most recent call last):\r\n  File \"<stdin>\", line 1, in <module>\r\nZeroDivisionError: divide by zero",
+  "raw_50hz_output": "{\"ts_us\":3056414,\"topic\":\"bench_50hz\",\"avg_mv\":17}\r\n{\"ts_us\":4055985,\"topic\":\"bench_50hz\",\"avg_mv\":17}\r\n[micropython-50hz] n=100 | min_dt=19020us max_dt=19982us | mean_jitter=495us max_jitter=980us | avg_mv=17 | free_ram=174640B",
+  "redeploy_model": "Requires Ctrl+D interpreter soft-reboot to reload main.py (terminates running loops; 181.2 ms script upload measured over Raw REPL)"
+}
