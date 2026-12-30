@@ -9,10 +9,13 @@ use alloc::vec::Vec;
 use core::sync::atomic::{AtomicBool, Ordering};
 
 use crate::hal::{self, UartExtStatus};
-use crate::sync::{IrqSpinLock, RingBuffer};
+use crate::sync::{IrqSpinLock, RingBuffer, TaskMutex};
 use crate::time;
 
 static RX1_RING: IrqSpinLock<RingBuffer<256>> = IrqSpinLock::new(RingBuffer::new());
+/// Serializes full frames on UART1 TX with Priority Inheritance so concurrent
+/// tasks (e.g. `molylink` responder + foreground `link ping`) never interleave bytes.
+static TX1_LOCK: TaskMutex<()> = TaskMutex::new(());
 
 /// Called from the board's UART1 RX ISR to drain hardware RX FIFO into `RX1_RING`.
 pub fn on_rx_irq() {
@@ -46,6 +49,7 @@ pub fn status() -> UartExtStatus {
 }
 
 pub fn send_bytes(data: &[u8]) -> Result<usize, &'static str> {
+    let _tx = TX1_LOCK.lock();
     for &b in data {
         hal::uart1_write_byte(b)?;
     }
@@ -62,7 +66,7 @@ pub fn send_hex(hex_str: &str) -> Result<usize, &'static str> {
     send_bytes(&bytes)
 }
 
-fn drain_to_vec(out: &mut Vec<u8>) -> usize {
+pub(crate) fn drain_to_vec(out: &mut Vec<u8>) -> usize {
     let mut ring = RX1_RING.lock();
     while let Some(b) = hal::uart1_read_byte() {
         ring.push(b);

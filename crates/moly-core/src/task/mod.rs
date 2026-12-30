@@ -18,7 +18,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::alloc::Layout;
 use core::cell::UnsafeCell;
-use core::sync::atomic::{AtomicBool, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use crate::hal;
 use crate::sync::IrqSpinLock;
@@ -33,14 +33,16 @@ pub const PRIO_HIGH: u8 = 3;
 pub const PRIO_REALTIME: u8 = 4;
 
 const STACK_CANARY: u8 = 0xA5;
+const MAX_OWNED_MUTEXES: usize = 4;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TaskState {
     Ready,
     Running,
-    Sleeping(u64),    // wake_us
+    Sleeping(u64),       // wake_us
     BlockedUartRx,
-    BlockedIpc(u64),  // timeout_us (woken early by ipc::send)
+    BlockedIpc(u64),     // timeout_us (woken early by ipc::send)
+    BlockedMutex(usize), // mutex address key (true blocking + Priority Inheritance)
     Paused,
     Terminated,
 }
@@ -75,6 +77,7 @@ pub enum ReschedReason {
 struct TaskControlBlock {
     id: usize,
     name: String,
+    base_priority: u8,
     priority: u8,
     state: TaskState,
     saved_sp: usize,
@@ -87,6 +90,9 @@ struct TaskControlBlock {
     protected: bool,
     cooperative_cancel: bool,
     cancelled: bool,
+    reap_boost: bool,
+    owned_mutexes: [usize; MAX_OWNED_MUTEXES],
+    owned_mutex_len: u8,
 }
 
 unsafe impl Send for TaskControlBlock {}
@@ -138,6 +144,12 @@ unsafe impl Sync for SchedCell {}
 static SCHED: SchedCell = SchedCell(UnsafeCell::new(SchedulerInner::new()));
 static SCHED_LOCK: IrqSpinLock<()> = IrqSpinLock::new(());
 static NEED_REAP: AtomicBool = AtomicBool::new(false);
+static SCHED_STARTED: AtomicBool = AtomicBool::new(false);
+
+#[inline]
+pub fn is_scheduler_started() -> bool {
+    SCHED_STARTED.load(Ordering::Acquire)
+}
 
 pub fn init() {
     let _g = SCHED_LOCK.lock();
@@ -377,6 +389,7 @@ fn spawn_internal(
     sched.tasks.push(TaskControlBlock {
         id,
         name: String::from(name),
+        base_priority: priority,
         priority,
         state: TaskState::Ready,
         saved_sp: initial_sp,
@@ -389,6 +402,9 @@ fn spawn_internal(
         protected,
         cooperative_cancel,
         cancelled: false,
+        reap_boost: false,
+        owned_mutexes: [0; MAX_OWNED_MUTEXES],
+        owned_mutex_len: 0,
     });
 
     Ok(id)
@@ -444,17 +460,19 @@ pub(crate) fn mark_current_blocked_uart_locked() {
     }
 }
 
-/// Called from UART RX ISR (interrupts masked): wake tasks waiting on UART input.
+/// Called from UART RX ISR or USB-CDC polling task: wake tasks waiting on UART input.
+/// Self-masks interrupts so calling from preemptible task context is always race-free.
 pub(crate) fn wake_uart_waiters_from_irq() {
+    let saved = hal::irq_save_disable();
     let sched = unsafe { &mut *SCHED.0.get() };
-    if !sched.started {
-        return;
-    }
-    for t in &mut sched.tasks {
-        if t.state == TaskState::BlockedUartRx {
-            t.state = TaskState::Ready;
+    if sched.started {
+        for t in &mut sched.tasks {
+            if t.state == TaskState::BlockedUartRx {
+                t.state = TaskState::Ready;
+            }
         }
     }
+    hal::irq_restore(saved);
 }
 
 /// Block the calling task on IPC until woken by `wake_ipc_waiters()` or `deadline_us`.
@@ -467,22 +485,210 @@ pub(crate) fn block_current_ipc_locked(deadline_us: u64) {
 
 /// Wake all tasks blocked on IPC / EXTI events (called from `ipc::send`).
 pub(crate) fn wake_ipc_waiters() {
-    let _g = SCHED_LOCK.lock();
     wake_ipc_waiters_from_irq();
 }
 
 /// ISR-safe wakeup for tasks blocked on IPC, radio, or hardware GPIO EXTI interrupts.
-/// Caller must already have interrupts masked.
+/// Self-masks interrupts so task-context and ISR callers share one sound implementation.
 pub(crate) fn wake_ipc_waiters_from_irq() {
+    let saved = hal::irq_save_disable();
     let sched = unsafe { &mut *SCHED.0.get() };
-    if !sched.started {
-        return;
-    }
-    for t in &mut sched.tasks {
-        if matches!(t.state, TaskState::BlockedIpc(_)) {
-            t.state = TaskState::Ready;
+    if sched.started {
+        for t in &mut sched.tasks {
+            if matches!(t.state, TaskState::BlockedIpc(_)) {
+                t.state = TaskState::Ready;
+            }
         }
     }
+    hal::irq_restore(saved);
+}
+
+// ---------------------------------------------------------------------------
+// True-Blocking TaskMutex Support with Transitive Priority Inheritance (PI)
+// ---------------------------------------------------------------------------
+
+#[inline]
+fn record_owned_mutex(t: &mut TaskControlBlock, key: usize) {
+    let len = t.owned_mutex_len as usize;
+    if len < MAX_OWNED_MUTEXES && !t.owned_mutexes[..len].contains(&key) {
+        t.owned_mutexes[len] = key;
+        t.owned_mutex_len = (len + 1) as u8;
+    }
+}
+
+#[inline]
+fn remove_owned_mutex(t: &mut TaskControlBlock, key: usize) {
+    let len = t.owned_mutex_len as usize;
+    if let Some(pos) = t.owned_mutexes[..len].iter().position(|&k| k == key) {
+        for i in pos..len.saturating_sub(1) {
+            t.owned_mutexes[i] = t.owned_mutexes[i + 1];
+        }
+        t.owned_mutexes[len - 1] = 0;
+        t.owned_mutex_len = (len - 1) as u8;
+    }
+}
+
+/// Recompute a task's effective priority from `base_priority`, active `reap_boost`,
+/// and the maximum priority among all tasks currently blocked on mutexes it owns.
+fn recompute_effective_priority(sched: &mut SchedulerInner, idx: usize) {
+    let mut eff = sched.tasks[idx].base_priority;
+    if sched.tasks[idx].reap_boost && PRIO_HIGH > eff {
+        eff = PRIO_HIGH;
+    }
+    let owned_len = sched.tasks[idx].owned_mutex_len as usize;
+    if owned_len > 0 {
+        let owned = sched.tasks[idx].owned_mutexes;
+        for t in &sched.tasks {
+            if let TaskState::BlockedMutex(mkey) = t.state {
+                if owned[..owned_len].contains(&mkey) && t.priority > eff {
+                    eff = t.priority;
+                }
+            }
+        }
+    }
+    sched.tasks[idx].priority = eff;
+}
+
+/// Transitive Priority Inheritance: elevate `owner_id` (and any upstream owner
+/// along a blocked-mutex chain) to at least `boosted_prio`.
+fn propagate_pi(sched: &mut SchedulerInner, mut owner_id: usize, boosted_prio: u8) {
+    for _ in 0..MAX_TASKS {
+        let Some(o_idx) = sched
+            .tasks
+            .iter()
+            .position(|t| t.id == owner_id && t.state != TaskState::Terminated)
+        else {
+            break;
+        };
+        if boosted_prio <= sched.tasks[o_idx].priority {
+            break;
+        }
+        sched.tasks[o_idx].priority = boosted_prio;
+        if let TaskState::BlockedMutex(next_key) = sched.tasks[o_idx].state {
+            let next_owner = sched.tasks.iter().find_map(|t| {
+                let len = t.owned_mutex_len as usize;
+                if t.state != TaskState::Terminated && t.owned_mutexes[..len].contains(&next_key) {
+                    Some(t.id)
+                } else {
+                    None
+                }
+            });
+            match next_owner {
+                Some(nid) if nid != owner_id => owner_id = nid,
+                _ => break,
+            }
+        } else {
+            break;
+        }
+    }
+}
+
+/// Acquire a `TaskMutex` with true 0%-CPU scheduler blocking and transitive PI.
+pub(crate) fn mutex_lock(owner: &AtomicUsize, key: usize) {
+    let mut waited = false;
+    loop {
+        let saved = hal::irq_save_disable();
+        let sched = unsafe { &mut *SCHED.0.get() };
+        if !sched.started {
+            owner.store(usize::MAX, Ordering::Release);
+            hal::irq_restore(saved);
+            return;
+        }
+        let curr_idx = sched.current_idx;
+        let curr_id = sched.tasks[curr_idx].id;
+        let cur_owner = owner.load(Ordering::Acquire);
+
+        if cur_owner == 0 {
+            owner.store(curr_id, Ordering::Release);
+            record_owned_mutex(&mut sched.tasks[curr_idx], key);
+            hal::irq_restore(saved);
+            return;
+        }
+        if cur_owner == curr_id && waited {
+            // Direct ownership handoff completed by the releasing task
+            hal::irq_restore(saved);
+            return;
+        }
+        if cur_owner == curr_id {
+            hal::irq_restore(saved);
+            panic!("TaskMutex re-entrant lock by same task");
+        }
+
+        let caller_prio = sched.tasks[curr_idx].priority;
+        sched.tasks[curr_idx].state = TaskState::BlockedMutex(key);
+        propagate_pi(sched, cur_owner, caller_prio);
+        waited = true;
+        hal::trigger_yield();
+        hal::irq_restore(saved);
+    }
+}
+
+/// Non-blocking attempt to acquire a `TaskMutex`.
+pub(crate) fn mutex_try_lock(owner: &AtomicUsize, key: usize) -> bool {
+    let saved = hal::irq_save_disable();
+    let sched = unsafe { &mut *SCHED.0.get() };
+    let acquired = if !sched.started {
+        if owner.load(Ordering::Acquire) == 0 {
+            owner.store(usize::MAX, Ordering::Release);
+            true
+        } else {
+            false
+        }
+    } else if owner.load(Ordering::Acquire) == 0 {
+        let curr_idx = sched.current_idx;
+        let curr_id = sched.tasks[curr_idx].id;
+        owner.store(curr_id, Ordering::Release);
+        record_owned_mutex(&mut sched.tasks[curr_idx], key);
+        true
+    } else {
+        false
+    };
+    hal::irq_restore(saved);
+    acquired
+}
+
+/// Release a `TaskMutex`, restore the owner's effective priority, and directly
+/// hand ownership to the highest-priority waiter (preempting immediately if higher).
+pub(crate) fn mutex_unlock(owner: &AtomicUsize, key: usize) {
+    let saved = hal::irq_save_disable();
+    let sched = unsafe { &mut *SCHED.0.get() };
+    if !sched.started {
+        owner.store(0, Ordering::Release);
+        hal::irq_restore(saved);
+        return;
+    }
+
+    let curr_idx = sched.current_idx;
+    remove_owned_mutex(&mut sched.tasks[curr_idx], key);
+    recompute_effective_priority(sched, curr_idx);
+
+    let n = sched.tasks.len();
+    let mut best_idx: Option<usize> = None;
+    for offset in 1..=n {
+        let idx = (curr_idx + offset) % n;
+        if sched.tasks[idx].state == TaskState::BlockedMutex(key) {
+            if best_idx.map_or(true, |b| sched.tasks[idx].priority > sched.tasks[b].priority) {
+                best_idx = Some(idx);
+            }
+        }
+    }
+
+    let need_resched = if let Some(w_idx) = best_idx {
+        let waiter_id = sched.tasks[w_idx].id;
+        owner.store(waiter_id, Ordering::Release);
+        record_owned_mutex(&mut sched.tasks[w_idx], key);
+        sched.tasks[w_idx].state = TaskState::Ready;
+        recompute_effective_priority(sched, w_idx);
+        sched.tasks[w_idx].priority > sched.tasks[curr_idx].priority
+    } else {
+        owner.store(0, Ordering::Release);
+        false
+    };
+
+    if need_resched {
+        hal::trigger_yield();
+    }
+    hal::irq_restore(saved);
 }
 
 /// Public ISR-safe wakeup for board drivers (e.g. Wi-Fi / BLE OSI semaphores & queues).
@@ -598,7 +804,17 @@ pub fn kill(id: usize) -> Result<(), &'static str> {
             ) {
                 t.state = TaskState::Ready;
             }
-            t.priority = PRIO_HIGH;
+            t.base_priority = PRIO_HIGH;
+            if t.priority < PRIO_HIGH {
+                t.priority = PRIO_HIGH;
+            }
+            true
+        } else if t.owned_mutex_len > 0 {
+            // Defer non-cooperative termination until the kernel mutex transaction finishes
+            t.base_priority = PRIO_HIGH;
+            if t.priority < PRIO_HIGH {
+                t.priority = PRIO_HIGH;
+            }
             true
         } else {
             t.state = TaskState::Terminated;
@@ -609,20 +825,26 @@ pub fn kill(id: usize) -> Result<(), &'static str> {
 
     if cooperative {
         let deadline_us = hal::now_us().saturating_add(50_000);
+        let hard_deadline_us = hal::now_us().saturating_add(500_000);
         loop {
             yield_now();
-            let done = {
+            let (done, holding_mutex) = {
                 let _g = SCHED_LOCK.lock();
                 let sched = unsafe { &*SCHED.0.get() };
-                !sched
+                match sched
                     .tasks
                     .iter()
-                    .any(|t| t.id == id && t.state != TaskState::Terminated)
+                    .find(|t| t.id == id && t.state != TaskState::Terminated)
+                {
+                    None => (true, false),
+                    Some(t) => (false, t.owned_mutex_len > 0),
+                }
             };
             if done {
                 break;
             }
-            if hal::now_us() >= deadline_us {
+            let now = hal::now_us();
+            if now >= deadline_us && (!holding_mutex || now >= hard_deadline_us) {
                 let _g = SCHED_LOCK.lock();
                 let sched = unsafe { &mut *SCHED.0.get() };
                 if let Some(t) = sched
@@ -635,7 +857,7 @@ pub fn kill(id: usize) -> Result<(), &'static str> {
                 }
                 break;
             }
-            sleep_until_us(hal::now_us().saturating_add(1_000));
+            sleep_until_us(now.saturating_add(1_000));
         }
     }
 
@@ -679,8 +901,11 @@ pub fn reap_terminated() {
 
         if free_count > 0 {
             if let Some(curr) = sched.tasks.get_mut(sched.current_idx) {
-                if curr.priority == PRIO_IDLE {
-                    curr.priority = PRIO_HIGH;
+                if curr.base_priority == PRIO_IDLE {
+                    curr.reap_boost = true;
+                    if curr.priority < PRIO_HIGH {
+                        curr.priority = PRIO_HIGH;
+                    }
                     boosted_idle = true;
                 }
             }
@@ -704,10 +929,10 @@ pub fn reap_terminated() {
     if boosted_idle {
         let _g = SCHED_LOCK.lock();
         let sched = unsafe { &mut *SCHED.0.get() };
-        if let Some(curr) = sched.tasks.get_mut(sched.current_idx) {
-            if curr.priority == PRIO_HIGH {
-                curr.priority = PRIO_IDLE;
-            }
+        let curr_idx = sched.current_idx;
+        if let Some(curr) = sched.tasks.get_mut(curr_idx) {
+            curr.reap_boost = false;
+            recompute_effective_priority(sched, curr_idx);
         }
     }
 }
@@ -851,6 +1076,7 @@ pub(crate) fn start_scheduler() -> ! {
             }
         }
         sched.started = true;
+        SCHED_STARTED.store(true, Ordering::Release);
         sched.current_idx = best_idx;
         sched.tasks[best_idx].state = TaskState::Running;
         sched.tasks[best_idx].slice_remaining = DEFAULT_SLICE_TICKS;

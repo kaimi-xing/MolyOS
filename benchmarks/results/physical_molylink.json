@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-12-30T13:33:23Z",
-  "version": "v1.6.1",
+  "timestamp": "2026-12-30T17:38:25Z",
+  "version": "v1.6.3",
   "wiring": {
     "esp32c3_uart1_tx_gpio": 8,
     "esp32c3_uart1_rx_gpio": 10,
@@ -8,11 +8,11 @@
     "baud": 115200
   },
   "esp32_to_pico_pings": [
-    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (17.7 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>",
-    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (23.8 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>",
-    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (23.7 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>",
-    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (22.7 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>",
-    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (24.2 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>"
+    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (23.4 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>",
+    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (24.0 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>",
+    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (11.8 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>",
+    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (18.1 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>",
+    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (23.9 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>"
   ],
   "esp32_to_pico_rpc": {
     "mode": "link cmd pico-wh gpio mode 16 out\r\n[link resp] pico-wh => OK\r\nmoly>",
@@ -22,7 +22,7 @@
     "get2": "link cmd pico-wh gpio get 16\r\n[link resp] pico-wh => 0\r\nmoly>",
     "info": "link cmd pico-wh info\r\n[link resp] pico-wh => Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|125MHz|caps=0x0005\r\nmoly>"
   },
-  "pico_to_esp32_ping": "link ping esp32c3\r\n[link] PONG from 'esp32c3' (12.1 ms): ESP32-C3 (RISC-V IoT MCU)|riscv32imc (M-Mode)|caps=0xFFFF\r\nmoly>",
+  "pico_to_esp32_ping": "link ping esp32c3\r\n[link] PONG from 'esp32c3' (12.7 ms): ESP32-C3 (RISC-V IoT MCU)|riscv32imc (M-Mode)|caps=0xFFFF\r\nmoly>",
   "pico_to_esp32_gpio_rpc": {
     "mode": "link cmd esp32c3 gpio mode 4 out\r\n[link resp] esp32c3 => OK\r\nmoly>",
     "toggle1": "link cmd esp32c3 gpio toggle 4\r\n[link resp] esp32c3 => OK:1\r\nmoly>",
@@ -30,15 +30,15 @@
     "toggle2": "link cmd esp32c3 gpio toggle 4\r\n[link resp] esp32c3 => OK:0\r\nmoly>",
     "get2": "link cmd esp32c3 gpio get 4\r\n[link resp] esp32c3 => 0\r\nmoly>"
   },
-  "telemetry_spool": "{\"ts_us\":183603535,\"topic\":\"molylink\",\"src\":\"pico_node\",\"data\":\"isa=thumbv6m,clk=125MHz,seq=1\"}\r\n{\"ts_us\":183629445,\"topic\":\"molylink\",\"src\":\"pico_node\",\"data\":\"isa=thumbv6m,clk=125MHz,seq=2\"}\r\nlogbuf peek cluster.log\r\n[logbuf] Oldest 2 record(s) in 'cluster.log':\r\n  [1] {\"ts_us\":183603535,\"topic\":\"molylink\",\"src\":\"pico_node\",\"data\":\"isa=thumbv6m,clk=125MHz,seq=1\"}\r\n  [2] {\"ts_us\":183629445,\"topic\":\"molylink\",\"src\":\"pico_node\",\"data\":\"isa=thumbv6m,clk=125MHz,seq=2\"}\r\nmoly>",
+  "telemetry_spool": "{\"ts_us\":47796276,\"topic\":\"molylink\",\"src\":\"pico_node\",\"data\":\"isa=thumbv6m,clk=125MHz,seq=1\"}\r\n{\"ts_us\":47943426,\"topic\":\"molylink\",\"src\":\"pico_node\",\"data\":\"isa=thumbv6m,clk=125MHz,seq=2\"}\r\nlogbuf peek cluster.log\r\n[logbuf] Oldest 2 record(s) in 'cluster.log':\r\n  [1] {\"ts_us\":47796276,\"topic\":\"molylink\",\"src\":\"pico_node\",\"data\":\"isa=thumbv6m,clk=125MHz,seq=1\"}\r\n  [2] {\"ts_us\":47943426,\"topic\":\"molylink\",\"src\":\"pico_node\",\"data\":\"isa=thumbv6m,clk=125MHz,seq=2\"}\r\nmoly>",
   "traced_pings_with_nonempty_inbox": [
-    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (12.4 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>",
-    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (12.2 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>",
-    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (12.3 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>"
+    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (18.5 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>",
+    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (24.0 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>",
+    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (23.8 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>"
   ],
   "esp32_link_status": "link status\r\n=== MolyLink v1 (CRC16 Inter-MCU Bus) ===\r\n  Node ID    : esp32c3\r\n  UART1 Link : ON\r\n  Responder  : SERVING (bg) (auto-spool=ON)\r\n  Counters   : TX=20 RX=22 CRC_ERR=0 INBOX=2\r\nmoly>",
-  "pico_link_status": "link status\r\n=== MolyLink v1 (CRC16 Inter-MCU Bus) ===\r\n  Node ID    : pico-wh\r\n  UART1 Link : ON\r\n  Responder  : SERVING (bg) (auto-spool=OFF)\r\n  Counters   : TX=22 RX=20 CRC_ERR=0 INBOX=0\r\nmoly>",
-  "esp32_trace": "trace status\r\n=== MolyTrace Microsecond Profiler ===\r\n  State       : STOPPED\r\n  Buffer      : 118/512 events (total 118, dropped 0)\r\n  1000 Hz Tick: 78 samples | min=985 us | max=1017 us | max_jitter=17 us\r\nmoly>",
-  "pico_trace": "trace status\r\n=== MolyTrace Microsecond Profiler ===\r\n  State       : STOPPED\r\n  Buffer      : 113/512 events (total 113, dropped 0)\r\n  1000 Hz Tick: 91 samples | min=967 us | max=1035 us | max_jitter=35 us\r\nmoly>",
+  "pico_link_status": "link status\r\n=== MolyLink v1 (CRC16 Inter-MCU Bus) ===\r\n  Node ID    : pico-wh\r\n  UART1 Link : ON\r\n  Responder  : SERVING (bg) (auto-spool=OFF)\r\n  Counters   : TX=30 RX=20 CRC_ERR=0 INBOX=0\r\nmoly>",
+  "esp32_trace": "trace status\r\n=== MolyTrace Microsecond Profiler ===\r\n  State       : STOPPED\r\n  Buffer      : 154/512 events (total 154, dropped 0)\r\n  1000 Hz Tick: 101 samples | min=948 us | max=1052 us | max_jitter=52 us\r\nmoly>",
+  "pico_trace": "trace status\r\n=== MolyTrace Microsecond Profiler ===\r\n  State       : STOPPED\r\n  Buffer      : 127/512 events (total 127, dropped 0)\r\n  1000 Hz Tick: 102 samples | min=909 us | max=1101 us | max_jitter=101 us\r\nmoly>",
   "all_checks_passed": true
 }

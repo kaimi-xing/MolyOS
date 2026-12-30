@@ -214,6 +214,7 @@ pub extern "C" fn __moly_board_trap_handler(
             }
             _ => {
                 let tf = unsafe { &*(current_sp as *const TrapFrame) };
+                moly_core::console::enter_emergency_mode();
                 println!("\n\x1b[1;31m=== MOLY OS ESP32-C3 FATAL EXCEPTION ===\x1b[0m");
                 println!("  mcause  : 0x{:08x} (code {})", mcause, code);
                 println!("  mepc    : 0x{:08x}", tf.mepc);

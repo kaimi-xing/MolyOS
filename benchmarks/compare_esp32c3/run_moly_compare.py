@@ -89,9 +89,15 @@ def main():
     ser = open_esp32(args.port)
     cmd(ser, "", timeout=1.5)
 
-    # 1. Inspect Flash image size & live RAM on ESP32-C3
-    app_bin = ROOT / "build" / "moly-esp32c3-trace-app.bin"
-    flash_bytes = app_bin.stat().st_size if app_bin.exists() else None
+    # 1. Inspect apples-to-apples Flash image sizes (app-only AND full-merged = bootloader + partition table + app)
+    rel_app_bin = ROOT / "build" / "moly-esp32c3-app.bin"
+    trace_app_bin = ROOT / "build" / "moly-esp32c3-trace-app.bin"
+    # Bootloader (0x0..0x8000) + Partition Table (0x8000..0x9000) + otadata + 0x20000 alignment = 131,072 B prefix
+    boot_prefix_bytes = 0x20000
+    rel_app_bytes = rel_app_bin.stat().st_size if rel_app_bin.exists() else None
+    trace_app_bytes = trace_app_bin.stat().st_size if trace_app_bin.exists() else None
+    rel_merged_bytes = (boot_prefix_bytes + rel_app_bytes) if rel_app_bytes else None
+    trace_merged_bytes = (boot_prefix_bytes + trace_app_bytes) if trace_app_bytes else None
     _, info_out = cmd(ser, "info")
     m_heap = re.search(r"Kernel Heap\s*:\s*0x[0-9a-fA-F]+\s*\((\d+)\s*KiB total,\s*(\d+)\s*B used", info_out)
     heap_total_b = int(m_heap.group(1)) * 1024 if m_heap else None
@@ -108,7 +114,7 @@ def main():
     src = APP_DIR / "src" / "lib.rs"
     orig_src = src.read_text(encoding="utf-8")
     # Touch a single constant line (1-line edit!)
-    edited_src = orig_src.replace('const SAMPLES: u32 = 100;', 'const SAMPLES: u32 = 100; // hot-edit')
+    edited_src = orig_src.replace('const SAMPLES: usize = 200;', 'const SAMPLES: usize = 200; // hot-edit')
     src.write_text(edited_src, encoding="utf-8")
 
     t_c0 = time.perf_counter()
@@ -130,21 +136,24 @@ def main():
     wasm_bytes = WASM_OUT.read_bytes()
     ok_up, upload_ms = upload_molyfs(ser, "node50.mapp", wasm_bytes)
 
-    # Execute updated 50 Hz node on real ESP32-C3 silicon
-    t_run0 = time.perf_counter()
-    _, run_out = cmd(ser, "mapp exec node50.mapp", timeout=8.0)
-    exec_ms = (time.perf_counter() - t_run0) * 1000.0
-
+    # Verify background task survived hot-redeploy uninterrupted (0 ms OS downtime),
+    # then stop `beacon` before running the 50 Hz loop so both Moly OS & MicroPython
+    # are measured cleanly with 0 competing background tasks.
     _, t_after = cmd(ser, "time")
     _, ps_after = cmd(ser, "ps")
     beacon_survived = (btid is not None) and (f"{btid} " in ps_after or "beacon" in ps_after)
     if btid is not None:
         cmd(ser, f"kill {btid}", timeout=2.0)
+
+    # Execute updated 50 Hz node on real ESP32-C3 silicon (isolated, 0 background tasks)
+    t_run0 = time.perf_counter()
+    _, run_out = cmd(ser, "mapp exec node50.mapp", timeout=14.0)
+    exec_ms = (time.perf_counter() - t_run0) * 1000.0
     cmd(ser, "rm node50.mapp", timeout=2.0)
     ser.close()
 
     m50 = re.search(
-        r"\[bench-50hz\]\s*n=(\d+)\s*\|\s*min_dt=(\d+)us\s*max_dt=(\d+)us\s*\|\s*mean_jitter=(\d+)us\s*max_jitter=(\d+)us\s*\|\s*avg_mv=(\d+)",
+        r"\[bench-50hz\]\s*n=(\d+)\s*\|\s*min_dt=(\d+)us\s*max_dt=(\d+)us\s*\|\s*p50=(\d+)us\s*p95=(\d+)us\s*p99=(\d+)us\s*max=(\d+)us\s*mean=(\d+)us\s*\|\s*avg_mv=(\d+)",
         run_out,
     )
     bench_stats = {}
@@ -153,15 +162,24 @@ def main():
             "samples": int(m50.group(1)),
             "min_dt_us": int(m50.group(2)),
             "max_dt_us": int(m50.group(3)),
-            "mean_jitter_us": int(m50.group(4)),
-            "max_jitter_us": int(m50.group(5)),
-            "avg_mv": int(m50.group(6)),
+            "p50_jitter_us": int(m50.group(4)),
+            "p95_jitter_us": int(m50.group(5)),
+            "p99_jitter_us": int(m50.group(6)),
+            "max_jitter_us": int(m50.group(7)),
+            "mean_jitter_us": int(m50.group(8)),
+            "avg_mv": int(m50.group(9)),
         }
 
     res = {
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "firmware_version": "v1.6.3",
+        "build_profile": "release+trace (MolyTrace enabled)",
         "board": "Seeed XIAO ESP32-C3 (RISC-V 32 @ 160 MHz)",
-        "flash_app_bytes": flash_bytes,
+        "workload": "200 samples @ 50 Hz (20,000 us) realistic light telemetry: GPIO3 ADC + 16-sample sliding window + 96B JSON format + FNV-1a + 8-frame batch ring",
+        "flash_release_app_bytes": rel_app_bytes,
+        "flash_release_merged_bytes": rel_merged_bytes,
+        "flash_trace_app_bytes": trace_app_bytes,
+        "flash_trace_merged_bytes": trace_merged_bytes,
         "heap_total_bytes": heap_total_b,
         "heap_used_bytes": heap_used_b,
         "heap_free_bytes": heap_free_b,

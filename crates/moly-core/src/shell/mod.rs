@@ -129,14 +129,14 @@ pub fn shell_task_entry(_arg: usize) {
                 utf8.reset();
                 if line.len() < MAX_LINE_LEN {
                     line.push(' ');
-                    uart::write_byte(b' ');
+                    crate::console::write_raw_bytes(b" ");
                 }
             }
             0x20..=0x7e => {
                 utf8.reset();
                 if line.len() < MAX_LINE_LEN {
                     line.push(byte as char);
-                    uart::write_byte(byte);
+                    crate::console::write_raw_bytes(&[byte]);
                 }
             }
             0x80..=0xff => {
@@ -145,9 +145,7 @@ pub fn shell_task_entry(_arg: usize) {
                         line.push(ch);
                         let mut enc = [0u8; 4];
                         let s = ch.encode_utf8(&mut enc);
-                        for &b in s.as_bytes() {
-                            uart::write_byte(b);
-                        }
+                        crate::console::write_raw_bytes(s.as_bytes());
                     }
                 }
             }

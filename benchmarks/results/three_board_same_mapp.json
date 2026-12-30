@@ -1,11 +1,11 @@
 {
-  "timestamp": "2026-12-30T13:33:24Z",
-  "version": "v1.6.1",
+  "timestamp": "2026-12-30T17:35:58Z",
+  "version": "v1.6.3",
   "artifacts": {
     "hello.mapp": {
       "bytes": 4911,
-      "sha256": "b85e37117f04aac2b0aa4223b5dc8cf151bfb5b16c51d93a2beb4fe6368f3e89",
-      "crc32": "6205DF85"
+      "sha256": "857956a9b455ba79e452b1afdf9b490df60f359bd8c45e0e59a2d6820994e987",
+      "crc32": "7DBC4353"
     },
     "mesh.mapp": {
       "bytes": 7637,
@@ -17,18 +17,18 @@
     "esp32c3": {
       "port": "COM9",
       "label": "Seeed XIAO ESP32-C3 (RISC-V 32 riscv32imc @ 160 MHz)",
-      "info": "info\r\n=== Moly OS System Information ===\r\n  OS          : Moly OS v1.6.1 (by kaimi-xing)\r\n  HAL ABI     : v1.0 | Caps: Wi-Fi/MQTT/BLE/GPIO/SPI/I2C/PWM/ADC/UART1/WDT/Power/OTA-A/B/MolyFS\r\n  Board       : ESP32-C3 (RISC-V IoT MCU)\r\n  Arch        : riscv32imc (M-Mode) @ 160 MHz\r\n  SRAM Total  : 400 KiB | GPIOs: 0..21\r\n  Scheduler   : Preemptive Priority + RR (1000 Hz tick, 858 ctx switches)\r\n  Kernel Heap : 0x3fc9dc60 (240 KiB total, 17608 B used, 11 free blocks)\r\n  MolyFS      : 0x300000 (0 files, 0/64 slots, 0 B / 1024 KiB)\r\n  Console RX  : 0 B buffered, 0 B dropped (IRQ-driven)\r\nmoly>",
+      "info": "info\r\n=== Moly OS System Information ===\r\n  OS          : Moly OS v1.6.3 (by kaimi-xing)\r\n  HAL ABI     : v1.0 | Caps: Wi-Fi/MQTT/BLE/GPIO/SPI/I2C/PWM/ADC/UART1/WDT/Power/OTA-A/B/MolyFS\r\n  Board       : ESP32-C3 (RISC-V IoT MCU)\r\n  Arch        : riscv32imc (M-Mode) @ 160 MHz\r\n  SRAM Total  : 400 KiB | GPIOs: 0..21\r\n  Scheduler   : Preemptive Priority + RR (1000 Hz tick, 3168 ctx switches)\r\n  Kernel Heap : 0x3fc9dc70 (240 KiB total, 17576 B used, 4 free blocks)\r\n  MolyFS      : 0x300000 (0 files, 0/64 slots, 0 B / 1024 KiB)\r\n  Console RX  : 0 B buffered, 0 B dropped (IRQ-driven)\r\nmoly>",
       "mem_pre": true,
       "apps": {
         "hello.mapp": {
           "ok": true,
-          "total_ms": 1715.6,
-          "output": "[mapp-hello] Rust Wasm32 live! fib(10)=55 deg=118 rand=0xe8fc148e t=186634ms\r\n{\"ts_us\":186644819,\"topic\":\"mapp\",\"fib10\":55}\r\nMAPP_OK exit=42 sandbox=9216B\r\nmoly>"
+          "total_ms": 1300.6,
+          "output": "[mapp-hello] Rust Wasm32 live! fib(10)=55 deg=118 rand=0x7ba6b0de t=505847ms\r\n{\"ts_us\":505858184,\"topic\":\"mapp\",\"fib10\":55}\r\nMAPP_OK exit=42 sandbox=9216B\r\nmoly>"
         },
         "mesh.mapp": {
           "ok": true,
-          "total_ms": 2548.4,
-          "output": "[mesh] board='ESP32-C3 (RISC-V IoT MCU)' arch='riscv32imc (M-Mode)' caps=0xFFFF role=GATEWAY\r\n{\"ts_us\":188806765,\"topic\":\"mesh_node\",\"role\":\"GATEWAY\"}\r\n[mesh] ipc_roundtrip=OK\r\n[mesh] uart1_peer=(timeout)\r\nMAPP_OK exit=0 sandbox=9216B\r\nmoly>"
+          "total_ms": 2305.3,
+          "output": "[mesh] board='ESP32-C3 (RISC-V IoT MCU)' arch='riscv32imc (M-Mode)' caps=0xFFFF role=GATEWAY\r\n{\"ts_us\":507775050,\"topic\":\"mesh_node\",\"role\":\"GATEWAY\"}\r\n[mesh] ipc_roundtrip=OK\r\n[mesh] uart1_peer=(timeout)\r\nMAPP_OK exit=0 sandbox=9216B\r\nmoly>"
         }
       },
       "mem_post": true
@@ -36,18 +36,18 @@
     "pico-wh": {
       "port": "COM10",
       "label": "Raspberry Pi Pico WH (ARMv6-M Cortex-M0+ @ 125 MHz)",
-      "info": "info\r\n=== Moly OS System Information ===\r\n  OS          : Moly OS v1.6.1 (by kaimi-xing)\r\n  HAL ABI     : v1.0 | Caps: GPIO/UART1\r\n  Board       : Raspberry Pi Pico WH (RP2040)\r\n  Arch        : thumbv6m (ARM Cortex-M0+) @ 125 MHz\r\n  SRAM Total  : 264 KiB | GPIOs: 0..28\r\n  Scheduler   : Preemptive Priority + RR (1000 Hz tick, 342 ctx switches)\r\n  Kernel Heap : 0x200062c0 (192 KiB total, 17136 B used, 6 free blocks)\r\n  MolyFS      : disabled (no Flash FS partition)\r\n  Console RX  : 0 B buffered, 0 B dropped (IRQ-driven)\r\nmoly>",
+      "info": "info\r\n=== Moly OS System Information ===\r\n  OS          : Moly OS v1.6.3 (by kaimi-xing)\r\n  HAL ABI     : v1.0 | Caps: GPIO/UART1\r\n  Board       : Raspberry Pi Pico WH (RP2040)\r\n  Arch        : thumbv6m (ARM Cortex-M0+) @ 125 MHz\r\n  SRAM Total  : 264 KiB | GPIOs: 0..28\r\n  Scheduler   : Preemptive Priority + RR (1000 Hz tick, 2986 ctx switches)\r\n  Kernel Heap : 0x200062d0 (192 KiB total, 17288 B used, 2 free blocks)\r\n  MolyFS      : disabled (no Flash FS partition)\r\n  Console RX  : 0 B buffered, 0 B dropped (IRQ-driven)\r\nmoly>",
       "mem_pre": true,
       "apps": {
         "hello.mapp": {
           "ok": true,
-          "total_ms": 1308.9,
-          "output": "[mapp-hello] Rust Wasm32 live! fib(10)=55 deg=118 rand=0x1bd11f80 t=13116ms\r\n{\"ts_us\":13136936,\"topic\":\"mapp\",\"fib10\":55}\r\nMAPP_OK exit=42 sandbox=9216B\r\nmoly>"
+          "total_ms": 1307.6,
+          "output": "[mapp-hello] Rust Wasm32 live! fib(10)=55 deg=118 rand=0x9d26a314 t=386530ms\r\n{\"ts_us\":386552119,\"topic\":\"mapp\",\"fib10\":55}\r\nMAPP_OK exit=42 sandbox=9216B\r\nmoly>"
         },
         "mesh.mapp": {
           "ok": true,
-          "total_ms": 4411.0,
-          "output": "[mesh] board='Raspberry Pi Pico WH (RP2040)' arch='thumbv6m (ARM Cortex-M0+)' caps=0x0005 role=WORKER\r\n{\"ts_us\":17036786,\"topic\":\"mesh_node\",\"role\":\"WORKER\"}\r\n[mesh] ipc_roundtrip=OK\r\n[mesh] uart1_peer=(timeout)\r\nMAPP_OK exit=0 sandbox=9216B\r\nmoly>"
+          "total_ms": 2404.9,
+          "output": "[mesh] board='Raspberry Pi Pico WH (RP2040)' arch='thumbv6m (ARM Cortex-M0+)' caps=0x0005 role=WORKER\r\n{\"ts_us\":388565717,\"topic\":\"mesh_node\",\"role\":\"WORKER\"}\r\n[mesh] ipc_roundtrip=OK\r\n[mesh] uart1_peer=(timeout)\r\nMAPP_OK exit=0 sandbox=9216B\r\nmoly>"
         }
       },
       "mem_post": true
@@ -55,18 +55,18 @@
     "nrf52840": {
       "port": "COM13",
       "label": "Seeed XIAO BLE nRF52840 (ARMv7-M Cortex-M4F @ 64 MHz)",
-      "info": "info\r\n=== Moly OS System Information ===\r\n  OS          : Moly OS v1.6.1 (by kaimi-xing)\r\n  HAL ABI     : v1.0 | Caps: GPIO\r\n  Board       : Seeed XIAO BLE nRF52840\r\n  Arch        : thumbv7m (ARM Cortex-M4F) @ 64 MHz\r\n  SRAM Total  : 256 KiB | GPIOs: 0..47\r\n  Scheduler   : Preemptive Priority + RR (1000 Hz tick, 180934 ctx switches)\r\n  Kernel Heap : 0x20008890 (192 KiB total, 20488 B used, 1 free blocks)\r\n  MolyFS      : disabled (no Flash FS partition)\r\n  Console RX  : 0 B buffered, 0 B dropped (IRQ-driven)\r\nmoly>",
+      "info": "info\r\n=== Moly OS System Information ===\r\n  OS          : Moly OS v1.6.3 (by kaimi-xing)\r\n  HAL ABI     : v1.0 | Caps: GPIO\r\n  Board       : Seeed XIAO BLE nRF52840\r\n  Arch        : thumbv7m (ARM Cortex-M4F) @ 64 MHz\r\n  SRAM Total  : 256 KiB | GPIOs: 0..47\r\n  Scheduler   : Preemptive Priority + RR (1000 Hz tick, 482810 ctx switches)\r\n  Kernel Heap : 0x200088a0 (192 KiB total, 21392 B used, 2 free blocks)\r\n  MolyFS      : disabled (no Flash FS partition)\r\n  Console RX  : 0 B buffered, 0 B dropped (IRQ-driven)\r\nmoly>",
       "mem_pre": true,
       "apps": {
         "hello.mapp": {
           "ok": true,
-          "total_ms": 2332.0,
-          "output": "[mapp-hello] Rust Wasm32 live! fib(10)=55 deg=118 rand=0x89dd50c5 t=184082ms\r\n{\"ts_us\":184094143,\"topic\":\"mapp\",\"fib10\":55}\r\nMAPP_OK exit=42 sandbox=9216B\r\nmoly>"
+          "total_ms": 1252.3,
+          "output": "[mapp-hello] Rust Wasm32 live! fib(10)=55 deg=118 rand=0xca2bd608 t=484613ms\r\n{\"ts_us\":484624764,\"topic\":\"mapp\",\"fib10\":55}\r\nMAPP_OK exit=42 sandbox=9216B\r\nmoly>"
         },
         "mesh.mapp": {
           "ok": true,
-          "total_ms": 2543.6,
-          "output": "[mesh] board='Seeed XIAO BLE nRF52840' arch='thumbv7m (ARM Cortex-M4F)' caps=0x0001 role=WORKER\r\n{\"ts_us\":186655831,\"topic\":\"mesh_node\",\"role\":\"WORKER\"}\r\n[mesh] ipc_roundtrip=OK\r\nMAPP_OK exit=0 sandbox=9216B\r\nmoly>"
+          "total_ms": 1904.5,
+          "output": "[mesh] board='Seeed XIAO BLE nRF52840' arch='thumbv7m (ARM Cortex-M4F)' caps=0x0001 role=WORKER\r\n{\"ts_us\":486554611,\"topic\":\"mesh_node\",\"role\":\"WORKER\"}\r\n[mesh] ipc_roundtrip=OK\r\nMAPP_OK exit=0 sandbox=9216B\r\nmoly>"
         }
       },
       "mem_post": true

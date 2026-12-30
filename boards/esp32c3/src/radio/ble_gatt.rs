@@ -141,7 +141,12 @@ fn handle_nus_rx_payload(raw: &[u8]) {
     if text.is_empty() {
         return;
     }
-    println!("\r\x1b[35m[ble-gatt rx]\x1b[0m {}", text);
+    if let Some(rest) = text.strip_prefix("wifi:") {
+        let ssid_preview = rest.splitn(2, ':').next().unwrap_or("").trim();
+        println!("\r\x1b[35m[ble-gatt rx]\x1b[0m wifi:{}:<redacted>", ssid_preview);
+    } else {
+        println!("\r\x1b[35m[ble-gatt rx]\x1b[0m {}", text);
+    }
 
     let reply = if let Some(rest) = text.strip_prefix("wifi:") {
         let mut it = rest.splitn(2, ':');

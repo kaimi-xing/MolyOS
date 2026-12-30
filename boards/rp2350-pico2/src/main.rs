@@ -485,6 +485,7 @@ fn pico2_boot() -> ! {
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
     let _ = moly_arch_arm_cm::irq_save_disable();
+    moly_core::console::enter_emergency_mode();
     println!("\n\x1b[1;31m=== MOLY OS KERNEL PANIC ===\x1b[0m");
     println!("{}", info);
     loop {

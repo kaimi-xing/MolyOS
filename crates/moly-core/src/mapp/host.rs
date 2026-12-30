@@ -80,7 +80,11 @@ pub fn invoke_host(
     match name {
         // --- Console & Structured Telemetry ---
         "moly_print" => {
-            let s = read_guest_str(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?;
+            let len = arg_i32(args, 1)?;
+            if len > 4096 {
+                return Err(String::from("sandbox trap: moly_print slice exceeds 4 KiB cap"));
+            }
+            let s = read_guest_str(mem, arg_i32(args, 0)?, len)?;
             print!("{}", s);
             Ok(None)
         }
@@ -94,9 +98,13 @@ pub fn invoke_host(
             Ok(None)
         }
         "moly_evt_kv_str" => {
+            let val_len = arg_i32(args, 5)?;
+            if val_len > 512 {
+                return Err(String::from("sandbox trap: evt string value exceeds 512 B cap"));
+            }
             let topic = String::from(read_guest_str(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?);
             let key = String::from(read_guest_str(mem, arg_i32(args, 2)?, arg_i32(args, 3)?)?);
-            let val = String::from(read_guest_str(mem, arg_i32(args, 4)?, arg_i32(args, 5)?)?);
+            let val = String::from(read_guest_str(mem, arg_i32(args, 4)?, val_len)?);
             let q = evt::json_string(&val);
             let line = evt::format_kv(&topic, &[(&key, &q)]);
             evt::emit_line(&line);
@@ -415,8 +423,16 @@ pub fn invoke_host(
 
         // --- Blocking IPC Named Queues (Multi-Task / Multi-.mapp Coordination) ---
         "moly_ipc_send" => {
-            let topic = String::from(read_guest_str(mem, arg_i32(args, 0)?, arg_i32(args, 1)?)?);
-            let payload = String::from(read_guest_str(mem, arg_i32(args, 2)?, arg_i32(args, 3)?)?);
+            let topic_len = arg_i32(args, 1)?;
+            let payload_len = arg_i32(args, 3)?;
+            if topic_len < 0 || payload_len < 0 {
+                return Err(String::from("host call: negative IPC string length"));
+            }
+            if (payload_len as usize) > ipc::MAX_MSG_BYTES {
+                return Ok(Some(WasmVal::I32(-2)));
+            }
+            let topic = String::from(read_guest_str(mem, arg_i32(args, 0)?, topic_len)?);
+            let payload = String::from(read_guest_str(mem, arg_i32(args, 2)?, payload_len)?);
             let rc = if ipc::send(&topic, IpcMsg::Str(payload)).is_ok() { 0 } else { -1 };
             Ok(Some(WasmVal::I32(rc)))
         }

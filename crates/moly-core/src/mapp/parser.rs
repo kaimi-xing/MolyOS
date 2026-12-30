@@ -8,6 +8,35 @@ use alloc::vec::Vec;
 pub const WASM_MAGIC: [u8; 4] = [0x00, 0x61, 0x73, 0x6D];
 pub const WASM_VERSION: [u8; 4] = [0x01, 0x00, 0x00, 0x00];
 
+// Hard parser & instantiation resource ceilings: no untrusted LEB128 count
+// from a malformed `.mapp` binary may trigger an unbounded kernel heap allocation.
+pub const MAX_WASM_TABLE_LEN: usize = 1024;
+const MAX_WASM_TYPES: usize = 256;
+const MAX_WASM_PARAMS: usize = 64;
+const MAX_WASM_RESULTS: usize = 16;
+const MAX_WASM_IMPORTS: usize = 256;
+const MAX_WASM_FUNCS: usize = 512;
+const MAX_WASM_GLOBALS: usize = 256;
+const MAX_WASM_EXPORTS: usize = 256;
+const MAX_WASM_ELEMS: usize = 128;
+const MAX_WASM_ELEM_ENTRIES: usize = 1024;
+const MAX_WASM_LOCAL_GROUPS: usize = 256;
+const MAX_WASM_LOCALS: usize = 1024;
+const MAX_WASM_DATAS: usize = 256;
+const MAX_WASM_NAME_LEN: usize = 128;
+const MAX_WASM_BR_TABLE: usize = 512;
+const MAX_WASM_BLOCK_DEPTH: usize = 128;
+
+fn try_vec_with_cap<T>(cap: usize, max: usize, err: &'static str) -> Result<Vec<T>, &'static str> {
+    if cap > max {
+        return Err(err);
+    }
+    let mut v = Vec::new();
+    v.try_reserve_exact(cap)
+        .map_err(|_| "wasm parser: out of kernel heap")?;
+    Ok(v)
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ValType {
     I32,
@@ -257,6 +286,9 @@ impl<'a> Reader<'a> {
 
     pub fn read_name(&mut self) -> Result<String, &'static str> {
         let len = self.read_u32_leb()? as usize;
+        if len > MAX_WASM_NAME_LEN {
+            return Err("wasm name exceeds 128-byte limit");
+        }
         let slice = self.read_bytes(len)?;
         let s = core::str::from_utf8(slice).map_err(|_| "invalid UTF-8 in wasm name")?;
         Ok(String::from(s))
@@ -344,17 +376,34 @@ pub fn parse_module(bytes: &[u8]) -> Result<WasmModule, &'static str> {
             1 => {
                 // Type section
                 let count = sr.read_u32_leb()? as usize;
+                if count > MAX_WASM_TYPES || count > sr.remaining() {
+                    return Err("wasm type section count exceeds sandbox limit");
+                }
                 for _ in 0..count {
                     if sr.read_u8()? != 0x60 {
                         return Err("expected func type marker 0x60");
                     }
                     let n_params = sr.read_u32_leb()? as usize;
-                    let mut params = Vec::with_capacity(n_params);
+                    if n_params > sr.remaining() {
+                        return Err("wasm param count exceeds section bytes");
+                    }
+                    let mut params = try_vec_with_cap(
+                        n_params,
+                        MAX_WASM_PARAMS,
+                        "wasm func param count exceeds sandbox limit",
+                    )?;
                     for _ in 0..n_params {
                         params.push(sr.read_valtype()?);
                     }
                     let n_results = sr.read_u32_leb()? as usize;
-                    let mut results = Vec::with_capacity(n_results);
+                    if n_results > sr.remaining() {
+                        return Err("wasm result count exceeds section bytes");
+                    }
+                    let mut results = try_vec_with_cap(
+                        n_results,
+                        MAX_WASM_RESULTS,
+                        "wasm func result count exceeds sandbox limit",
+                    )?;
                     for _ in 0..n_results {
                         results.push(sr.read_valtype()?);
                     }
@@ -364,6 +413,9 @@ pub fn parse_module(bytes: &[u8]) -> Result<WasmModule, &'static str> {
             2 => {
                 // Import section (host functions)
                 let count = sr.read_u32_leb()? as usize;
+                if count > MAX_WASM_IMPORTS || count > sr.remaining() {
+                    return Err("wasm import count exceeds sandbox limit");
+                }
                 for _ in 0..count {
                     let module = sr.read_name()?;
                     let name = sr.read_name()?;
@@ -380,6 +432,9 @@ pub fn parse_module(bytes: &[u8]) -> Result<WasmModule, &'static str> {
                         0x01 => {
                             let _reftype = sr.read_u8()?;
                             let (min, _) = sr.read_limits()?;
+                            if (min as usize) > MAX_WASM_TABLE_LEN {
+                                return Err("wasm imported table size exceeds sandbox limit");
+                            }
                             m.table_min = m.table_min.max(min);
                         }
                         0x02 => {
@@ -390,6 +445,9 @@ pub fn parse_module(bytes: &[u8]) -> Result<WasmModule, &'static str> {
                         0x03 => {
                             let ty = sr.read_valtype()?;
                             let mutable = sr.read_u8()? != 0;
+                            if m.globals.len() >= MAX_WASM_GLOBALS {
+                                return Err("wasm global count exceeds sandbox limit");
+                            }
                             m.globals.push(GlobalDef {
                                 ty,
                                 mutable,
@@ -403,6 +461,9 @@ pub fn parse_module(bytes: &[u8]) -> Result<WasmModule, &'static str> {
             3 => {
                 // Function section
                 let count = sr.read_u32_leb()? as usize;
+                if count > MAX_WASM_FUNCS || count > sr.remaining() {
+                    return Err("wasm function count exceeds sandbox limit");
+                }
                 for _ in 0..count {
                     m.func_types.push(sr.read_u32_leb()?);
                 }
@@ -410,15 +471,24 @@ pub fn parse_module(bytes: &[u8]) -> Result<WasmModule, &'static str> {
             4 => {
                 // Table section
                 let count = sr.read_u32_leb()? as usize;
+                if count > 8 || count > sr.remaining() {
+                    return Err("wasm table count exceeds sandbox limit");
+                }
                 for _ in 0..count {
                     let _reftype = sr.read_u8()?;
                     let (min, _) = sr.read_limits()?;
+                    if (min as usize) > MAX_WASM_TABLE_LEN {
+                        return Err("wasm table size exceeds sandbox limit");
+                    }
                     m.table_min = m.table_min.max(min);
                 }
             }
             5 => {
                 // Memory section
                 let count = sr.read_u32_leb()? as usize;
+                if count > 4 || count > sr.remaining() {
+                    return Err("wasm memory count exceeds sandbox limit");
+                }
                 if count > 0 {
                     let (min, max) = sr.read_limits()?;
                     m.mem_min_pages = min;
@@ -428,16 +498,25 @@ pub fn parse_module(bytes: &[u8]) -> Result<WasmModule, &'static str> {
             6 => {
                 // Global section
                 let count = sr.read_u32_leb()? as usize;
+                if count > MAX_WASM_GLOBALS || count > sr.remaining() {
+                    return Err("wasm global count exceeds sandbox limit");
+                }
                 for _ in 0..count {
                     let ty = sr.read_valtype()?;
                     let mutable = sr.read_u8()? != 0;
                     let init = sr.read_const_expr(&m.globals)?;
+                    if m.globals.len() >= MAX_WASM_GLOBALS {
+                        return Err("wasm global count exceeds sandbox limit");
+                    }
                     m.globals.push(GlobalDef { ty, mutable, init });
                 }
             }
             7 => {
                 // Export section
                 let count = sr.read_u32_leb()? as usize;
+                if count > MAX_WASM_EXPORTS || count > sr.remaining() {
+                    return Err("wasm export count exceeds sandbox limit");
+                }
                 for _ in 0..count {
                     let name = sr.read_name()?;
                     let kind = sr.read_u8()?;
@@ -452,12 +531,28 @@ pub fn parse_module(bytes: &[u8]) -> Result<WasmModule, &'static str> {
             9 => {
                 // Element section (supports active funcref table segments for call_indirect)
                 let count = sr.read_u32_leb()? as usize;
+                if count > MAX_WASM_ELEMS || count > sr.remaining() {
+                    return Err("wasm element section count exceeds sandbox limit");
+                }
                 for _ in 0..count {
                     let flags = sr.read_u32_leb()?;
                     if flags == 0 {
                         let off = sr.read_const_expr(&m.globals)?.as_i32()? as u32;
                         let n = sr.read_u32_leb()? as usize;
-                        let mut idxs = Vec::with_capacity(n);
+                        if n > sr.remaining() {
+                            return Err("wasm element entry count exceeds section bytes");
+                        }
+                        let end = (off as usize)
+                            .checked_add(n)
+                            .ok_or("wasm element table offset overflow")?;
+                        if end > MAX_WASM_TABLE_LEN {
+                            return Err("wasm element segment exceeds sandbox table limit");
+                        }
+                        let mut idxs = try_vec_with_cap(
+                            n,
+                            MAX_WASM_ELEM_ENTRIES,
+                            "wasm element entry count exceeds sandbox limit",
+                        )?;
                         for _ in 0..n {
                             idxs.push(sr.read_u32_leb()?);
                         }
@@ -474,22 +569,42 @@ pub fn parse_module(bytes: &[u8]) -> Result<WasmModule, &'static str> {
             10 => {
                 // Code section
                 let count = sr.read_u32_leb()? as usize;
+                if count > MAX_WASM_FUNCS || count > sr.remaining() {
+                    return Err("wasm code section count exceeds sandbox limit");
+                }
                 for _ in 0..count {
                     let body_len = sr.read_u32_leb()? as usize;
                     let body_bytes = sr.read_bytes(body_len)?;
                     let mut br = Reader::new(body_bytes);
 
                     let local_groups = br.read_u32_leb()? as usize;
+                    if local_groups > MAX_WASM_LOCAL_GROUPS || local_groups > br.remaining() {
+                        return Err("wasm local group count exceeds sandbox limit");
+                    }
                     let mut locals = Vec::new();
                     for _ in 0..local_groups {
                         let n = br.read_u32_leb()? as usize;
                         let ty = br.read_valtype()?;
+                        let total = locals
+                            .len()
+                            .checked_add(n)
+                            .ok_or("wasm local count overflow")?;
+                        if total > MAX_WASM_LOCALS {
+                            return Err("wasm function local count exceeds sandbox limit");
+                        }
+                        locals
+                            .try_reserve(n)
+                            .map_err(|_| "wasm parser: out of kernel heap")?;
                         for _ in 0..n {
                             locals.push(ty);
                         }
                     }
 
-                    let code = Vec::from(&body_bytes[br.pos..]);
+                    let code_slice = &body_bytes[br.pos..];
+                    let mut code = Vec::new();
+                    code.try_reserve_exact(code_slice.len())
+                        .map_err(|_| "wasm parser: out of kernel heap")?;
+                    code.extend_from_slice(code_slice);
                     let jumps = build_jump_table(&code)?;
                     m.codes.push(FuncBody {
                         locals,
@@ -501,13 +616,20 @@ pub fn parse_module(bytes: &[u8]) -> Result<WasmModule, &'static str> {
             11 => {
                 // Data section
                 let count = sr.read_u32_leb()? as usize;
+                if count > MAX_WASM_DATAS || count > sr.remaining() {
+                    return Err("wasm data segment count exceeds sandbox limit");
+                }
                 for _ in 0..count {
                     let flags = sr.read_u32_leb()?;
                     match flags {
                         0 => {
                             let off = sr.read_const_expr(&m.globals)?.as_i32()? as u32;
                             let len = sr.read_u32_leb()? as usize;
-                            let seg = Vec::from(sr.read_bytes(len)?);
+                            let slice = sr.read_bytes(len)?;
+                            let mut seg = Vec::new();
+                            seg.try_reserve_exact(slice.len())
+                                .map_err(|_| "wasm parser: out of kernel heap")?;
+                            seg.extend_from_slice(slice);
                             m.datas.push(DataSegment {
                                 active_offset: Some(off),
                                 bytes: seg,
@@ -515,7 +637,11 @@ pub fn parse_module(bytes: &[u8]) -> Result<WasmModule, &'static str> {
                         }
                         1 => {
                             let len = sr.read_u32_leb()? as usize;
-                            let seg = Vec::from(sr.read_bytes(len)?);
+                            let slice = sr.read_bytes(len)?;
+                            let mut seg = Vec::new();
+                            seg.try_reserve_exact(slice.len())
+                                .map_err(|_| "wasm parser: out of kernel heap")?;
+                            seg.extend_from_slice(slice);
                             m.datas.push(DataSegment {
                                 active_offset: None,
                                 bytes: seg,
@@ -525,7 +651,11 @@ pub fn parse_module(bytes: &[u8]) -> Result<WasmModule, &'static str> {
                             let _mem_idx = sr.read_u32_leb()?;
                             let off = sr.read_const_expr(&m.globals)?.as_i32()? as u32;
                             let len = sr.read_u32_leb()? as usize;
-                            let seg = Vec::from(sr.read_bytes(len)?);
+                            let slice = sr.read_bytes(len)?;
+                            let mut seg = Vec::new();
+                            seg.try_reserve_exact(slice.len())
+                                .map_err(|_| "wasm parser: out of kernel heap")?;
+                            seg.extend_from_slice(slice);
                             m.datas.push(DataSegment {
                                 active_offset: Some(off),
                                 bytes: seg,
@@ -564,6 +694,9 @@ fn build_jump_table(code: &[u8]) -> Result<BTreeMap<u32, ControlMeta>, &'static 
                     r.pos -= 1;
                     let _ = r.read_i32_leb()?;
                 }
+                if stack.len() >= MAX_WASM_BLOCK_DEPTH {
+                    return Err("wasm control nesting depth exceeds sandbox limit");
+                }
                 stack.push((pc, None));
             }
             0x05 => {
@@ -601,6 +734,9 @@ fn build_jump_table(code: &[u8]) -> Result<BTreeMap<u32, ControlMeta>, &'static 
             0x0E => {
                 // br_table: vec(labelidx) + default labelidx
                 let n = r.read_u32_leb()? as usize;
+                if n > MAX_WASM_BR_TABLE || n > r.remaining() {
+                    return Err("wasm br_table size exceeds sandbox limit");
+                }
                 for _ in 0..=n {
                     let _ = r.read_u32_leb()?;
                 }

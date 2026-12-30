@@ -223,52 +223,120 @@ mod imp {
         let b = hal::info();
         println!("MOLY_TRACE_BEGIN");
         print!("{{\"board\":\"{}\",\"arch\":\"{}\",\"tick_hz\":{},\"traceEvents\":[", b.board_name, b.arch_name, b.tick_hz);
+        // Track open B-events inside this snapshot window so ring-buffer wraparound
+        // never emits orphan Perfetto `E` events without a preceding matching `B`.
+        let mut open_mapp: [u8; 32] = [0; 32];
+        let mut open_isr: [u8; 32] = [0; 32];
+        let mut emitted = 0usize;
         for i in 0..count {
             let e = snapshot[i];
-            if i > 0 {
+            if emitted > 0 {
                 print!(",");
             }
             match e.kind {
-                KIND_TICK => print!(
-                    "{{\"name\":\"tick\",\"cat\":\"sched\",\"ph\":\"i\",\"s\":\"g\",\"pid\":1,\"tid\":{},\"ts\":{},\"args\":{{\"next_tid\":{},\"dt_us\":{}}}}}",
-                    e.arg0, e.ts_us, e.arg1, e.arg2
-                ),
-                KIND_SWITCH => print!(
-                    "{{\"name\":\"ctx_switch\",\"cat\":\"sched\",\"ph\":\"i\",\"s\":\"p\",\"pid\":1,\"tid\":{},\"ts\":{},\"args\":{{\"from\":{},\"to\":{},\"reason\":{}}}}}",
-                    e.arg1, e.ts_us, e.arg0, e.arg1, e.arg2
-                ),
-                KIND_ISR_ENTER => print!(
-                    "{{\"name\":\"isr_{}\",\"cat\":\"irq\",\"ph\":\"B\",\"pid\":1,\"tid\":0,\"ts\":{}}}",
-                    e.arg0, e.ts_us
-                ),
-                KIND_ISR_EXIT => print!(
-                    "{{\"name\":\"isr_{}\",\"cat\":\"irq\",\"ph\":\"E\",\"pid\":1,\"tid\":0,\"ts\":{}}}",
-                    e.arg0, e.ts_us
-                ),
-                KIND_MAPP_START => print!(
-                    "{{\"name\":\"mapp_run\",\"cat\":\"mapp\",\"ph\":\"B\",\"pid\":1,\"tid\":{},\"ts\":{},\"args\":{{\"bytes\":{}}}}}",
-                    e.arg0, e.ts_us, e.arg1
-                ),
-                KIND_MAPP_EXIT => print!(
-                    "{{\"name\":\"mapp_run\",\"cat\":\"mapp\",\"ph\":\"E\",\"pid\":1,\"tid\":{},\"ts\":{},\"args\":{{\"exit\":{},\"elapsed_us\":{}}}}}",
-                    e.arg0, e.ts_us, e.arg1 as i16, e.arg2
-                ),
-                KIND_MAPP_TRAP => print!(
-                    "{{\"name\":\"mapp_trap\",\"cat\":\"mapp\",\"ph\":\"E\",\"pid\":1,\"tid\":{},\"ts\":{},\"args\":{{\"elapsed_us\":{}}}}}",
-                    e.arg0, e.ts_us, e.arg2
-                ),
-                KIND_LINK_TX => print!(
-                    "{{\"name\":\"link_tx\",\"cat\":\"link\",\"ph\":\"i\",\"s\":\"t\",\"pid\":1,\"tid\":1,\"ts\":{},\"args\":{{\"kind\":{},\"len\":{},\"seq\":{}}}}}",
-                    e.ts_us, e.arg0, e.arg1, e.arg2
-                ),
-                KIND_LINK_RX => print!(
-                    "{{\"name\":\"link_rx\",\"cat\":\"link\",\"ph\":\"i\",\"s\":\"t\",\"pid\":1,\"tid\":1,\"ts\":{},\"args\":{{\"kind\":{},\"len\":{},\"seq\":{}}}}}",
-                    e.ts_us, e.arg0, e.arg1, e.arg2
-                ),
-                _ => print!(
-                    "{{\"name\":\"evt_{}\",\"cat\":\"sys\",\"ph\":\"i\",\"pid\":1,\"tid\":0,\"ts\":{}}}",
-                    e.kind, e.ts_us
-                ),
+                KIND_TICK => {
+                    print!(
+                        "{{\"name\":\"tick\",\"cat\":\"sched\",\"ph\":\"i\",\"s\":\"g\",\"pid\":1,\"tid\":{},\"ts\":{},\"args\":{{\"next_tid\":{},\"dt_us\":{}}}}}",
+                        e.arg0, e.ts_us, e.arg1, e.arg2
+                    );
+                    emitted += 1;
+                }
+                KIND_SWITCH => {
+                    print!(
+                        "{{\"name\":\"ctx_switch\",\"cat\":\"sched\",\"ph\":\"i\",\"s\":\"p\",\"pid\":1,\"tid\":{},\"ts\":{},\"args\":{{\"from\":{},\"to\":{},\"reason\":{}}}}}",
+                        e.arg1, e.ts_us, e.arg0, e.arg1, e.arg2
+                    );
+                    emitted += 1;
+                }
+                KIND_ISR_ENTER => {
+                    let slot = (e.arg0 as usize) & 31;
+                    open_isr[slot] = open_isr[slot].saturating_add(1);
+                    print!(
+                        "{{\"name\":\"isr_{}\",\"cat\":\"irq\",\"ph\":\"B\",\"pid\":1,\"tid\":0,\"ts\":{}}}",
+                        e.arg0, e.ts_us
+                    );
+                    emitted += 1;
+                }
+                KIND_ISR_EXIT => {
+                    let slot = (e.arg0 as usize) & 31;
+                    if open_isr[slot] > 0 {
+                        open_isr[slot] -= 1;
+                        print!(
+                            "{{\"name\":\"isr_{}\",\"cat\":\"irq\",\"ph\":\"E\",\"pid\":1,\"tid\":0,\"ts\":{}}}",
+                            e.arg0, e.ts_us
+                        );
+                    } else {
+                        print!(
+                            "{{\"name\":\"isr_{}\",\"cat\":\"irq\",\"ph\":\"i\",\"s\":\"t\",\"pid\":1,\"tid\":0,\"ts\":{},\"args\":{{\"ring_truncated\":true}}}}",
+                            e.arg0, e.ts_us
+                        );
+                    }
+                    emitted += 1;
+                }
+                KIND_MAPP_START => {
+                    let slot = (e.arg0 as usize) & 31;
+                    open_mapp[slot] = open_mapp[slot].saturating_add(1);
+                    print!(
+                        "{{\"name\":\"mapp_run\",\"cat\":\"mapp\",\"ph\":\"B\",\"pid\":1,\"tid\":{},\"ts\":{},\"args\":{{\"bytes\":{}}}}}",
+                        e.arg0, e.ts_us, e.arg1
+                    );
+                    emitted += 1;
+                }
+                KIND_MAPP_EXIT => {
+                    let slot = (e.arg0 as usize) & 31;
+                    if open_mapp[slot] > 0 {
+                        open_mapp[slot] -= 1;
+                        print!(
+                            "{{\"name\":\"mapp_run\",\"cat\":\"mapp\",\"ph\":\"E\",\"pid\":1,\"tid\":{},\"ts\":{},\"args\":{{\"exit\":{},\"elapsed_us\":{}}}}}",
+                            e.arg0, e.ts_us, e.arg1 as i16, e.arg2
+                        );
+                    } else {
+                        print!(
+                            "{{\"name\":\"mapp_exit\",\"cat\":\"mapp\",\"ph\":\"i\",\"s\":\"t\",\"pid\":1,\"tid\":{},\"ts\":{},\"args\":{{\"exit\":{},\"elapsed_us\":{},\"ring_truncated\":true}}}}",
+                            e.arg0, e.ts_us, e.arg1 as i16, e.arg2
+                        );
+                    }
+                    emitted += 1;
+                }
+                KIND_MAPP_TRAP => {
+                    let slot = (e.arg0 as usize) & 31;
+                    if open_mapp[slot] > 0 {
+                        open_mapp[slot] -= 1;
+                        // Close the matching `mapp_run` B-span with identical name per Perfetto schema,
+                        // followed by an instant marker for the trap event itself.
+                        print!(
+                            "{{\"name\":\"mapp_run\",\"cat\":\"mapp\",\"ph\":\"E\",\"pid\":1,\"tid\":{},\"ts\":{},\"args\":{{\"trapped\":true,\"elapsed_us\":{}}}}},{{\"name\":\"mapp_trap\",\"cat\":\"mapp\",\"ph\":\"i\",\"s\":\"t\",\"pid\":1,\"tid\":{},\"ts\":{},\"args\":{{\"elapsed_us\":{}}}}}",
+                            e.arg0, e.ts_us, e.arg2, e.arg0, e.ts_us, e.arg2
+                        );
+                    } else {
+                        print!(
+                            "{{\"name\":\"mapp_trap\",\"cat\":\"mapp\",\"ph\":\"i\",\"s\":\"t\",\"pid\":1,\"tid\":{},\"ts\":{},\"args\":{{\"elapsed_us\":{},\"ring_truncated\":true}}}}",
+                            e.arg0, e.ts_us, e.arg2
+                        );
+                    }
+                    emitted += 1;
+                }
+                KIND_LINK_TX => {
+                    print!(
+                        "{{\"name\":\"link_tx\",\"cat\":\"link\",\"ph\":\"i\",\"s\":\"t\",\"pid\":1,\"tid\":1,\"ts\":{},\"args\":{{\"kind\":{},\"len\":{},\"seq\":{}}}}}",
+                        e.ts_us, e.arg0, e.arg1, e.arg2
+                    );
+                    emitted += 1;
+                }
+                KIND_LINK_RX => {
+                    print!(
+                        "{{\"name\":\"link_rx\",\"cat\":\"link\",\"ph\":\"i\",\"s\":\"t\",\"pid\":1,\"tid\":1,\"ts\":{},\"args\":{{\"kind\":{},\"len\":{},\"seq\":{}}}}}",
+                        e.ts_us, e.arg0, e.arg1, e.arg2
+                    );
+                    emitted += 1;
+                }
+                _ => {
+                    print!(
+                        "{{\"name\":\"evt_{}\",\"cat\":\"sys\",\"ph\":\"i\",\"pid\":1,\"tid\":0,\"ts\":{}}}",
+                        e.kind, e.ts_us
+                    );
+                    emitted += 1;
+                }
             }
         }
         println!("]}}");

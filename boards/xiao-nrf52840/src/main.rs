@@ -575,6 +575,7 @@ fn xiao_nrf52840_boot() -> ! {
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
     set_rgb(true, false, false);
+    moly_core::console::enter_emergency_mode();
     println!("\n\x1b[1;31m=== MOLY OS KERNEL PANIC ===\x1b[0m");
     println!("{}", info);
     loop {

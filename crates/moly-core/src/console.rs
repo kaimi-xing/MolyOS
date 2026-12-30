@@ -11,14 +11,22 @@ use core::fmt::{self, Write};
 use core::sync::atomic::{AtomicBool, Ordering};
 
 use crate::hal;
-use crate::sync::IrqSpinLock;
+use crate::sync::TaskMutex;
 
 static ANSI_COLOR_ENABLED: AtomicBool = AtomicBool::new(false);
 
-/// Non-IRQ-masking line serialization flag (acquired via a ~20 ns lock check so
-/// concurrent `println!` calls never interleave while keeping IRQs unmasked
-/// during multi-millisecond serial / USB-CDC TX).
-static TX_BUSY: IrqSpinLock<bool> = IrqSpinLock::new(false);
+/// True-blocking line serialization lock with Priority Inheritance.
+/// Keeps hardware interrupts ENABLED during multi-millisecond serial/USB-CDC TX
+/// while guaranteeing concurrent `println!` calls never tear or interleave.
+static TX_LOCK: TaskMutex<()> = TaskMutex::new(());
+
+/// Set by board panic / fatal exception handlers so emergency diagnostics bypass
+/// task-level blocking even if the crashed task held `TX_LOCK`.
+static EMERGENCY_MODE: AtomicBool = AtomicBool::new(false);
+
+pub fn enter_emergency_mode() {
+    EMERGENCY_MODE.store(true, Ordering::Release);
+}
 
 pub fn set_color(enabled: bool) {
     ANSI_COLOR_ENABLED.store(enabled, Ordering::Release);
@@ -189,6 +197,22 @@ impl Utf8Decoder {
     }
 }
 
+pub fn write_raw_bytes(bytes: &[u8]) {
+    if bytes.is_empty() {
+        return;
+    }
+    if EMERGENCY_MODE.load(Ordering::Acquire) || TX_LOCK.is_held_by_current() {
+        for &b in bytes {
+            hal::uart_write_byte(b);
+        }
+        return;
+    }
+    let _guard = TX_LOCK.lock();
+    for &b in bytes {
+        hal::uart_write_byte(b);
+    }
+}
+
 pub fn _print(args: fmt::Arguments) {
     let mut stage = LineStage::new(ANSI_COLOR_ENABLED.load(Ordering::Acquire));
     let _ = stage.write_fmt(args);
@@ -197,27 +221,16 @@ pub fn _print(args: fmt::Arguments) {
         return;
     }
 
-    // Acquire non-IRQ-masking line serialization flag; bounded spin so panic,
-    // ISR, or higher-priority preemptors can never deadlock or starve lower-priority TX.
-    let mut owned = false;
-    for _ in 0..2048 {
-        {
-            let mut busy = TX_BUSY.lock();
-            if !*busy {
-                *busy = true;
-                owned = true;
-                break;
-            }
+    if EMERGENCY_MODE.load(Ordering::Acquire) || TX_LOCK.is_held_by_current() {
+        for &b in bytes {
+            hal::uart_write_byte(b);
         }
-        core::hint::spin_loop();
+        return;
     }
 
+    let _guard = TX_LOCK.lock();
     for &b in bytes {
         hal::uart_write_byte(b);
-    }
-
-    if owned {
-        *TX_BUSY.lock() = false;
     }
 }
 

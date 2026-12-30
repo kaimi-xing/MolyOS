@@ -309,7 +309,14 @@ fn uart0_init() {
 
 fn uart_write_byte(b: u8) {
     unsafe {
-        while (read_volatile((UART0_BASE + UART_FR) as *const u32) & (1 << 5)) != 0 {}
+        let mut spins = 0u32;
+        while (read_volatile((UART0_BASE + UART_FR) as *const u32) & (1 << 5)) != 0 {
+            spins += 1;
+            if spins >= 1_000_000 {
+                return;
+            }
+            core::hint::spin_loop();
+        }
         write_volatile((UART0_BASE + UART_DR) as *mut u32, b as u32);
     }
 }
@@ -364,8 +371,16 @@ fn uart1_write_byte(b: u8) -> Result<(), &'static str> {
     if !UART1_ON.load(Ordering::Relaxed) {
         return Err("UART1 is off");
     }
+    let deadline = hw_timer_now_us().saturating_add(5_000);
     unsafe {
-        while (read_volatile((UART1_BASE + UART_FR) as *const u32) & (1 << 5)) != 0 {}
+        let mut spins = 0u32;
+        while (read_volatile((UART1_BASE + UART_FR) as *const u32) & (1 << 5)) != 0 {
+            spins += 1;
+            if spins >= 200_000 || hw_timer_now_us() >= deadline {
+                return Err("RP2040 UART1 TX FIFO timeout");
+            }
+            core::hint::spin_loop();
+        }
         write_volatile((UART1_BASE + UART_DR) as *mut u32, b as u32);
     }
     Ok(())
@@ -575,6 +590,7 @@ fn pico_wh_boot() -> ! {
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
     let _ = moly_arch_arm_cm0::irq_save_disable();
+    moly_core::console::enter_emergency_mode();
     println!("\n\x1b[1;31m=== MOLY OS KERNEL PANIC ===\x1b[0m");
     println!("{}", info);
     loop {

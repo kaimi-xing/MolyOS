@@ -7,9 +7,10 @@
 
 use core::cell::UnsafeCell;
 use core::ops::{Deref, DerefMut};
-use core::sync::atomic::{AtomicBool, Ordering};
+use core::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 use crate::hal;
+use crate::task;
 
 /// A spinlock that masks local interrupts while held, guaranteeing deadlock-free
 /// sharing between preemptible tasks and hardware ISRs.
@@ -136,5 +137,94 @@ impl<const N: usize> RingBuffer<N> {
 
     pub fn dropped(&self) -> usize {
         self.dropped
+    }
+}
+
+/// True-blocking task-level mutual exclusion lock with transitive Priority
+/// Inheritance (PI) and zero busy-polling.
+///
+/// Unlike `IrqSpinLock`, hardware interrupts remain **ENABLED** for the entire
+/// critical section, preserving microsecond 1 kHz timer jitter across slow SPI
+/// Flash erase/write transactions or serial/bus I/O. Contending tasks block in
+/// `TaskState::BlockedMutex` (0% CPU) and elevate the current owner's effective
+/// priority until release, with direct ownership handoff to the highest-priority
+/// waiter.
+pub struct TaskMutex<T> {
+    owner: AtomicUsize,
+    data: UnsafeCell<T>,
+}
+
+unsafe impl<T: Send> Sync for TaskMutex<T> {}
+unsafe impl<T: Send> Send for TaskMutex<T> {}
+
+pub struct TaskMutexGuard<'a, T> {
+    mutex: &'a TaskMutex<T>,
+}
+
+impl<T> TaskMutex<T> {
+    pub const fn new(data: T) -> Self {
+        Self {
+            owner: AtomicUsize::new(0),
+            data: UnsafeCell::new(data),
+        }
+    }
+
+    #[inline]
+    fn key(&self) -> usize {
+        self as *const Self as usize
+    }
+
+    /// Block with Priority Inheritance until ownership is acquired.
+    #[inline]
+    pub fn lock(&self) -> TaskMutexGuard<'_, T> {
+        task::mutex_lock(&self.owner, self.key());
+        TaskMutexGuard { mutex: self }
+    }
+
+    /// Non-blocking attempt to acquire the mutex (returns `None` if already held).
+    #[inline]
+    pub fn try_lock(&self) -> Option<TaskMutexGuard<'_, T>> {
+        if task::mutex_try_lock(&self.owner, self.key()) {
+            Some(TaskMutexGuard { mutex: self })
+        } else {
+            None
+        }
+    }
+
+    /// Returns `true` if the currently executing task already holds this mutex.
+    #[inline]
+    pub fn is_held_by_current(&self) -> bool {
+        let cur = self.owner.load(Ordering::Acquire);
+        if cur == 0 {
+            return false;
+        }
+        if !task::is_scheduler_started() {
+            cur == usize::MAX
+        } else {
+            cur == task::current_task_id()
+        }
+    }
+}
+
+impl<T> Deref for TaskMutexGuard<'_, T> {
+    type Target = T;
+
+    #[inline]
+    fn deref(&self) -> &Self::Target {
+        unsafe { &*self.mutex.data.get() }
+    }
+}
+
+impl<T> DerefMut for TaskMutexGuard<'_, T> {
+    #[inline]
+    fn deref_mut(&mut self) -> &mut Self::Target {
+        unsafe { &mut *self.mutex.data.get() }
+    }
+}
+
+impl<T> Drop for TaskMutexGuard<'_, T> {
+    #[inline]
+    fn drop(&mut self) {
+        task::mutex_unlock(&self.mutex.owner, self.mutex.key());
     }
 }

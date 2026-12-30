@@ -1,4 +1,4 @@
-//! Adversarial Test #3: Deep non-tail recursion stack overflow (exceeds MAX_CALL_DEPTH=32).
+//! Adversarial Test #3: Deep non-tail recursion stack overflow (exceeds MAX_CALL_DEPTH=16).
 #![no_std]
 #![forbid(unsafe_code)]
 

@@ -18,7 +18,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use crate::hal;
-use crate::sync::IrqSpinLock;
+use crate::sync::{IrqSpinLock, TaskMutex};
 
 const KV_MAGIC_V1: u32 = 0x4D4F_4C59; // "MOLY" (legacy v1 single-sector)
 const KV_VERSION_V1: u16 = 1;
@@ -314,6 +314,10 @@ pub fn stats() -> KvStats {
     }
 }
 
+/// Serializes MKV2 rotating copy-on-write Flash transactions across preemptible tasks
+/// with Priority Inheritance while keeping hardware interrupts ENABLED during Flash I/O.
+static KV_TX: TaskMutex<()> = TaskMutex::new(());
+
 pub fn set(key: &str, val: &str) -> Result<(), &'static str> {
     if key.is_empty() || key.len() > MAX_KEY_LEN {
         return Err("KV key length must be 1..64 bytes");
@@ -321,6 +325,7 @@ pub fn set(key: &str, val: &str) -> Result<(), &'static str> {
     if val.len() > MAX_VAL_LEN {
         return Err("KV value length must be <= 256 bytes");
     }
+    let _tx = KV_TX.lock();
     let (mut snapshot, cur_active, cur_seq) = {
         let inner = STORE.lock();
         (inner.map.clone(), inner.active_slot, inner.seq)
@@ -341,6 +346,7 @@ pub fn get(key: &str) -> Option<String> {
 }
 
 pub fn del(key: &str) -> Result<bool, &'static str> {
+    let _tx = KV_TX.lock();
     let (mut snapshot, cur_active, cur_seq) = {
         let inner = STORE.lock();
         (inner.map.clone(), inner.active_slot, inner.seq)
@@ -357,6 +363,7 @@ pub fn del(key: &str) -> Result<bool, &'static str> {
 }
 
 pub fn clear() -> Result<(), &'static str> {
+    let _tx = KV_TX.lock();
     let (cur_active, cur_seq) = {
         let inner = STORE.lock();
         (inner.active_slot, inner.seq)

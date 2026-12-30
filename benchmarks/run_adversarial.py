@@ -6,11 +6,12 @@ Runs all 6 adversarial / crashing .mapp test vectors across physical hardware
 (ESP32-C3 RV32, Raspberry Pi Pico WH ARMv6-M, Seeed XIAO BLE nRF52840 ARMv7-M):
   1. Out-of-bounds linear memory read/write (adv-oob-mem.mapp)
   2. Infinite-loop CPU DoS + 256-step cancel poll abort (adv-inf-loop.mapp)
-  3. Deep non-tail recursion stack overflow MAX_CALL_DEPTH=32 (adv-deep-rec.mapp)
+  3. Deep non-tail recursion stack overflow MAX_CALL_DEPTH=16 (adv-deep-rec.mapp)
   4. Integer divide-by-zero / Rust panic! abort (adv-div-zero.mapp)
   5. Forged illegal hostcall pointer/length (adv-bad-hostcall.mapp)
-  6. 100x consecutive on-chip crash-restart torture loop (ESP32-C3 MolyFS) +
-     heap leak verification (`mem test` before & after) across all 3 boards.
+  6. Malformed Wasm32 header OOM bomb (17 B `n_params=0xFFFFFFFF` + 28 B `table_min=0x100000`)
+  7. 100x consecutive on-chip crash-restart torture loop (ESP32-C3 MolyFS) +
+     Shell-history-warmed heap leak verification (0 B delta) across all 3 boards.
 """
 
 import argparse
@@ -137,12 +138,32 @@ def test_board(kind: str, port: str, label: str, has_fs: bool):
     heap_before = parse_heap_used(m0)
     print(f"  [baseline mem test] PASS={'PASS' in m0} | heap_used={heap_before} B", flush=True)
 
+    # Warm up the 24-entry Shell command history ring on EVERY board so before/after
+    # heap delta measures strictly Wasm sandbox allocation hygiene (0 B expected).
+    for i in range(28):
+        cmd(ser, f"echo w{i:02d}", timeout=2.0)
+    _, m0 = cmd(ser, "mem test", timeout=4.0)
+    heap_before = parse_heap_used(m0)
+
+    # Synthetic 17-byte malformed Wasm header (`n_params = 0xFFFFFFFF` LEB128)
+    # and 18-byte `table_min = 0x100000` OOM bombs caught by v1.6.3 parser ceilings.
+    malformed_params_bomb = bytes([
+        0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00,
+        0x01, 0x07, 0x01, 0x60, 0xFF, 0xFF, 0xFF, 0xFF, 0x0F,
+    ])
+    malformed_table_bomb = bytes([
+        0x00, 0x61, 0x73, 0x6D, 0x01, 0x00, 0x00, 0x00,
+        0x04, 0x06, 0x01, 0x70, 0x00, 0x80, 0x80, 0x40,
+    ])
+
     vectors = [
-        ("adv-oob-mem", "adv-oob-mem.mapp", 0.0, "Out-of-bounds linear memory read/write"),
-        ("adv-inf-loop", "adv-inf-loop.mapp", 0.5, "Uncooperative infinite-loop CPU DoS (256-step cancel)"),
-        ("adv-deep-rec", "adv-deep-rec.mapp", 0.0, "Deep non-tail recursion (MAX_CALL_DEPTH=16)"),
-        ("adv-div-zero", "adv-div-zero.mapp", 0.0, "Integer divide-by-zero / Rust panic! trap"),
-        ("adv-bad-hostcall", "adv-bad-hostcall.mapp", 0.0, "Forged illegal hostcall ptr/len past sandbox"),
+        ("adv-oob-mem", "adv-oob-mem.mapp", 0.0, "Out-of-bounds linear memory read/write", None),
+        ("adv-inf-loop", "adv-inf-loop.mapp", 0.5, "Uncooperative infinite-loop CPU DoS (256-step cancel)", None),
+        ("adv-deep-rec", "adv-deep-rec.mapp", 0.0, "Deep non-tail recursion (MAX_CALL_DEPTH=16)", None),
+        ("adv-div-zero", "adv-div-zero.mapp", 0.0, "Integer divide-by-zero / Rust panic! trap", None),
+        ("adv-bad-hostcall", "adv-bad-hostcall.mapp", 0.0, "Forged illegal hostcall ptr/len past sandbox", None),
+        ("adv-oom-params", "adv-oom-params.mapp", 0.0, "17 B malformed Wasm header n_params=0xFFFFFFFF OOM bomb", malformed_params_bomb),
+        ("adv-oom-table", "adv-oom-table.mapp", 0.0, "16 B malformed Wasm header table_min=0x100000 OOM bomb", malformed_table_bomb),
     ]
 
     results = {
@@ -153,10 +174,10 @@ def test_board(kind: str, port: str, label: str, has_fs: bool):
         "vectors": {},
     }
 
-    for vname, fname, cancel_s, desc in vectors:
-        raw = (BIN_DIR / fname).read_bytes()
+    for vname, fname, cancel_s, desc, inline_raw in vectors:
+        raw = inline_raw if inline_raw is not None else (BIN_DIR / fname).read_bytes()
         ok, dt_ms, out = stream_mapp(ser, fname, raw, cancel_after_s=cancel_s)
-        trapped = ok and ("MAPP_OK" not in out)
+        trapped = ok and ("MAPP_OK" not in out) and ("MAPP_TRAP" in out or "MAPP_ERR" in out or "exceeds" in out or "Error" in out)
         # Verify kernel is 100% alive after trap
         ok_m, m_out = cmd(ser, "mem test", timeout=4.0)
         heap_now = parse_heap_used(m_out)
@@ -262,8 +283,18 @@ def test_board(kind: str, port: str, label: str, has_fs: bool):
         for fn in list(short_map.values()) + ["t_inf.mapp"]:
             cmd(ser, f"rm {fn}", timeout=2.0)
 
+    # Re-fill the 24-entry Shell command history ring with the exact same 8-byte
+    # entries used before the test so `heap_after_bytes - heap_before_bytes`
+    # measures strictly kernel/Wasm allocation leaks (0 B expected).
+    for i in range(28):
+        cmd(ser, f"echo w{i:02d}", timeout=2.0)
     _, m_end = cmd(ser, "mem test", timeout=4.0)
     results["heap_after_bytes"] = parse_heap_used(m_end)
+    results["heap_leak_bytes"] = (
+        (results["heap_after_bytes"] - results["heap_before_bytes"])
+        if (results["heap_before_bytes"] is not None and results["heap_after_bytes"] is not None)
+        else None
+    )
     results["final_mem_pass"] = "PASS" in m_end
     ser.close()
     return results

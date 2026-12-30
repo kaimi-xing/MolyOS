@@ -23,7 +23,7 @@ use crate::kv;
 use crate::logbuf;
 use crate::mm;
 use crate::println;
-use crate::sync::IrqSpinLock;
+use crate::sync::{IrqSpinLock, TaskMutex};
 use crate::task;
 use crate::time;
 use crate::uart1;
@@ -77,7 +77,7 @@ static COUNTERS: IrqSpinLock<LinkCounters> = IrqSpinLock::new(LinkCounters {
 static SERVE_TASK_ID: AtomicUsize = AtomicUsize::new(0);
 static AUTO_SPOOL: AtomicBool = AtomicBool::new(false);
 
-static RX_ACCUM: IrqSpinLock<Vec<u8>> = IrqSpinLock::new(Vec::new());
+static RX_ACCUM: TaskMutex<Vec<u8>> = TaskMutex::new(Vec::new());
 static INBOX: IrqSpinLock<VecDeque<LinkFrame>> = IrqSpinLock::new(VecDeque::new());
 
 const MAX_INBOX: usize = 16;
@@ -305,16 +305,18 @@ fn send_frame_with_seq(kind: u8, seq: u8, topic: &str, payload: &str) -> Result<
 }
 
 fn pump_uart1_into_accum() -> Option<LinkFrame> {
-    if let Ok(bytes) = uart1::recv_bytes(0, None) {
-        if !bytes.is_empty() {
-            let mut acc = RX_ACCUM.lock();
-            if acc.len() + bytes.len() > 1024 {
-                acc.clear();
-            }
-            acc.extend_from_slice(&bytes);
+    // Hold RX_ACCUM across BOTH hardware ring drain and frame decoding so two
+    // concurrent tasks can never extract adjacent chunks out of order.
+    let mut acc = RX_ACCUM.lock();
+    if uart1::status().enabled {
+        let before = acc.len();
+        let added = uart1::drain_to_vec(&mut acc);
+        if added > 0 && acc.len() > 1024 {
+            let keep = acc.len().saturating_sub(before).min(512);
+            let drain_n = acc.len().saturating_sub(keep);
+            acc.drain(..drain_n);
         }
     }
-    let mut acc = RX_ACCUM.lock();
     decode_one(&mut acc)
 }
 

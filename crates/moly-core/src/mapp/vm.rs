@@ -9,12 +9,11 @@
 
 use alloc::format;
 use alloc::string::String;
-use alloc::vec;
 use alloc::vec::Vec;
 use core::sync::atomic::{AtomicBool, Ordering};
 
 use crate::mapp::host::invoke_host;
-use crate::mapp::parser::{Reader, WasmModule, WasmVal};
+use crate::mapp::parser::{Reader, WasmModule, WasmVal, MAX_WASM_TABLE_LEN};
 use crate::task;
 
 const WASM_PAGE_SIZE: usize = 65_536;
@@ -73,6 +72,10 @@ impl LinearMemory {
         }
         if end > self.buf.len() {
             let grow_to = ((end + 1023) & !1023).min(MAX_SANDBOX_RAM);
+            let add = grow_to.saturating_sub(self.buf.len());
+            self.buf
+                .try_reserve(add)
+                .map_err(|_| String::from("sandbox trap: kernel heap exhausted growing linear memory"))?;
             self.buf.resize(grow_to, 0);
         }
         Ok(start)
@@ -193,10 +196,32 @@ impl<'a> WasmVm<'a> {
 
         let globals: Vec<WasmVal> = module.globals.iter().map(|g| g.init).collect();
 
-        let mut table: Vec<Option<u32>> = vec![None; module.table_min as usize];
+        let table_min = module.table_min as usize;
+        if table_min > MAX_WASM_TABLE_LEN {
+            return Err(format!(
+                "sandbox trap: table size {} exceeds {} entry cap",
+                table_min, MAX_WASM_TABLE_LEN
+            ));
+        }
+        let mut table: Vec<Option<u32>> = Vec::new();
+        table
+            .try_reserve_exact(table_min)
+            .map_err(|_| String::from("sandbox trap: out of kernel heap for table"))?;
+        table.resize(table_min, None);
         for elem in &module.elems {
-            let end = (elem.offset as usize).saturating_add(elem.func_indices.len());
+            let end = (elem.offset as usize)
+                .checked_add(elem.func_indices.len())
+                .ok_or_else(|| String::from("sandbox trap: element table offset overflow"))?;
+            if end > MAX_WASM_TABLE_LEN {
+                return Err(format!(
+                    "sandbox trap: element table end {} exceeds {} entry cap",
+                    end, MAX_WASM_TABLE_LEN
+                ));
+            }
             if end > table.len() {
+                table
+                    .try_reserve_exact(end - table.len())
+                    .map_err(|_| String::from("sandbox trap: out of kernel heap for table"))?;
                 table.resize(end, None);
             }
             for (i, &fidx) in elem.func_indices.iter().enumerate() {

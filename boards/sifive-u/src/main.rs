@@ -452,6 +452,7 @@ pub extern "C" fn __moly_board_trap_handler(
             }
             _ => {
                 let tf = unsafe { &*(current_sp as *const TrapFrame) };
+                moly_core::console::enter_emergency_mode();
                 println!("\n\x1b[1;31m=== MOLY OS SIFIVE-U FATAL EXCEPTION ===\x1b[0m");
                 println!("  mcause  : 0x{:016x} (code {})", mcause, code);
                 println!("  mepc    : 0x{:016x}", tf.mepc);
@@ -557,6 +558,7 @@ pub extern "C" fn sifive_u_boot() -> ! {
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
     let _ = moly_arch_riscv64::irq_save_disable();
+    moly_core::console::enter_emergency_mode();
     println!("\n\x1b[1;31m=== MOLY OS KERNEL PANIC ===\x1b[0m");
     println!("{}", info);
     println!("System halted.");

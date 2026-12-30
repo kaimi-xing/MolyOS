@@ -123,15 +123,15 @@ def main():
     write_code = f"with open('bench50.py','w') as f:\n    f.write({script_src!r})\nprint('WRITTEN')\n"
     w_out, w_err = raw_exec(ser, write_code, timeout=10.0)
     upload_ms = (time.perf_counter() - t_dep0) * 1000.0
-    # Soft-reset (Ctrl+D in normal REPL -> full interpreter reset downtime!)
+    # Soft-reset (exit raw REPL with Ctrl+B -> wait for normal >>> prompt -> Ctrl+D soft reboot!)
     ser.write(b"\x02")
-    time.sleep(0.1)
-    ser.read(4096)
+    read_until(ser, b">>> ", timeout=3.0)
+    ser.reset_input_buffer()
     t_sr0 = time.perf_counter()
     ser.write(b"\x04")
     sr_out = read_until(ser, b">>> ", timeout=5.0)
     soft_reset_ms = (time.perf_counter() - t_sr0) * 1000.0
-    print(f"[redeploy] upload={upload_ms:.1f} ms | soft_reset_downtime={soft_reset_ms:.1f} ms", flush=True)
+    print(f"[redeploy] upload={upload_ms:.1f} ms | soft_reset_downtime={soft_reset_ms:.1f} ms (saw_soft_reboot={'soft reboot' in sr_out.decode('utf-8', 'replace')})", flush=True)
 
     # 4. Crash isolation probe: uncaught ZeroDivisionError inside single-threaded runtime
     enter_raw_repl(ser)
@@ -142,7 +142,7 @@ def main():
     ser.close()
 
     m50 = re.search(
-        r"\[micropython-50hz\]\s*n=(\d+)\s*\|\s*min_dt=(\d+)us\s*max_dt=(\d+)us\s*\|\s*mean_jitter=(\d+)us\s*max_jitter=(\d+)us\s*\|\s*avg_mv=(\d+)\s*\|\s*free_ram=(\d+)B",
+        r"\[micropython-50hz\]\s*n=(\d+)\s*\|\s*min_dt=(\d+)us\s*max_dt=(\d+)us\s*\|\s*p50=(\d+)us\s*p95=(\d+)us\s*p99=(\d+)us\s*max=(\d+)us\s*mean=(\d+)us\s*\|\s*avg_mv=(\d+)\s*\|\s*free_ram=(\d+)B\s*\|\s*free_after=(\d+)B",
         b_out,
     )
     bench50 = {}
@@ -151,17 +151,22 @@ def main():
             "samples": int(m50.group(1)),
             "min_dt_us": int(m50.group(2)),
             "max_dt_us": int(m50.group(3)),
-            "mean_jitter_us": int(m50.group(4)),
-            "max_jitter_us": int(m50.group(5)),
-            "avg_mv": int(m50.group(6)),
-            "free_ram_in_bench_bytes": int(m50.group(7)),
+            "p50_jitter_us": int(m50.group(4)),
+            "p95_jitter_us": int(m50.group(5)),
+            "p99_jitter_us": int(m50.group(6)),
+            "max_jitter_us": int(m50.group(7)),
+            "mean_jitter_us": int(m50.group(8)),
+            "avg_mv": int(m50.group(9)),
+            "free_ram_before_bytes": int(m50.group(10)),
+            "free_ram_after_bytes": int(m50.group(11)),
         }
 
     res = {
         "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "board": "Seeed XIAO ESP32-C3 (RISC-V 32 @ 160 MHz)",
+        "workload": "200 samples @ 50 Hz (20,000 us) realistic light telemetry: GPIO3 ADC + 16-sample sliding window + 96B JSON format + FNV-1a + 8-frame batch ring",
         "firmware_url": MP_URL,
-        "firmware_bytes": fw_size,
+        "firmware_merged_bytes": fw_size,
         "version_info": ver_out.strip(),
         "free_ram_bytes": free_ram,
         "one_line_edit_upload_ms": round(upload_ms, 1),

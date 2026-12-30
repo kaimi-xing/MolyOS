@@ -6,13 +6,13 @@
 (*                                                                         *)
 (* Exact Rust source anchors (verified against current tree):              *)
 (*   - crates/moly-core/src/task/mod.rs:29-33   (PRIO_IDLE=0..REALTIME=4)  *)
-(*   - crates/moly-core/src/task/mod.rs:38-46   (TaskState enum)           *)
-(*   - crates/moly-core/src/task/mod.rs:140     (NEED_REAP AtomicBool)     *)
-(*   - crates/moly-core/src/task/mod.rs:330-392 (spawn_internal)           *)
-(*   - crates/moly-core/src/task/mod.rs:404-418 (exit_current: 3 steps)    *)
-(*   - crates/moly-core/src/task/mod.rs:573-645 (kill + 50 ms force-kill)  *)
-(*   - crates/moly-core/src/task/mod.rs:652-713 (reap_terminated: 3 phases)*)
-(*   - crates/moly-core/src/task/mod.rs:742-830 (schedule_from_trap RR)    *)
+(*   - crates/moly-core/src/task/mod.rs:39-48   (TaskState enum)           *)
+(*   - crates/moly-core/src/task/mod.rs:146     (NEED_REAP AtomicBool)     *)
+(*   - crates/moly-core/src/task/mod.rs:342-408 (spawn_internal)           *)
+(*   - crates/moly-core/src/task/mod.rs:420-434 (exit_current: 3 steps)    *)
+(*   - crates/moly-core/src/task/mod.rs:779-862 (kill + 50 ms force-kill)  *)
+(*   - crates/moly-core/src/task/mod.rs:874-936 (reap_terminated: 3 phases)*)
+(*   - crates/moly-core/src/task/mod.rs:967-1055 (schedule_from_trap RR)   *)
 (*   - crates/moly-core/src/lib.rs:43-48        (idle_task_entry reaper)   *)
 (*   - crates/moly-osal/src/lib.rs:976, 1142    (PRIO_REALTIME=4 C tasks)  *)
 (*                                                                         *)
@@ -40,10 +40,10 @@ EXTENDS Naturals, FiniteSets
 
 CONSTANTS
     Workers,                  \* e.g. {2, 3}
-    ALLOW_TIMEOUT_FORCE_KILL, \* TRUE models 50 ms fallback kill [task/mod.rs:625-638]
-    WAKE_UART_ON_KILL,        \* TRUE matches v1.6 fix [task/mod.rs:596]; FALSE reproduces v1.5.1 bug
+    ALLOW_TIMEOUT_FORCE_KILL, \* TRUE models 50 ms fallback kill [task/mod.rs:840-858]
+    WAKE_UART_ON_KILL,        \* TRUE matches v1.6 fix [task/mod.rs:802]; FALSE reproduces v1.5.1 bug
     ALLOW_REALTIME,           \* TRUE adds PRIO_REALTIME=4 task [moly-osal:976]
-    BOOST_IDLE_REAP,          \* TRUE matches v1.6 fix [task/mod.rs:680-712]; FALSE reproduces v1.5.1 prio-inversion
+    BOOST_IDLE_REAP,          \* TRUE matches v1.6 fix [task/mod.rs:902-935]; FALSE reproduces v1.5.1 prio-inversion
     MODE                      \* "SAFE" | "BUGGY_HARD_KILL" | "BUGGY_SELF_FREE"
                               \* | "BUGGY_EARLY_CLEAR_FLAG"
 

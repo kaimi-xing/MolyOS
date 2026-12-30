@@ -185,7 +185,7 @@ def measure_board(kind: str, port: str, label: str, has_fs: bool):
     if has_fs:
         upload_to_molyfs(ser, "b50.mapp", node_bytes)
         cmd(ser, "trace start")
-        _, out_b = cmd(ser, "mapp exec b50.mapp", timeout=8.0)
+        _, out_b = cmd(ser, "mapp exec b50.mapp", timeout=14.0)
         cmd(ser, "trace stop")
     else:
         # Stream first, start trace right inside? On RAM-only boards, measure trace across the full stream+run,

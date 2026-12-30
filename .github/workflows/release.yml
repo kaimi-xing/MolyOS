@@ -159,7 +159,7 @@ jobs:
   build-esp32c3:
     name: Build & Release Real-Silicon Firmware (ESP32-C3 / Pico WH / XIAO nRF52840)
     runs-on: ubuntu-latest
-    needs: arch-guard-and-studio
+    needs: [arch-guard-and-studio, tla-formal-verification, multi-arch-qemu]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -227,11 +227,11 @@ jobs:
           - **Seeed Studio XIAO BLE nRF52840 (ARMv7-M \`thumbv7m\` @ 64 MHz)**: \`moly-xiao-nrf52840.uf2\` (drag-and-drop \`XIAO-SENSE\` UF2, 0-dep pure \`no_std\` Rust USB 2.0 CDC-ACM + 1200-baud auto-UF2 reboot)
 
           ### Highlights (${GITHUB_REF_NAME})
-          - **3 Heterogeneous Real-Silicon Boards & 4 CPU ISAs (\`RV32\` / \`RV64\` / \`ARMv7-M\` / \`ARMv6-M\`)**: Added zero-dependency \`moly-arch-arm-cm0\` + \`boards/pico-wh\` (RP2040 125 MHz PLL, PL011 UART0/1, 1 MHz HW Timer) and zero-dependency \`boards/xiao-nrf52840\` (pure \`no_std\` Rust \`USBD\` CDC-ACM + \`TIMER1\` WFI-safe 1 kHz tick + HW thermal RNG). Identical unmodified Wasm32 \`.mapp\` binaries (\`hello.mapp\`, \`mesh.mapp\`) executed across all 3 physical chips with 0 B heap leak.
-          - **Physical 3-Wire \`MolyLink v1\` (RISC-V ↔ ARM Cortex-M0+)**: Real copper UART1 interconnect (\`ESP32-C3 GPIO8/10 <-> Pico WH GP4/5\`) verified at 21.4–22.5 ms RTT with \`CRC_ERR = 0\`, bidirectional ping, remote hardware RPC, and cross-chip telemetry auto-spooling into ESP32-C3 \`MolyFS v2\`.
-          - **TLA+ Formal-Verification Hardening (17/17 TLC Configs Green)**: Closed \`BlockedUartRx\` cooperative-kill wakeup gap, eliminated heap allocation under \`SCHED_LOCK\` in \`reap_terminated()\`, and added temporary \`PRIO_IDLE -> PRIO_HIGH\` inheritance during stack reclamation.
-          - **\`MolyTrace\` Opt-In Microsecond Black-Box Profiler (\`--features trace\`)**: Strictly 0 B Flash / 0 B RAM / 0 us overhead when disabled (default); exports standard Perfetto / Chrome Trace Event JSON. Caught and eliminated a \`6,031 us\` real-silicon console IRQ-mask jitter bug (\`console.rs\` non-IRQ-masking staging), reducing real-silicon 1000 Hz tick jitter to \`0–2 us\` P50/P99 idle (\`1–13 us\` under adversarial infinite-loop \`.mapp\` DoS on ESP32-C3 & nRF52840).
-          - **Publication-Grade Real-Silicon Benchmark Suite (\`benchmarks/\`)**: 6 adversarial \`.mapp\` sandbox tests (100% intercept rate, 100/100 consecutive on-chip crashes at 8.3 ms median teardown with \`0 B\` leak), 9 Perfetto trace dumps, ESP32-C3 same-board 50 Hz / 0 ms downtime hot-redeploy comparison, 5× physical Hub power-cut \`MolyFS v2\` + \`MKV2\` survival, and hardware bootloader corrupt-image A/B OTA auto-fallback (\`323 ms\`).
+          - **True-Blocking `TaskMutex<T>` with Transitive Priority Inheritance**: Added scheduler-native `TaskState::BlockedMutex` with direct ownership handoff and 0% CPU blocking — atomically serializing `MolyFS v2` & `MKV2` Flash write transactions, full-duplex `MolyLink v1` RX/TX framing, and non-IRQ-masking `console` output with zero line tearing.
+          - **Kernel & Sandbox Security Hardening**: Self-masked `wake_uart_waiters_from_irq()` (eliminating task-context UB on `xiao-nrf52840`), enforced hard LEB128/table/local ceilings + fallible `try_reserve` across `.mapp` Wasm32 parsing/instantiation (blocking 17–40 B malformed OOM payloads), enforced 512 B per-message / 8 KiB global IPC heap budgets, redacted BLE GATT Wi-Fi passwords from console logs, and defaulted Moly Studio to `127.0.0.1` with WebSocket Origin & filename guards.
+          - **Full-Image ESP32-C3 OTA Integrity & `PENDING_VERIFY` Lifecycle**: Upgraded `validate_slot_image()` with streaming pure-Rust FIPS 180-4 SHA-256 + ESP32-C3 XOR checksum verification and `OTA_IMG_NEW`/`PENDING_VERIFY -> ota confirm` promotion.
+          - **3 Heterogeneous Real-Silicon Boards & 4 CPU ISAs (\`RV32\` / \`RV64\` / \`ARMv7-M\` / \`ARMv6-M\`)**: Verified across Seeed XIAO ESP32-C3, Raspberry Pi Pico WH (RP2040), and Seeed XIAO BLE nRF52840 (pure \`no_std\` Rust USB 2.0 CDC-ACM + \`TIMER1\` 1 kHz tick), with 17/17 TLA+ bounded model-checking configs (5 safety/liveness PASS + 12 negative defect catches), Perfetto-schema-valid `MolyTrace` exports, and symmetric real-silicon benchmarks (`benchmarks/README.md`).
+          - **Explicit Threat Model**: Current TLS 1.3 (`embedded-tls` `UnsecureProvider`) provides transport encryption without PKI CA verification; OTA verifies full SHA-256 integrity without cryptographic publisher signatures (PKI/Ed25519 signing planned for the next security milestone).
 
           ### One-Click Flash
           - **ESP32-C3**: Run \`python tools/moly-studio/server.py\` → **GitHub Updates** → **Flash**, or \`esptool --chip esp32c3 write_flash 0x0 moly-esp32c3-flash.bin\`.

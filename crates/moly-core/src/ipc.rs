@@ -16,6 +16,24 @@ use crate::time;
 
 const MAX_CHANNELS: usize = 8;
 const MAX_QUEUE_DEPTH: usize = 16;
+/// Hard per-message payload ceiling and global IPC byte budget so neither
+/// scripts nor sandboxed `.mapp` apps can exhaust the kernel heap via IPC queues.
+pub const MAX_MSG_BYTES: usize = 512;
+const MAX_TOTAL_IPC_BYTES: usize = 8 * 1024;
+
+fn msg_bytes(msg: &IpcMsg) -> usize {
+    match msg {
+        IpcMsg::Int(_) => 8,
+        IpcMsg::Str(s) => s.len(),
+    }
+}
+
+fn total_queued_bytes(list: &[Channel]) -> usize {
+    list.iter()
+        .flat_map(|c| c.queue.iter())
+        .map(msg_bytes)
+        .sum()
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum IpcMsg {
@@ -46,9 +64,19 @@ pub fn send(topic: &str, msg: IpcMsg) -> Result<(), &'static str> {
     if topic.is_empty() || topic.len() > 24 {
         return Err("IPC topic name must be 1..24 chars");
     }
+    let incoming_bytes = msg_bytes(&msg);
+    if incoming_bytes > MAX_MSG_BYTES {
+        return Err("IPC message payload exceeds 512-byte limit");
+    }
 
     {
         let mut list = CHANNELS.lock();
+        if total_queued_bytes(&list).saturating_add(incoming_bytes) > MAX_TOTAL_IPC_BYTES {
+            if let Some(ch) = list.iter_mut().find(|c| c.name == topic) {
+                ch.dropped += 1;
+            }
+            return Err("IPC global byte budget exceeded (8 KiB)");
+        }
         if let Some(ch) = list.iter_mut().find(|c| c.name == topic) {
             if ch.queue.len() >= MAX_QUEUE_DEPTH {
                 ch.dropped += 1;

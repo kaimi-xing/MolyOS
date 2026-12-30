@@ -43,7 +43,7 @@ from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-STUDIO_VERSION = "1.6.2"
+STUDIO_VERSION = "1.6.3"
 MAX_MFS_FILE_SIZE = 65408  # MolyFS v2: up to 4 contiguous 16 KiB slots (~64 KiB)
 STUDIO_DIR = Path(__file__).resolve().parent
 STATIC_DIR = STUDIO_DIR / "static"
@@ -83,6 +83,20 @@ def detect_lan_ipv4() -> str:
     except Exception:
         pass
     return "127.0.0.1"
+
+
+def validate_ws_origin(ws: WebSocket) -> bool:
+    """Reject cross-site WebSocket handshakes from untrusted browser origins."""
+    origin = (ws.headers.get("origin") or "").strip()
+    if not origin:
+        return True
+    parsed = urllib.parse.urlparse(origin)
+    host = (parsed.hostname or "").lower()
+    req_host = (ws.headers.get("host") or "").split(":")[0].lower()
+    allowed = {"127.0.0.1", "localhost", "::1"}
+    if req_host:
+        allowed.add(req_host)
+    return parsed.scheme in ("http", "https") and host in allowed
 
 
 def validate_ota_filename(name: str) -> str:
@@ -516,6 +530,7 @@ class TerminalBridge:
     def fs_upload_bytes(
         self, name: str, raw_bytes: bytes, autorun: bool = False, binary: bool = False
     ) -> dict[str, Any]:
+        name = validate_ota_filename(name)
         if not self.connected:
             raise HTTPException(status_code=409, detail="Not connected to a serial port or local QEMU")
         if len(raw_bytes) > MAX_MFS_FILE_SIZE:
@@ -652,6 +667,7 @@ class TerminalBridge:
         return {"ok": not trapped, "name": name, "size": len(raw_bytes), "result": done, "elapsed_ms": dt_ms}
 
     def fs_download(self, name: str) -> dict[str, Any]:
+        name = validate_ota_filename(name)
         if not self.connected:
             raise HTTPException(status_code=409, detail="Not connected to a serial port or local QEMU")
         with self._rpc_lock:
@@ -711,6 +727,7 @@ class TerminalBridge:
         }
 
     def fs_delete(self, name: str) -> dict[str, Any]:
+        name = validate_ota_filename(name)
         if not self.connected:
             raise HTTPException(status_code=409, detail="Not connected to a serial port or local QEMU")
         with self._rpc_lock:
@@ -737,6 +754,7 @@ class TerminalBridge:
         return {"ok": True, "name": name}
 
     def fs_set_autorun(self, name: str, enable: bool) -> dict[str, Any]:
+        name = validate_ota_filename(name)
         if not self.connected:
             raise HTTPException(status_code=409, detail="Not connected to a serial port or local QEMU")
         flag = "on" if enable else "off"
@@ -1827,7 +1845,8 @@ async def api_mqtt_close() -> dict[str, Any]:
 
 class OtaPushReq(BaseModel):
     name: str
-    content: str
+    content: Optional[str] = None
+    binary_b64: Optional[str] = None
     lan_ip: Optional[str] = None
     autorun: bool = False
     run_after: bool = False
@@ -1835,6 +1854,16 @@ class OtaPushReq(BaseModel):
 
 @app.post("/api/ota/push")
 async def api_ota_push(req: OtaPushReq) -> dict[str, Any]:
+    if req.binary_b64 is not None:
+        try:
+            raw = base64.b64decode(req.binary_b64, validate=True)
+        except Exception as exc:
+            raise HTTPException(status_code=400, detail=f"Invalid binary_b64 payload: {exc}")
+        return await asyncio.to_thread(
+            bridge.ota_push_raw, req.name, raw, True, req.lan_ip, req.autorun, req.run_after
+        )
+    if req.content is None:
+        raise HTTPException(status_code=400, detail="Provide either 'content' or 'binary_b64'")
     return await asyncio.to_thread(
         bridge.ota_push, req.name, req.content, req.lan_ip, req.autorun, req.run_after
     )
@@ -2091,34 +2120,36 @@ async def api_fs_list() -> dict[str, Any]:
 
 @app.post("/api/fs/upload")
 async def api_fs_upload(req: FsUploadReq) -> dict[str, Any]:
-    res = await asyncio.to_thread(bridge.fs_upload, req.name.strip(), req.content, req.autorun)
+    clean_name = validate_ota_filename(req.name)
+    res = await asyncio.to_thread(bridge.fs_upload, clean_name, req.content, req.autorun)
     if req.run_after:
         await asyncio.sleep(0.05)
-        await asyncio.to_thread(bridge.send_bytes, f"run {req.name.strip()}\r".encode("utf-8"))
+        await asyncio.to_thread(bridge.send_bytes, f"run {clean_name}\r".encode("utf-8"))
     return res
 
 
 @app.get("/api/fs/download")
 async def api_fs_download(name: str) -> dict[str, Any]:
-    return await asyncio.to_thread(bridge.fs_download, name.strip())
+    return await asyncio.to_thread(bridge.fs_download, validate_ota_filename(name))
 
 
 @app.post("/api/fs/delete")
 async def api_fs_delete(req: FsNameReq) -> dict[str, Any]:
-    return await asyncio.to_thread(bridge.fs_delete, req.name.strip())
+    return await asyncio.to_thread(bridge.fs_delete, validate_ota_filename(req.name))
 
 
 @app.post("/api/fs/autorun")
 async def api_fs_autorun(req: FsAutorunReq) -> dict[str, Any]:
-    return await asyncio.to_thread(bridge.fs_set_autorun, req.name.strip(), req.enable)
+    return await asyncio.to_thread(bridge.fs_set_autorun, validate_ota_filename(req.name), req.enable)
 
 
 @app.post("/api/fs/run")
 async def api_fs_run(req: FsNameReq) -> dict[str, Any]:
+    clean_name = validate_ota_filename(req.name)
     if not bridge.connected:
         raise HTTPException(status_code=409, detail="Not connected to a serial port or local QEMU")
-    await asyncio.to_thread(bridge.send_bytes, f"run {req.name.strip()}\r".encode("utf-8"))
-    return {"ok": True, "name": req.name.strip()}
+    await asyncio.to_thread(bridge.send_bytes, f"run {clean_name}\r".encode("utf-8"))
+    return {"ok": True, "name": clean_name}
 
 
 class TaskActionReq(BaseModel):
@@ -2313,13 +2344,12 @@ class GithubDownloadReq(BaseModel):
 @app.post("/api/github/download")
 async def api_github_download(req: GithubDownloadReq) -> dict[str, Any]:
     parsed = urllib.parse.urlparse(req.download_url)
-    allowed_hosts = {
-        "github.com",
-        "objects.githubusercontent.com",
-        "release-assets.githubusercontent.com",
-    }
-    if parsed.scheme != "https" or parsed.hostname not in allowed_hosts:
-        raise HTTPException(status_code=400, detail="Only official GitHub release HTTPS URLs are allowed")
+    expected_prefix = f"/{GITHUB_REPO}/releases/download/"
+    if parsed.scheme != "https" or parsed.hostname != "github.com" or not parsed.path.startswith(expected_prefix):
+        raise HTTPException(
+            status_code=400,
+            detail=f"Only official {GITHUB_REPO} GitHub Release HTTPS download URLs are allowed",
+        )
 
     safe_tag = re.sub(r"[^A-Za-z0-9._-]", "_", req.tag or "release")
     safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", Path(req.name).name)
@@ -2362,6 +2392,9 @@ async def api_github_download(req: GithubDownloadReq) -> dict[str, Any]:
 
 @app.websocket("/ws/terminal")
 async def ws_terminal(ws: WebSocket) -> None:
+    if not validate_ws_origin(ws):
+        await ws.close(code=1008, reason="Forbidden Origin")
+        return
     await ws.accept()
     bridge.add_client(ws)
     await ws.send_text(json.dumps(bridge.status_payload("Ready"), ensure_ascii=False))
@@ -2383,6 +2416,18 @@ async def ws_terminal(ws: WebSocket) -> None:
             elif cmd == "connect_tcp":
                 host = str(msg.get("host", "127.0.0.1")).strip()
                 port = int(msg.get("port", DEFAULT_QEMU_PORT))
+                allow_remote = os.environ.get("MOLY_STUDIO_ALLOW_REMOTE_TCP", "0") == "1"
+                if not allow_remote and host not in ("127.0.0.1", "localhost", "::1"):
+                    await ws.send_text(
+                        json.dumps(
+                            {
+                                "type": "sys",
+                                "level": "warn",
+                                "msg": "TCP bridge restricted to loopback (set MOLY_STUDIO_ALLOW_REMOTE_TCP=1 to override)",
+                            }
+                        )
+                    )
+                    continue
                 await asyncio.to_thread(bridge.connect_tcp, host, port)
             elif cmd == "disconnect":
                 await asyncio.to_thread(bridge.disconnect, "Disconnected by user")
@@ -2445,6 +2490,9 @@ async def _stream_subprocess(ws: WebSocket, cmd: list[str], cwd: Optional[str] =
 
 @app.websocket("/ws/flash")
 async def ws_flash(ws: WebSocket) -> None:
+    if not validate_ws_origin(ws):
+        await ws.close(code=1008, reason="Forbidden Origin")
+        return
     await ws.accept()
     try:
         req = json.loads(await ws.receive_text())
@@ -2547,6 +2595,9 @@ async def ws_flash(ws: WebSocket) -> None:
 
 @app.websocket("/ws/build")
 async def ws_build(ws: WebSocket) -> None:
+    if not validate_ws_origin(ws):
+        await ws.close(code=1008, reason="Forbidden Origin")
+        return
     await ws.accept()
     try:
         await ws.send_text(
@@ -2588,11 +2639,16 @@ async def ws_build(ws: WebSocket) -> None:
 
 
 if __name__ == "__main__":
-    host = os.environ.get("MOLY_STUDIO_HOST", "0.0.0.0")
+    # Safe local-only default; set MOLY_STUDIO_HOST=0.0.0.0 explicitly on a trusted LAN for Wi-Fi OTA.
+    host = os.environ.get("MOLY_STUDIO_HOST", "127.0.0.1")
     port = STUDIO_PORT
     lan_ip = detect_lan_ipv4()
     print(f"=== Moly Studio v{STUDIO_VERSION} ===")
     print(f"Project : {PROJECT_ROOT}")
+    print(f"Bind    : http://{host}:{port}")
     print(f"Web UI  : http://127.0.0.1:{port}")
-    print(f"LAN OTA : http://{lan_ip}:{port}/ota/<filename>")
+    if host == "0.0.0.0":
+        print(f"LAN OTA : http://{lan_ip}:{port}/ota/<filename>")
+    else:
+        print("LAN OTA : disabled on loopback bind (set MOLY_STUDIO_HOST=0.0.0.0 on a trusted LAN to enable)")
     uvicorn.run(app, host=host, port=port, log_level="warning")

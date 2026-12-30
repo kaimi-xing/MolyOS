@@ -30,7 +30,7 @@ import zlib
 from pathlib import Path
 from typing import Optional
 
-CLI_VERSION = "1.6.2"
+CLI_VERSION = "1.6.3"
 MFS_SLOT_SIZE = 16 * 1024
 MFS_HEADER_SIZE = 128
 MAX_MFS_FILE_SIZE = 4 * MFS_SLOT_SIZE - MFS_HEADER_SIZE  # 65,408 B (MolyFS v2)
@@ -364,6 +364,12 @@ def cmd_push(args: argparse.Namespace) -> int:
             with urllib.request.urlopen(req, timeout=30) as resp:
                 data = json.loads(resp.read().decode("utf-8", errors="replace"))
             print(f"[moly] LAN OTA result: {json.dumps(data, ensure_ascii=False)}")
+            if data.get("staged_only"):
+                print(
+                    "[moly] Warning: Studio is not connected to a board; file was only staged locally.",
+                    file=sys.stderr,
+                )
+                return 2
             return 0
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", errors="replace")

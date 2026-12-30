@@ -1,20 +1,20 @@
 {
-  "timestamp": "2026-12-30T13:33:41Z",
+  "timestamp": "2026-12-30T17:34:57Z",
   "boards": {
     "esp32c3": {
       "board": "esp32c3",
       "port": "COM9",
       "label": "Seeed XIAO ESP32-C3 (RISC-V 32 @ 160 MHz)",
-      "heap_before_bytes": 18080,
+      "heap_before_bytes": 17576,
       "vectors": {
         "adv-oob-mem": {
           "description": "Out-of-bounds linear memory read/write",
           "binary_bytes": 113,
           "sha256": "861fc7690e489354",
           "trapped": true,
-          "teardown_ms": 4.27,
+          "teardown_ms": 3.68,
           "mem_pass": true,
-          "heap_used_bytes": 18080,
+          "heap_used_bytes": 17600,
           "trap_message": "MAPP_TRAP sandbox trap: memory access out of bounds (0x20000+4 > 0x10000)"
         },
         "adv-inf-loop": {
@@ -22,9 +22,9 @@
           "binary_bytes": 125,
           "sha256": "f9090feb9275ca10",
           "trapped": true,
-          "teardown_ms": 12.34,
+          "teardown_ms": 13.42,
           "mem_pass": true,
-          "heap_used_bytes": 18080,
+          "heap_used_bytes": 17624,
           "trap_message": "MAPP_TRAP interrupted (Ctrl+C)\r\nmoly>"
         },
         "adv-deep-rec": {
@@ -32,9 +32,9 @@
           "binary_bytes": 180,
           "sha256": "544f0da46a5f64e9",
           "trapped": true,
-          "teardown_ms": 4.91,
+          "teardown_ms": 5.13,
           "mem_pass": true,
-          "heap_used_bytes": 18048,
+          "heap_used_bytes": 17648,
           "trap_message": "MAPP_TRAP sandbox trap: call stack overflow"
         },
         "adv-div-zero": {
@@ -42,9 +42,9 @@
           "binary_bytes": 219,
           "sha256": "2a9aac5fd8ffaa02",
           "trapped": true,
-          "teardown_ms": 4.07,
+          "teardown_ms": 4.87,
           "mem_pass": true,
-          "heap_used_bytes": 18024,
+          "heap_used_bytes": 17672,
           "trap_message": "MAPP_TRAP sandbox trap: unreachable (app panic)"
         },
         "adv-bad-hostcall": {
@@ -52,49 +52,70 @@
           "binary_bytes": 173,
           "sha256": "f3729d78602b6d0c",
           "trapped": true,
-          "teardown_ms": 3.87,
+          "teardown_ms": 5.23,
           "mem_pass": true,
-          "heap_used_bytes": 18016,
+          "heap_used_bytes": 17704,
           "trap_message": "MAPP_TRAP sandbox trap: memory access out of bounds (0x1fff0+256 > 0x10000)"
+        },
+        "adv-oom-params": {
+          "description": "17 B malformed Wasm header n_params=0xFFFFFFFF OOM bomb",
+          "binary_bytes": 17,
+          "sha256": "d5efbd72064a3f7e",
+          "trapped": true,
+          "teardown_ms": 1.57,
+          "mem_pass": true,
+          "heap_used_bytes": 17728,
+          "trap_message": "MAPP_TRAP parse 'adv-oom-params.mapp': wasm param count exceeds section bytes\r\nmoly>"
+        },
+        "adv-oom-table": {
+          "description": "16 B malformed Wasm header table_min=0x100000 OOM bomb",
+          "binary_bytes": 16,
+          "sha256": "81c3ceb7ceeab90f",
+          "trapped": true,
+          "teardown_ms": 1.72,
+          "mem_pass": true,
+          "heap_used_bytes": 17752,
+          "trap_message": "MAPP_TRAP parse 'adv-oom-table.mapp': wasm table size exceeds sandbox limit\r\nmoly>"
         }
       },
       "bg_inf_loop_kill": {
-        "tid": 5,
-        "kill_ms": 9.85,
-        "ps_while_running": "ps\r\nID   NAME              PRI  STATE       CPU(ms)  SWITCHES  STACK(used/max)\r\n----------------------------------------------------------------------------\r\n1  * idle              0    READY       201564   811       624/2048 B\r\n2  * shell             3    RUNNING     1174     678       6240/12288 B\r\n5    t_inf.mapp        2    READY       352      1         960/10240 B\r\nTotal: 203106 ticks | 1642 preemptive context switches  (* = protected kernel task)\r\nmoly>",
+        "tid": 8,
+        "kill_ms": 10.92,
+        "ps_while_running": "ps\r\nID   NAME              PRI  STATE       CPU(ms)  SWITCHES  STACK(used/max)\r\n----------------------------------------------------------------------------\r\n1  * idle              0    READY       390510   1391      624/2048 B\r\n2  * shell             3    RUNNING     50846    1391      6512/12288 B\r\n8    t_inf.mapp        2    READY       352      1         960/10240 B\r\nTotal: 445315 ticks | 2828 preemptive context switches  (* = protected kernel task)\r\nmoly>",
         "mem_pass": true,
-        "heap_used_bytes": 18232
+        "heap_used_bytes": 17920
       },
       "crash_100x": {
         "iterations": 100,
         "intercepted": 100,
         "intercept_rate_pct": 100,
-        "min_ms": 6.05,
-        "median_ms": 8.17,
-        "p95_ms": 10.14,
-        "max_ms": 10.7,
-        "heap_before_bytes": 18352,
-        "heap_after_bytes": 18352,
+        "min_ms": 5.82,
+        "median_ms": 8.49,
+        "p95_ms": 10.19,
+        "max_ms": 10.3,
+        "heap_before_bytes": 18024,
+        "heap_after_bytes": 18024,
         "leak_bytes": 0,
         "mem_pass": true
       },
-      "heap_after_bytes": 18216,
+      "heap_after_bytes": 17576,
+      "heap_leak_bytes": 0,
       "final_mem_pass": true
     },
     "pico-wh": {
       "board": "pico-wh",
       "port": "COM10",
       "label": "Raspberry Pi Pico WH (ARM Cortex-M0+ @ 125 MHz)",
-      "heap_before_bytes": 17848,
+      "heap_before_bytes": 17288,
       "vectors": {
         "adv-oob-mem": {
           "description": "Out-of-bounds linear memory read/write",
           "binary_bytes": 113,
           "sha256": "861fc7690e489354",
           "trapped": true,
-          "teardown_ms": 28.25,
+          "teardown_ms": 28.56,
           "mem_pass": true,
-          "heap_used_bytes": 17888,
+          "heap_used_bytes": 17312,
           "trap_message": "MAPP_TRAP sandbox trap: memory access out of bounds (0x20000+4 > 0x10000)"
         },
         "adv-inf-loop": {
@@ -102,9 +123,9 @@
           "binary_bytes": 125,
           "sha256": "f9090feb9275ca10",
           "trapped": true,
-          "teardown_ms": 28.35,
+          "teardown_ms": 9.78,
           "mem_pass": true,
-          "heap_used_bytes": 17928,
+          "heap_used_bytes": 17336,
           "trap_message": "MAPP_TRAP interrupted (Ctrl+C)\r\nmoly>"
         },
         "adv-deep-rec": {
@@ -112,9 +133,9 @@
           "binary_bytes": 180,
           "sha256": "544f0da46a5f64e9",
           "trapped": true,
-          "teardown_ms": 19.35,
+          "teardown_ms": 14.53,
           "mem_pass": true,
-          "heap_used_bytes": 17936,
+          "heap_used_bytes": 17360,
           "trap_message": "MAPP_TRAP sandbox trap: call stack overflow"
         },
         "adv-div-zero": {
@@ -122,9 +143,9 @@
           "binary_bytes": 219,
           "sha256": "2a9aac5fd8ffaa02",
           "trapped": true,
-          "teardown_ms": 22.96,
+          "teardown_ms": 21.9,
           "mem_pass": true,
-          "heap_used_bytes": 17920,
+          "heap_used_bytes": 17384,
           "trap_message": "MAPP_TRAP sandbox trap: unreachable (app panic)"
         },
         "adv-bad-hostcall": {
@@ -132,29 +153,50 @@
           "binary_bytes": 173,
           "sha256": "f3729d78602b6d0c",
           "trapped": true,
-          "teardown_ms": 32.39,
+          "teardown_ms": 27.56,
           "mem_pass": true,
-          "heap_used_bytes": 17904,
+          "heap_used_bytes": 17416,
           "trap_message": "MAPP_TRAP sandbox trap: memory access out of bounds (0x1fff0+256 > 0x10000)"
+        },
+        "adv-oom-params": {
+          "description": "17 B malformed Wasm header n_params=0xFFFFFFFF OOM bomb",
+          "binary_bytes": 17,
+          "sha256": "d5efbd72064a3f7e",
+          "trapped": true,
+          "teardown_ms": 25.94,
+          "mem_pass": true,
+          "heap_used_bytes": 17440,
+          "trap_message": "MAPP_TRAP parse 'adv-oom-params.mapp': wasm param count exceeds section bytes\r\nmoly>"
+        },
+        "adv-oom-table": {
+          "description": "16 B malformed Wasm header table_min=0x100000 OOM bomb",
+          "binary_bytes": 16,
+          "sha256": "81c3ceb7ceeab90f",
+          "trapped": true,
+          "teardown_ms": 26.32,
+          "mem_pass": true,
+          "heap_used_bytes": 17464,
+          "trap_message": "MAPP_TRAP parse 'adv-oom-table.mapp': wasm table size exceeds sandbox limit\r\nmoly>"
         }
       },
-      "heap_after_bytes": 17904,
+      "heap_after_bytes": 17288,
+      "heap_leak_bytes": 0,
       "final_mem_pass": true
     },
     "nrf52840": {
       "board": "nrf52840",
       "port": "COM13",
       "label": "Seeed XIAO BLE nRF52840 (ARM Cortex-M4F @ 64 MHz)",
-      "heap_before_bytes": 21056,
+      "heap_before_bytes": 21392,
       "vectors": {
         "adv-oob-mem": {
           "description": "Out-of-bounds linear memory read/write",
           "binary_bytes": 113,
           "sha256": "861fc7690e489354",
           "trapped": true,
-          "teardown_ms": 2.67,
+          "teardown_ms": 2.83,
           "mem_pass": true,
-          "heap_used_bytes": 21096,
+          "heap_used_bytes": 21416,
           "trap_message": "MAPP_TRAP sandbox trap: memory access out of bounds (0x20000+4 > 0x10000)"
         },
         "adv-inf-loop": {
@@ -162,9 +204,9 @@
           "binary_bytes": 125,
           "sha256": "f9090feb9275ca10",
           "trapped": true,
-          "teardown_ms": 18.17,
+          "teardown_ms": 16.95,
           "mem_pass": true,
-          "heap_used_bytes": 21232,
+          "heap_used_bytes": 21440,
           "trap_message": "MAPP_TRAP interrupted (Ctrl+C)\r\nmoly>"
         },
         "adv-deep-rec": {
@@ -172,9 +214,9 @@
           "binary_bytes": 180,
           "sha256": "544f0da46a5f64e9",
           "trapped": true,
-          "teardown_ms": 4.01,
+          "teardown_ms": 5.31,
           "mem_pass": true,
-          "heap_used_bytes": 21272,
+          "heap_used_bytes": 21464,
           "trap_message": "MAPP_TRAP sandbox trap: call stack overflow"
         },
         "adv-div-zero": {
@@ -182,9 +224,9 @@
           "binary_bytes": 219,
           "sha256": "2a9aac5fd8ffaa02",
           "trapped": true,
-          "teardown_ms": 3.57,
+          "teardown_ms": 3.46,
           "mem_pass": true,
-          "heap_used_bytes": 21312,
+          "heap_used_bytes": 21488,
           "trap_message": "MAPP_TRAP sandbox trap: unreachable (app panic)"
         },
         "adv-bad-hostcall": {
@@ -192,13 +234,34 @@
           "binary_bytes": 173,
           "sha256": "f3729d78602b6d0c",
           "trapped": true,
-          "teardown_ms": 1.99,
+          "teardown_ms": 2.32,
           "mem_pass": true,
-          "heap_used_bytes": 21360,
+          "heap_used_bytes": 21520,
           "trap_message": "MAPP_TRAP sandbox trap: memory access out of bounds (0x1fff0+256 > 0x10000)"
+        },
+        "adv-oom-params": {
+          "description": "17 B malformed Wasm header n_params=0xFFFFFFFF OOM bomb",
+          "binary_bytes": 17,
+          "sha256": "d5efbd72064a3f7e",
+          "trapped": true,
+          "teardown_ms": 3.25,
+          "mem_pass": true,
+          "heap_used_bytes": 21544,
+          "trap_message": "MAPP_TRAP parse 'adv-oom-params.mapp': wasm param count exceeds section bytes\r\nmoly>"
+        },
+        "adv-oom-table": {
+          "description": "16 B malformed Wasm header table_min=0x100000 OOM bomb",
+          "binary_bytes": 16,
+          "sha256": "81c3ceb7ceeab90f",
+          "trapped": true,
+          "teardown_ms": 2.97,
+          "mem_pass": true,
+          "heap_used_bytes": 21568,
+          "trap_message": "MAPP_TRAP parse 'adv-oom-table.mapp': wasm table size exceeds sandbox limit\r\nmoly>"
         }
       },
-      "heap_after_bytes": 21360,
+      "heap_after_bytes": 21392,
+      "heap_leak_bytes": 0,
       "final_mem_pass": true
     }
   }

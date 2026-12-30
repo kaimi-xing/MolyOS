@@ -145,6 +145,7 @@ pub(super) fn cmd_ps() {
             TaskState::Sleeping(_) => "\x1b[34mSLEEPING \x1b[0m",
             TaskState::BlockedUartRx => "\x1b[35mWAIT_UART\x1b[0m",
             TaskState::BlockedIpc(_) => "\x1b[35mWAIT_IPC \x1b[0m",
+            TaskState::BlockedMutex(_) => "\x1b[35mWAIT_MTX \x1b[0m",
             TaskState::Paused => "\x1b[33mPAUSED   \x1b[0m",
             TaskState::Terminated => "\x1b[31mDEAD     \x1b[0m",
         };

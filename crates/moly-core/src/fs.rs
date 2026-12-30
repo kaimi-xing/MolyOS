@@ -23,7 +23,7 @@ use alloc::vec;
 use alloc::vec::Vec;
 
 use crate::hal;
-use crate::sync::IrqSpinLock;
+use crate::sync::{IrqSpinLock, TaskMutex};
 
 pub const SLOT_SIZE: usize = 16 * 1024; // 4 x 4 KiB SPI Flash sectors
 pub const MAX_SPAN_SLOTS: usize = 4; // Up to 4 contiguous slots (~64 KiB) per file
@@ -486,7 +486,17 @@ pub fn exists(name: &str) -> bool {
     get_entry(name).is_some()
 }
 
+/// Serializes all Flash-touching MolyFS transactions (`read`/`write`/`append`/
+/// `rename`/`delete`/`format`) across preemptible tasks with Priority Inheritance
+/// while keeping hardware interrupts ENABLED during slow SPI Flash erase/program.
+static FS_TX: TaskMutex<()> = TaskMutex::new(());
+
 pub fn read(name: &str) -> Result<(FileEntry, Vec<u8>), &'static str> {
+    let _tx = FS_TX.lock();
+    read_tx(name)
+}
+
+fn read_tx(name: &str) -> Result<(FileEntry, Vec<u8>), &'static str> {
     let (entry, slot_off) = {
         let inner = FS.lock();
         let e = inner
@@ -513,6 +523,11 @@ pub fn read_text(name: &str) -> Result<(FileEntry, String), &'static str> {
 
 /// Atomically create or overwrite a file in `MolyFS v2` using copy-on-write across contiguous slots.
 pub fn write(name: &str, data: &[u8], flags: u16) -> Result<FileEntry, &'static str> {
+    let _tx = FS_TX.lock();
+    write_tx(name, data, flags)
+}
+
+fn write_tx(name: &str, data: &[u8], flags: u16) -> Result<FileEntry, &'static str> {
     validate_name(name)?;
     if data.len() > MAX_FILE_SIZE {
         return Err("file exceeds 65,408-byte MolyFS v2 limit");
@@ -596,7 +611,8 @@ pub fn write(name: &str, data: &[u8], flags: u16) -> Result<FileEntry, &'static 
 }
 
 pub fn set_autorun(name: &str, enable: bool) -> Result<FileEntry, &'static str> {
-    let (entry, data) = read(name)?;
+    let _tx = FS_TX.lock();
+    let (entry, data) = read_tx(name)?;
     let new_flags = if enable {
         entry.flags | FLAG_AUTORUN
     } else {
@@ -605,21 +621,23 @@ pub fn set_autorun(name: &str, enable: bool) -> Result<FileEntry, &'static str> 
     if new_flags == entry.flags {
         return Ok(entry);
     }
-    write(name, &data, new_flags)
+    write_tx(name, &data, new_flags)
 }
 
 /// Create a file if missing, or append `extra` bytes atomically (preserving existing flags).
 pub fn append(name: &str, extra: &[u8]) -> Result<FileEntry, &'static str> {
     validate_name(name)?;
-    match read(name) {
+    let _tx = FS_TX.lock();
+    match read_tx(name) {
         Ok((entry, mut data)) => {
             if data.len().saturating_add(extra.len()) > MAX_FILE_SIZE {
                 return Err("file exceeds 65,408-byte MolyFS v2 limit after append");
             }
             data.extend_from_slice(extra);
-            write(name, &data, entry.flags)
+            write_tx(name, &data, entry.flags)
         }
-        Err(_) => write(name, extra, 0),
+        Err("file not found") => write_tx(name, extra, 0),
+        Err(e) => Err(e),
     }
 }
 
@@ -629,8 +647,9 @@ pub fn copy(src: &str, dst: &str) -> Result<FileEntry, &'static str> {
     if src == dst {
         return Err("source and destination filenames are identical");
     }
-    let (entry, data) = read(src)?;
-    write(dst, &data, entry.flags & !FLAG_AUTORUN)
+    let _tx = FS_TX.lock();
+    let (entry, data) = read_tx(src)?;
+    write_tx(dst, &data, entry.flags & !FLAG_AUTORUN)
 }
 
 /// Rename/move `old_name` to `new_name` atomically (writes new extent first, then deletes old extent).
@@ -639,36 +658,52 @@ pub fn rename(old_name: &str, new_name: &str) -> Result<FileEntry, &'static str>
     if old_name == new_name {
         return get_entry(old_name).ok_or("file not found");
     }
-    let (entry, data) = read(old_name)?;
-    let created = write(new_name, &data, entry.flags)?;
-    delete(old_name)?;
+    let _tx = FS_TX.lock();
+    let (entry, data) = read_tx(old_name)?;
+    let created = write_tx(new_name, &data, entry.flags)?;
+    delete_tx(old_name)?;
     Ok(created)
 }
 
 pub fn delete(name: &str) -> Result<(), &'static str> {
+    let _tx = FS_TX.lock();
+    delete_tx(name)
+}
+
+fn delete_tx(name: &str) -> Result<(), &'static str> {
     let (base, slot, span) = {
-        let mut inner = FS.lock();
-        let pos = inner
+        let inner = FS.lock();
+        let entry = inner
             .entries
             .iter()
-            .position(|e| e.name == name)
+            .find(|e| e.name == name)
             .ok_or("file not found")?;
-        let removed = inner.entries.remove(pos);
-        (inner.base, removed.slot, removed.span)
+        (inner.base, entry.slot, entry.span)
     };
-    invalidate_extent(base, slot, span)
+    invalidate_extent(base, slot, span)?;
+    {
+        let mut inner = FS.lock();
+        if let Some(pos) = inner.entries.iter().position(|e| e.name == name) {
+            inner.entries.remove(pos);
+        }
+    }
+    Ok(())
 }
 
 pub fn format() -> Result<usize, &'static str> {
+    let _tx = FS_TX.lock();
     let (base, extents): (u32, Vec<(usize, usize)>) = {
-        let mut inner = FS.lock();
+        let inner = FS.lock();
         let exts = inner.entries.iter().map(|e| (e.slot, e.span)).collect();
-        inner.entries.clear();
         (inner.base, exts)
     };
     let count = extents.len();
     for (slot, span) in extents {
         invalidate_extent(base, slot, span)?;
+    }
+    {
+        let mut inner = FS.lock();
+        inner.entries.clear();
     }
     Ok(count)
 }
