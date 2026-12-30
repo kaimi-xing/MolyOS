@@ -6,7 +6,7 @@ export PATH="$HOME/.cargo/bin:$PATH"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/moly-os-target}"
 ELF="$CARGO_TARGET_DIR/riscv64imac-unknown-none-elf/release/moly-sifive-u"
 
-echo "=== [1/2] Building Moly OS v1.6.1 for 64-bit SiFive Freedom U540 (riscv64imac) ==="
+echo "=== [1/2] Building Moly OS v1.6.2 for 64-bit SiFive Freedom U540 (riscv64imac) ==="
 cd "$PROJECT_DIR"
 cargo build --release --target riscv64imac-unknown-none-elf -p moly-board-sifive-u
 
@@ -85,7 +85,7 @@ def check(name, cond, detail=""):
 
 try:
     ok, boot_txt = read_until("moly> ", timeout=12.0)
-    check("S1-Boot-Banner", ok and "Moly OS v1.6.1" in boot_txt and "SiFive Freedom U540 (HiFive Unleashed)" in boot_txt, boot_txt[-300:])
+    check("S1-Boot-Banner", ok and "Moly OS v1.6.2" in boot_txt and "SiFive Freedom U540 (HiFive Unleashed)" in boot_txt, boot_txt[-300:])
     check("S1-GPIO-Caps", "GPIO 0..15" in boot_txt and "MolyFS: disabled" in boot_txt, boot_txt[-300:])
 
     ok, out = send_cmd("info")

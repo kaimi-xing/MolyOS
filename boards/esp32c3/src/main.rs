@@ -1,4 +1,4 @@
-//! ESP32-C3 Board Support Package (BSP) entry point for Moly OS v1.6.1.
+//! ESP32-C3 Board Support Package (BSP) entry point for Moly OS v1.6.2.
 //!
 //! Connects ESP32-C3 real hardware peripherals (`esp32c3` PAC), `moly-arch-riscv32`,
 //! `moly-net`, and `moly-osal` into the hardware-agnostic `moly-core` HAL v1 kernel.

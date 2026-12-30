@@ -22,7 +22,7 @@ members = [
 default-members = ["boards/esp32c3"]
 
 [workspace.package]
-version = "1.6.1"
+version = "1.6.2"
 edition = "2021"
 authors = ["kaimi-xing"]
 license = "MIT OR Apache-2.0"

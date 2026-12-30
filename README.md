@@ -7,7 +7,7 @@
 > **A bare-metal, cross-architecture preemptive IoT operating system in pure `no_std` Rust — verified on 3 heterogeneous real-silicon microcontrollers (ESP32-C3 RV32, Raspberry Pi Pico WH ARMv6-M, Seeed XIAO BLE nRF52840 ARMv7-M) and 8 target boards across 4 CPU ISAs (`RV32`, `RV64`, `ARMv7-M`, `ARMv6-M`). Features a 1000 Hz scheduler (`28.7 KiB` bare microkernel), 17-config TLA+ formal verification, opt-in `MolyTrace` microsecond Perfetto profiler, native single-chip Wi-Fi / HTTPS & MQTTS (pure-Rust TLS 1.3) / BLE 5.0 GATT NUS (zero FreeRTOS / zero ESP-IDF), Dual-Slot A/B Kernel OTA with corrupt-image fallback, physical 3-wire `MolyLink v1` CRC16 clustering, power-loss-safe `MolyFS v2` + `MKV2`, ISA-agnostic Wasm32 `.mapp` sandbox + `moly-cli`, live Rust-Lite REPL, frozen `HAL v1`, and the trilingual Moly Studio workbench.**
 
 [![CI & Release](https://github.com/kaimi-xing/MolyOS/actions/workflows/release.yml/badge.svg)](https://github.com/kaimi-xing/MolyOS/actions/workflows/release.yml)
-[![Version](https://img.shields.io/badge/version-v1.6.1-blue.svg)](https://github.com/kaimi-xing/MolyOS/releases)
+[![Version](https://img.shields.io/badge/version-v1.6.2-blue.svg)](https://github.com/kaimi-xing/MolyOS/releases)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25716295.svg)](https://doi.org/10.5281/zenodo.25716295)
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-green.svg)](LICENSE-MIT)
 [![HAL v1](https://img.shields.io/badge/HAL%20v1-RV32%20%7C%20RV64%20%7C%20ARMv7--M%20%7C%20ARMv6--M-emerald.svg)](HAL_PORTING_GUIDE.md)
@@ -46,7 +46,7 @@ IoT microcontroller development usually forces a frustrating trade-off:
 - **Scripting runtimes (MicroPython / CircuitPython)** feel great for quick experiments, but suffer from single-threaded blocking, GC pauses, and weak hard-real-time concurrency.
 - **Traditional bare-metal C / RTOS firmware** is fast and deterministic, but forces a slow edit → compile → flash → reboot cycle just to toggle a pin, tune a servo angle, or test an MQTT payload.
 
-**Moly OS v1.6.1 aims to combine both worlds cleanly in `no_std` Rust:**
+**Moly OS v1.6.2 aims to combine both worlds cleanly in `no_std` Rust:**
 
 1. **Deterministic 1000 Hz Preemptive Microkernel (`28.7 KiB` Bare Footprint) + TLA+ Verified Protocols**: 5 priority levels + 5 ms round-robin slicing, coalescing dynamic heap, zero GC pauses, 17/17 TLC formal-verification configs ([`specs/tla/`](specs/tla/README.md)), opt-in zero-overhead `MolyTrace` microsecond Perfetto profiler (`--features trace`), and compile-time Cargo `[features]` (`shell` / `repl` / `mapp` / `trace` / `tls`).
 2. **Physical Full-Duplex Cross-ISA Clustering (`MolyLink v1` CRC16) Across Real Silicon**: Wire ESP32-C3 (RISC-V 32) ↔ Raspberry Pi Pico WH (ARM Cortex-M0+) over 3 copper jumpers (`12.1–24.2 ms` bidirectional RTT, `CRC_ERR=0`, remote GPIO toggle in both directions) or link ARM Cortex-M3 / 64-bit SiFive RV64 via Moly Studio's Virtual Crossbar Bus for peer discovery, remote hardware RPC, and telemetry fan-in straight to `MolyFS v2` `logbuf`!
@@ -67,7 +67,7 @@ New to Moly OS? Start at whichever tier matches your task — no lock-in:
 
 ---
 
-## Verified Cross-Chip Matrix (`v1.6.1` — 8 Boards Across 4 CPU ISAs, 3 Real Silicon Chips)
+## Verified Cross-Chip Matrix (`v1.6.2` — 8 Boards Across 4 CPU ISAs, 3 Real Silicon Chips)
 
 | Target Board | CPU ISA | Peripherals & Capabilities | Verification |
 | :--- | :--- | :--- | :---: |

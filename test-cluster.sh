@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Moly OS v1.6.1 — Heterogeneous 3-ISA Multi-Board QEMU Cluster Regression Suite
+# Moly OS v1.6.2 — Heterogeneous 3-ISA Multi-Board QEMU Cluster Regression Suite
 #
 # Launches THREE distinct CPU architectures simultaneously in QEMU and interconnects
 # their real hardware UART1 peripherals via a virtual 3-wire crossbar bus:
