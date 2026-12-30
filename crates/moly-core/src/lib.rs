@@ -1,4 +1,4 @@
-//! `moly-core` — Zero-dependency preemptive IoT OS kernel for Moly OS v1.5.1.
+//! `moly-core` — Zero-dependency preemptive IoT OS kernel for Moly OS v1.6.0.
 //!
 //! Completely decoupled from specific chips or CPU ISAs:
 //! - Hardware BSPs register a `hal::BoardOps` table and call `moly_core::start()`.
@@ -36,6 +36,7 @@ pub mod sync;
 pub mod sys;
 pub mod task;
 pub mod time;
+pub mod trace;
 pub mod uart;
 pub mod uart1;
 

@@ -10,9 +10,9 @@
 (*   - crates/moly-core/src/task/mod.rs:140     (NEED_REAP AtomicBool)     *)
 (*   - crates/moly-core/src/task/mod.rs:330-392 (spawn_internal)           *)
 (*   - crates/moly-core/src/task/mod.rs:404-418 (exit_current: 3 steps)    *)
-(*   - crates/moly-core/src/task/mod.rs:573-641 (kill + 50 ms force-kill)  *)
-(*   - crates/moly-core/src/task/mod.rs:644-680 (reap_terminated: 3 phases)*)
-(*   - crates/moly-core/src/task/mod.rs:710-780 (schedule_from_trap RR)    *)
+(*   - crates/moly-core/src/task/mod.rs:573-645 (kill + 50 ms force-kill)  *)
+(*   - crates/moly-core/src/task/mod.rs:652-713 (reap_terminated: 3 phases)*)
+(*   - crates/moly-core/src/task/mod.rs:742-830 (schedule_from_trap RR)    *)
 (*   - crates/moly-core/src/lib.rs:43-48        (idle_task_entry reaper)   *)
 (*   - crates/moly-osal/src/lib.rs:976, 1142    (PRIO_REALTIME=4 C tasks)  *)
 (*                                                                         *)
@@ -40,10 +40,10 @@ EXTENDS Naturals, FiniteSets
 
 CONSTANTS
     Workers,                  \* e.g. {2, 3}
-    ALLOW_TIMEOUT_FORCE_KILL, \* TRUE models 50 ms fallback kill [task/mod.rs:621-634]
-    WAKE_UART_ON_KILL,        \* FALSE reproduces current task/mod.rs:592 bug!
+    ALLOW_TIMEOUT_FORCE_KILL, \* TRUE models 50 ms fallback kill [task/mod.rs:625-638]
+    WAKE_UART_ON_KILL,        \* TRUE matches v1.6 fix [task/mod.rs:596]; FALSE reproduces v1.5.1 bug
     ALLOW_REALTIME,           \* TRUE adds PRIO_REALTIME=4 task [moly-osal:976]
-    BOOST_IDLE_REAP,          \* FALSE reproduces prio-inversion starvation of IDLE to_free!
+    BOOST_IDLE_REAP,          \* TRUE matches v1.6 fix [task/mod.rs:680-712]; FALSE reproduces v1.5.1 prio-inversion
     MODE                      \* "SAFE" | "BUGGY_HARD_KILL" | "BUGGY_SELF_FREE"
                               \* | "BUGGY_EARLY_CLEAR_FLAG"
 
@@ -126,7 +126,7 @@ Init ==
     /\ ran_slice  = TRUE
 
 -----------------------------------------------------------------------------
-(* Priority-Preemptive + Round-Robin Scheduler Helpers [task/mod.rs:730-770]*)
+(* Priority-Preemptive + Round-Robin Scheduler Helpers [task/mod.rs:760-810]*)
 -----------------------------------------------------------------------------
 
 (* Highest priority among a given candidate set of tasks                   *)
@@ -160,7 +160,7 @@ CurrentHasUrgentStep ==
     \/ (current \in Reapers /\ (reaper_pc[current] /= "Idle" \/ need_reap = TRUE))
 
 (* Timer tick / yield reschedules strictly to highest-priority runnable    *)
-(* task, with deterministic round-robin at equal priority [task/mod.rs:710]*)
+(* task, with deterministic round-robin at equal priority [task/mod.rs:742]*)
 PreemptSwitch ==
     /\ state[current] = "Running"
     /\ LET runnable == {t \in AllTasks : state[t] \in {"Ready", "Running"}}
@@ -206,8 +206,8 @@ RtWake ==
                    reaper_pc, reaper_buf, need_reap, current, reap_count, ran_slice>>
 
 (* SHELL sleeps/blocks waiting for UART input or inside kill() wait loop   *)
-(* [task/mod.rs:606-636]. Whenever NEED_REAP is set and SHELL is awake     *)
-(* (e.g., exiting kill() at task/mod.rs:639, or running spawn/ps), it      *)
+(* [task/mod.rs:610-640]. Whenever NEED_REAP is set and SHELL is awake     *)
+(* (e.g., exiting kill() at task/mod.rs:643, or running spawn/ps), it      *)
 (* services `reap_terminated()` before going back to sleep.                *)
 ShellBlock ==
     /\ current = SHELL
@@ -223,7 +223,7 @@ ShellBlock ==
                 /\ UNCHANGED <<prio, stack, heap_objs, cancelled, poll_rem, exit_pc,
                                reaper_pc, reaper_buf, need_reap, reap_count>>
 
-(* SHELL wakes on UART RX / 1 ms kill timer tick [task/mod.rs:462, 635]    *)
+(* SHELL wakes on UART RX / 1 ms kill timer tick [task/mod.rs:462, 639]    *)
 ShellWake ==
     /\ state[SHELL] = "BlockedIpcSleep"
     /\ state' = [state EXCEPT ![SHELL] = "Ready"]
@@ -297,7 +297,7 @@ WorkerBlockUart(w) ==
                 /\ UNCHANGED <<prio, stack, heap_objs, cancelled, poll_rem, exit_pc,
                                reaper_pc, reaper_buf, need_reap, reap_count>>
 
-(* Normal timer/IPC wake for non-cancelled blocked worker [task/mod.rs:729]*)
+(* Normal timer/IPC wake for non-cancelled blocked worker [task/mod.rs:761]*)
 WorkerWakeIpc(w) ==
     /\ w \in Workers
     /\ state[w] = "BlockedIpcSleep"
@@ -306,7 +306,7 @@ WorkerWakeIpc(w) ==
                    reaper_pc, reaper_buf, need_reap, current, reap_count, ran_slice>>
 
 -----------------------------------------------------------------------------
-(* Cooperative Kill + 50 ms Force-Kill Fallback [task/mod.rs:573-641]      *)
+(* Cooperative Kill + 50 ms Force-Kill Fallback [task/mod.rs:573-645]      *)
 -----------------------------------------------------------------------------
 
 RequestKill(w) ==
@@ -324,9 +324,9 @@ RequestKill(w) ==
             /\ ran_slice' = TRUE
             /\ UNCHANGED <<prio, stack, heap_objs, poll_rem, exit_pc,
                            reaper_pc, reaper_buf, current, reap_count>>
-       ELSE \* Moly OS cooperative kill [task/mod.rs:590-599]:
+       ELSE \* Moly OS cooperative kill [task/mod.rs:590-603]:
             \* Sets cancelled, boosts priority to PRIO_HIGH (3), and wakes
-            \* blocked states (WAKE_UART_ON_KILL=FALSE mirrors task/mod.rs:592!)
+            \* blocked states (WAKE_UART_ON_KILL=TRUE matches v1.6 task/mod.rs:596!)
             /\ cancelled' = [cancelled EXCEPT ![w] = TRUE]
             /\ prio'      = [prio      EXCEPT ![w] = 3]
             /\ state'     = [state     EXCEPT ![w] =
@@ -337,7 +337,7 @@ RequestKill(w) ==
             /\ UNCHANGED <<stack, heap_objs, poll_rem, exit_pc,
                            reaper_pc, reaper_buf, need_reap, current, reap_count>>
 
-(* 50 ms cooperative kill timeout fallback [task/mod.rs:621-634]:          *)
+(* 50 ms cooperative kill timeout fallback [task/mod.rs:625-638]:          *)
 (* If a cancelled task has NOT exited before the 50 ms deadline (e.g.,     *)
 (* stuck in BlockedUartRx or starved by PRIO_REALTIME=4), kill() falls     *)
 (* back to forceful Terminated + NEED_REAP=TRUE (leaking its heap_objs!).  *)
@@ -411,12 +411,12 @@ ExitYieldAway(w) ==
                                reaper_pc, reaper_buf, need_reap, reap_count>>
 
 -----------------------------------------------------------------------------
-(* 3-Phase Preemptible `reap_terminated()` [task/mod.rs:644-680]           *)
+(* 3-Phase Preemptible `reap_terminated()` [task/mod.rs:652-713]           *)
 (* Only callable by IDLE [lib.rs:45] or SHELL (spawn/kill/snapshot).       *)
 -----------------------------------------------------------------------------
 
 (* Phase 1: Lockless atomic load `if !NEED_REAP.load(Acquire) { return; }` *)
-(* [task/mod.rs:645]. Caller can be preempted right after this check!      *)
+(* [task/mod.rs:653]. Caller can be preempted right after this check!      *)
 ReapCheckFlag(r) ==
     /\ r \in Reapers
     /\ current = r
@@ -430,7 +430,7 @@ ReapCheckFlag(r) ==
 
 (* Phase 2: Acquire SCHED_LOCK, detach Terminated tasks (t /= current),    *)
 (* push into local `to_free` buffer, and clear NEED_REAP ONLY if !any_left *)
-(* [task/mod.rs:648-676]. (Detaches a non-empty subset or empty if another *)
+(* [task/mod.rs:660-696]. (Detaches a non-empty subset or empty if another *)
 (* concurrent reaper already detached them — models full partial races!)   *)
 ReapLockAndDetach(r) ==
     /\ r \in Reapers
@@ -457,7 +457,7 @@ ReapLockAndDetach(r) ==
                     /\ ran_slice'  = TRUE
                     /\ UNCHANGED <<stack, heap_objs, cancelled, poll_rem, exit_pc,
                                    current, reap_count>>
-               ELSE \* Exact match to `while i < sched.tasks.len()` [task/mod.rs:654-675]:
+               ELSE \* Exact match to `while i < sched.tasks.len()` [task/mod.rs:665-695]:
                     \* under SCHED_LOCK, detaches ALL eligible Terminated tasks (`elig`),
                     \* then checks `any_left` before clearing NEED_REAP.
                     /\ state'      = [t \in AllTasks |->
@@ -473,7 +473,7 @@ ReapLockAndDetach(r) ==
                                    current, reap_count>>
 
 (* Phase 3: Outside SCHED_LOCK (fully preemptible!), dealloc each detached *)
-(* stack one by one and return its task slot to Free [task/mod.rs:678-680] *)
+(* stack one by one and return its task slot to Free [task/mod.rs:698-712] *)
 ReapDeallocOne(r, w) ==
     /\ r \in Reapers
     /\ current = r

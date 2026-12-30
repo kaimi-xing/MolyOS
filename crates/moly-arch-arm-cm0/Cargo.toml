@@ -1,0 +1,11 @@
+[package]
+name = "moly-arch-arm-cm0"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "ARM Cortex-M0/M0+ (ARMv6-M Thumb-1) NVIC, SysTick & PendSV preemptive architecture layer for Moly OS"
+
+[dependencies]
+moly-core = { path = "../moly-core", default-features = false }

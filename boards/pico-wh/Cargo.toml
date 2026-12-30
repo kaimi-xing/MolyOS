@@ -1,0 +1,26 @@
+[package]
+name = "moly-board-pico-wh"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Raspberry Pi Pico WH (RP2040 ARM Cortex-M0+) Board Support Package for Moly OS"
+
+[[bin]]
+name = "moly-pico-wh"
+path = "src/main.rs"
+test = false
+bench = false
+
+[features]
+default = ["shell", "repl", "mapp"]
+shell = ["moly-core/shell"]
+repl = ["moly-core/repl"]
+mapp = ["moly-core/mapp"]
+trace = ["moly-core/trace"]
+
+[dependencies]
+moly-core = { path = "../../crates/moly-core", default-features = false }
+moly-arch-arm-cm0 = { path = "../../crates/moly-arch-arm-cm0" }
+moly-app = { path = "../../crates/moly-app" }

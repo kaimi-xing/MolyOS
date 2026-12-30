@@ -112,7 +112,7 @@ def check(suite, desc, cond, detail=""):
 boot_raw = read_for(1.8)
 boot_moly = boot_raw.split(b"Loaded app from partition at offset 0x20000")[-1]
 boot_txt = boot_moly.decode("utf-8", errors="replace")
-check("T1-Boot", "ESP32-C3 ROM -> 2nd-stage -> Moly OS v1.5.1 booted (ota_0 @ 0x20000)", "Moly OS v1.5.1" in boot_txt and "moly>" in boot_txt, boot_txt[-200:])
+check("T1-Boot", "ESP32-C3 ROM -> 2nd-stage -> Moly OS v1.6.0 booted (ota_0 @ 0x20000)", "Moly OS v1.6.0" in boot_txt and "moly>" in boot_txt, boot_txt[-200:])
 check("T1-Boot", "Default plain-text mode emits 0 ANSI ESC bytes", b"\x1b" not in boot_moly)
 info_txt = cmd("info", 0.3).decode("utf-8", errors="replace")
 check("T1-Boot", "`info` reports ESP32-C3 160MHz / 400KiB / 1000Hz / HAL ABI v1.0", "ESP32-C3" in info_txt and "160 MHz" in info_txt and "1000 Hz" in info_txt and "HAL ABI     : v1.0" in info_txt)
@@ -666,7 +666,7 @@ srv.close()
 
 passed = sum(1 for r in results if r[1] == "PASS")
 total = len(results)
-print(f"\n=== MOLY OS v1.5.1 REGRESSION SUITE: {passed}/{total} PASSED ===")
+print(f"\n=== MOLY OS v1.6.0 REGRESSION SUITE: {passed}/{total} PASSED ===")
 sys.exit(0 if passed == total else 1)
 PY
 rm -f "$TEST_FLASH"

@@ -1,11 +1,12 @@
 //! Platform-independent formatted console output (`print!` / `println!`)
-//! with toggleable ANSI color filtering.
+//! with toggleable ANSI color filtering and non-IRQ-masking line serialization.
 //!
-//! Defaults to clean plain-text output (`color = off`) so Wokwi, Arduino Serial
-//! Monitor, SSCOM, and standard Windows serial tools never display raw `[32m`
-//! escape codes. Run `color on` inside `moly>` when using an ANSI-capable
-//! terminal (WSL2, PuTTY, MobaXterm, picocom, etc.).
+//! Formats and ANSI-filters into a local buffer before streaming bytes over
+//! `hal::uart_write_byte()` with hardware interrupts ENABLED, preventing slow
+//! serial/USB-CDC TX from inflating 1000 Hz `SysTick`/timer jitter or blocking
+//! USB endpoint IRQs.
 
+use alloc::vec::Vec;
 use core::fmt::{self, Write};
 use core::sync::atomic::{AtomicBool, Ordering};
 
@@ -13,6 +14,11 @@ use crate::hal;
 use crate::sync::IrqSpinLock;
 
 static ANSI_COLOR_ENABLED: AtomicBool = AtomicBool::new(false);
+
+/// Non-IRQ-masking line serialization flag (acquired via a ~20 ns lock check so
+/// concurrent `println!` calls never interleave while keeping IRQs unmasked
+/// during multi-millisecond serial / USB-CDC TX).
+static TX_BUSY: IrqSpinLock<bool> = IrqSpinLock::new(false);
 
 pub fn set_color(enabled: bool) {
     ANSI_COLOR_ENABLED.store(enabled, Ordering::Release);
@@ -29,30 +35,67 @@ enum AnsiFilterState {
     InCsi,
 }
 
-struct ConsoleWriter {
+/// Fast stack-backed staging buffer (`256 B` on stack, spills to heap only for
+/// unusually long single `print!` calls). Zero locks held during formatting.
+struct LineStage {
+    inline: [u8; 256],
+    inline_len: usize,
+    heap: Option<Vec<u8>>,
     filter: AnsiFilterState,
+    color: bool,
 }
 
-impl ConsoleWriter {
-    const fn new() -> Self {
+impl LineStage {
+    fn new(color: bool) -> Self {
         Self {
+            inline: [0u8; 256],
+            inline_len: 0,
+            heap: None,
             filter: AnsiFilterState::Normal,
+            color,
         }
     }
 
-    fn write_plain_byte(&mut self, b: u8) {
-        if b == b'\n' {
-            hal::uart_write_byte(b'\r');
+    #[inline]
+    fn push_raw(&mut self, b: u8) {
+        if let Some(ref mut v) = self.heap {
+            v.push(b);
+            return;
         }
-        hal::uart_write_byte(b);
+        if self.inline_len < self.inline.len() {
+            self.inline[self.inline_len] = b;
+            self.inline_len += 1;
+        } else {
+            let mut v = Vec::with_capacity(512);
+            v.extend_from_slice(&self.inline[..self.inline_len]);
+            v.push(b);
+            self.heap = Some(v);
+        }
+    }
+
+    #[inline]
+    fn push_with_crlf(&mut self, b: u8) {
+        if b == b'\n' {
+            self.push_raw(b'\r');
+        }
+        self.push_raw(b);
+    }
+
+    #[inline]
+    fn as_bytes(&self) -> &[u8] {
+        match self.heap {
+            Some(ref v) => v.as_slice(),
+            None => &self.inline[..self.inline_len],
+        }
     }
 }
 
-impl Write for ConsoleWriter {
+impl Write for LineStage {
     fn write_str(&mut self, s: &str) -> fmt::Result {
-        if ANSI_COLOR_ENABLED.load(Ordering::Acquire) {
-            self.filter = AnsiFilterState::Normal;
-            hal::uart_write_str(s);
+        if self.color {
+            for &b in s.as_bytes() {
+                self.push_with_crlf(b);
+            }
             return Ok(());
         }
 
@@ -63,7 +106,7 @@ impl Write for ConsoleWriter {
                     if b == 0x1b {
                         self.filter = AnsiFilterState::SawEsc;
                     } else {
-                        self.write_plain_byte(b);
+                        self.push_with_crlf(b);
                     }
                 }
                 AnsiFilterState::SawEsc => {
@@ -71,7 +114,7 @@ impl Write for ConsoleWriter {
                         self.filter = AnsiFilterState::InCsi;
                     } else {
                         self.filter = AnsiFilterState::Normal;
-                        self.write_plain_byte(b);
+                        self.push_with_crlf(b);
                     }
                 }
                 AnsiFilterState::InCsi => {
@@ -84,8 +127,6 @@ impl Write for ConsoleWriter {
         Ok(())
     }
 }
-
-static CONSOLE: IrqSpinLock<ConsoleWriter> = IrqSpinLock::new(ConsoleWriter::new());
 
 /// Streaming byte-by-byte UTF-8 decoder for interactive `moly>` and `repl>` console input.
 /// Accepts 2..4 byte UTF-8 sequences cleanly without panicking on invalid or partial bytes.
@@ -149,8 +190,35 @@ impl Utf8Decoder {
 }
 
 pub fn _print(args: fmt::Arguments) {
-    let mut guard = CONSOLE.lock();
-    let _ = guard.write_fmt(args);
+    let mut stage = LineStage::new(ANSI_COLOR_ENABLED.load(Ordering::Acquire));
+    let _ = stage.write_fmt(args);
+    let bytes = stage.as_bytes();
+    if bytes.is_empty() {
+        return;
+    }
+
+    // Acquire non-IRQ-masking line serialization flag; bounded spin so panic,
+    // ISR, or higher-priority preemptors can never deadlock or starve lower-priority TX.
+    let mut owned = false;
+    for _ in 0..2048 {
+        {
+            let mut busy = TX_BUSY.lock();
+            if !*busy {
+                *busy = true;
+                owned = true;
+                break;
+            }
+        }
+        core::hint::spin_loop();
+    }
+
+    for &b in bytes {
+        hal::uart_write_byte(b);
+    }
+
+    if owned {
+        *TX_BUSY.lock() = false;
+    }
 }
 
 #[macro_export]

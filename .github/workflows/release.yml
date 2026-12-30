@@ -19,14 +19,19 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Run static architecture & hygiene guard (26 checks)
+      - name: Run static architecture & hygiene guard (31 checks)
         run: bash check-arch.sh
 
-      - name: Verify Moly Studio & CLI Python syntax
+      - name: Verify Moly Studio, CLI, UF2 & Benchmark Python syntax
         run: |
           python3 -m py_compile tools/moly-studio/server.py
           python3 -m py_compile tools/moly-studio/cluster_bus.py
           python3 -m py_compile tools/moly-cli/moly.py
+          python3 -m py_compile tools/elf2uf2.py
+          python3 -m py_compile benchmarks/run_adversarial.py
+          python3 -m py_compile benchmarks/run_jitter.py
+          python3 -m py_compile benchmarks/test_powercut_molyfs.py
+          python3 -m py_compile benchmarks/compare_esp32c3/run_moly_compare.py
 
   tla-formal-verification:
     name: TLA+ Bounded Model Checking (17 Configs)
@@ -62,7 +67,7 @@ jobs:
       - name: Install Rust cross-compilation targets
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: riscv32imc-unknown-none-elf,riscv64imac-unknown-none-elf,thumbv7m-none-eabi,wasm32-unknown-unknown
+          targets: riscv32imc-unknown-none-elf,riscv64imac-unknown-none-elf,thumbv7m-none-eabi,thumbv6m-none-eabi,wasm32-unknown-unknown
 
       - name: Install QEMU (RISC-V 32/64 & ARM)
         run: |
@@ -85,11 +90,13 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-multiarch-
 
-      - name: Gate 2b — Verify Cargo feature modularity (bare microkernel, headless mapp, TLS toggle)
+      - name: Gate 2b — Verify Cargo feature modularity (bare microkernel, headless mapp, MolyTrace, TLS toggle)
         run: |
           CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo check -p moly-core --release --target riscv32imc-unknown-none-elf --no-default-features
           CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo check -p moly-core --release --target riscv32imc-unknown-none-elf --no-default-features --features mapp
           CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo check -p moly-core --release --target riscv32imc-unknown-none-elf --no-default-features --features shell
+          CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo check -p moly-core --release --target riscv32imc-unknown-none-elf --features trace
+          CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo check -p moly-core --release --target riscv32imc-unknown-none-elf --no-default-features --features trace
           CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo check -p moly-net --release --target riscv32imc-unknown-none-elf --no-default-features
           CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo check -p moly-net --release --target riscv32imc-unknown-none-elf --features tls
 
@@ -125,10 +132,16 @@ jobs:
             exit 1
           fi
 
-      - name: Gate 5b — Verify Real-Hardware ARM BSPs (STM32F4 Nucleo-64 & RP2350 Pico 2)
+      - name: Gate 5b — Verify Real-Hardware ARM BSPs (STM32F4, RP2350 Pico 2, RP2040 Pico WH, XIAO nRF52840)
         run: |
           CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo build --release --target thumbv7m-none-eabi -p moly-board-stm32f4-nucleo
           CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo build --release --target thumbv7m-none-eabi -p moly-board-rp2350-pico2
+          CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo build --release --target thumbv6m-none-eabi -p moly-board-pico-wh
+          CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo build --release --target thumbv6m-none-eabi -p moly-board-pico-wh --features trace
+          python3 tools/elf2uf2.py --family rp2040 "$HOME/.cache/moly-os-target/thumbv6m-none-eabi/release/moly-pico-wh" /tmp/moly-pico-wh.uf2
+          CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo build --release --target thumbv7m-none-eabi -p moly-board-xiao-nrf52840
+          CARGO_TARGET_DIR="$HOME/.cache/moly-os-target" RUSTFLAGS="-D warnings" cargo build --release --target thumbv7m-none-eabi -p moly-board-xiao-nrf52840 --features trace
+          python3 tools/elf2uf2.py --family nrf52840 "$HOME/.cache/moly-os-target/thumbv7m-none-eabi/release/moly-xiao-nrf52840" /tmp/moly-xiao-nrf52840.uf2
 
       - name: Gate 5 — 64-bit SiFive Freedom U540 (30 tests)
         run: |
@@ -143,19 +156,19 @@ jobs:
           fi
 
   build-esp32c3:
-    name: Build & Release ESP32-C3 Firmware (riscv32imc)
+    name: Build & Release Real-Silicon Firmware (ESP32-C3 / Pico WH / XIAO nRF52840)
     runs-on: ubuntu-latest
     needs: arch-guard-and-studio
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Rust toolchain (riscv32imc)
+      - name: Install Rust toolchains (riscv32imc, thumbv6m, thumbv7m)
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: riscv32imc-unknown-none-elf
+          targets: riscv32imc-unknown-none-elf,thumbv6m-none-eabi,thumbv7m-none-eabi
 
-      - name: Cache Cargo registry & ESP32-C3 build
+      - name: Cache Cargo registry & release builds
         uses: actions/cache@v4
         with:
           path: |
@@ -175,23 +188,28 @@ jobs:
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           "$HOME/.local/bin/espflash" --version
 
-      - name: Build Moly OS ESP32-C3 kernel (release)
-        run: cargo build -p moly-board-esp32c3 --release
+      - name: Build Moly OS real-silicon kernels (ESP32-C3, Pico WH, XIAO nRF52840)
+        run: |
+          cargo build -p moly-board-esp32c3 --release
+          cargo build --target thumbv6m-none-eabi -p moly-board-pico-wh --release
+          cargo build --target thumbv7m-none-eabi -p moly-board-xiao-nrf52840 --release
 
-      - name: Package Dual-Slot A/B 4 MiB ESP32-C3 Flash image + raw OTA app
+      - name: Package ESP32-C3 A/B Flash + OTA images and Pico WH / XIAO nRF52840 UF2 images
         run: |
           mkdir -p release-dist
           ELF="target/riscv32imc-unknown-none-elf/release/moly-esp32c3"
           cp "$ELF" release-dist/moly-esp32c3.elf
           espflash save-image --chip esp32c3 --flash-size 4mb --partition-table boards/esp32c3/partitions.csv --merge "$ELF" release-dist/moly-esp32c3-flash.bin
           espflash save-image --chip esp32c3 "$ELF" release-dist/moly-esp32c3-app.bin
-          (cd release-dist && sha256sum moly-esp32c3-flash.bin moly-esp32c3-app.bin moly-esp32c3.elf > SHA256SUMS.txt)
+          python3 tools/elf2uf2.py --family rp2040 target/thumbv6m-none-eabi/release/moly-pico-wh release-dist/moly-pico-wh.uf2
+          python3 tools/elf2uf2.py --family nrf52840 target/thumbv7m-none-eabi/release/moly-xiao-nrf52840 release-dist/moly-xiao-nrf52840.uf2
+          (cd release-dist && sha256sum moly-esp32c3-flash.bin moly-esp32c3-app.bin moly-esp32c3.elf moly-pico-wh.uf2 moly-xiao-nrf52840.uf2 > SHA256SUMS.txt)
           ls -lh release-dist
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: moly-os-esp32c3-${{ github.ref_name }}
+          name: moly-os-firmware-${{ github.ref_name }}
           path: release-dist/
 
       - name: Publish GitHub Release (on v* tag)
@@ -200,26 +218,31 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cat > release-dist/RELEASE_NOTES.md <<EOF
-          ## Moly OS ${GITHUB_REF_NAME} — Cross-Architecture Bare-Metal Rust IoT OS
+          ## Moly OS ${GITHUB_REF_NAME} — 4-ISA, 3-Real-Silicon-Board Bare-Metal Rust IoT OS
 
-          Pre-built Dual-Slot A/B 4 MiB merged Flash image (\`moly-esp32c3-flash.bin\`) and wireless OTA app binary (\`moly-esp32c3-app.bin\`) for **Seeed Studio XIAO ESP32-C3**, ESP32-C3 DevKitM-1, Wokwi, and Espressif QEMU.
+          Pre-built firmware images for **all 3 real-silicon verified boards**:
+          - **Seeed Studio XIAO ESP32-C3 (RISC-V 32 \`riscv32imc\` @ 160 MHz)**: \`moly-esp32c3-flash.bin\` (4 MiB Dual-Slot A/B) & \`moly-esp32c3-app.bin\` (OTA)
+          - **Raspberry Pi Pico WH (RP2040 ARMv6-M \`thumbv6m\` @ 125 MHz)**: \`moly-pico-wh.uf2\` (drag-and-drop \`RPI-RP2\` UF2)
+          - **Seeed Studio XIAO BLE nRF52840 (ARMv7-M \`thumbv7m\` @ 64 MHz)**: \`moly-xiao-nrf52840.uf2\` (drag-and-drop \`XIAO-SENSE\` UF2, 0-dep pure \`no_std\` Rust USB 2.0 CDC-ACM + 1200-baud auto-UF2 reboot)
 
           ### Highlights (${GITHUB_REF_NAME})
-          - **\`MolyLink v1\` CRC16 Inter-MCU Protocol & 3-ISA Heterogeneous Cluster**: Framed CRC16-CCITT protocol over 3-wire \`UART1\` (\`link on/serve/ping/cmd/telemetry\`, Shell + REPL + \`moly-sdk::link\`), with real IRQ-driven \`UART1\` added to ARM Cortex-M3 & 64-bit SiFive FU540. Verified live in \`test-cluster.sh\` with ESP32-C3 (RV32) + ARM Cortex-M3 + 64-bit SiFive FU540 exchanging CRC16 pings, remote hardware GPIO RPC, and telemetry fan-in to \`MolyFS v2\` \`logbuf\` simultaneously.
-          - **Dual-Slot A/B Kernel Wireless OTA & Rollback (\`ota_0\` / \`ota_1\` / \`otadata\`)**: Brick-proof ESP-IDF-native dual-slot partition table (\`nvs\` @ \`0x9000\` & \`molyfs\` @ \`0x300000\` preserved!), hardware MMU active-slot detection, 4 KiB streaming HTTP/HTTPS TLS 1.3 \`ota fetch\`, \`ota clone\`, \`ota switch\`, \`ota confirm\`, and \`ota rollback\`.
-          - **Pure \`no_std\` Rust BLE 5.0 GATT NUS Server & Phone Wi-Fi Provisioning**: Zero NimBLE/Bluedroid — direct VHCI ACL + L2CAP + ATT Nordic UART Service (\`ble gatt on\`), allowing iOS/Android nRF Connect apps to provision Wi-Fi (\`wifi:<ssid>:<pass>\`) straight into Flash KV wirelessly.
-          - **6 Target Boards Across 3 CPU ISAs**: Added compiling real-hardware BSPs for **STM32 Nucleo-64 (\`boards/stm32f4-nucleo\`)** and **Raspberry Pi Pico 2 (\`boards/rp2350-pico2\` with native RP2350 \`PICOBIN IMAGE_DEF\`)**, joining ESP32-C3, QEMU RV32 \`virt\`, ARM Cortex-M3 \`MPS2-AN385\`, and 64-bit SiFive \`FU540\`.
-          - **Pure \`no_std\` Rust TLS 1.3 (\`https://\` & \`mqtts://\`) + Field Resilience (\`logbuf\` + \`wifi ensure\`)**: Zero C crypto libraries, 0 B idle RAM overhead, persistent offline ring-log spooling, and \`mapp-field-node\` store-and-forward telemetry.
-          - **Moly Studio ${GITHUB_REF_NAME} Trilingual Workbench**: New **Cluster / 3-ISA Virtual Crossbar Bus** tab, \`/ota/kernel/moly-esp32c3-app.bin\` LAN kernel OTA server, 1-click flashing, **🦀 Build & Run \`.mapp\`**, and real-time Canvas telemetry chart.
+          - **3 Heterogeneous Real-Silicon Boards & 4 CPU ISAs (\`RV32\` / \`RV64\` / \`ARMv7-M\` / \`ARMv6-M\`)**: Added zero-dependency \`moly-arch-arm-cm0\` + \`boards/pico-wh\` (RP2040 125 MHz PLL, PL011 UART0/1, 1 MHz HW Timer) and zero-dependency \`boards/xiao-nrf52840\` (pure \`no_std\` Rust \`USBD\` CDC-ACM + \`TIMER1\` WFI-safe 1 kHz tick + HW thermal RNG). Identical unmodified Wasm32 \`.mapp\` binaries (\`hello.mapp\`, \`mesh.mapp\`) executed across all 3 physical chips with 0 B heap leak.
+          - **Physical 3-Wire \`MolyLink v1\` (RISC-V ↔ ARM Cortex-M0+)**: Real copper UART1 interconnect (\`ESP32-C3 GPIO8/10 <-> Pico WH GP4/5\`) verified at 21.4–22.5 ms RTT with \`CRC_ERR = 0\`, bidirectional ping, remote hardware RPC, and cross-chip telemetry auto-spooling into ESP32-C3 \`MolyFS v2\`.
+          - **TLA+ Formal-Verification Hardening (17/17 TLC Configs Green)**: Closed \`BlockedUartRx\` cooperative-kill wakeup gap, eliminated heap allocation under \`SCHED_LOCK\` in \`reap_terminated()\`, and added temporary \`PRIO_IDLE -> PRIO_HIGH\` inheritance during stack reclamation.
+          - **\`MolyTrace\` Opt-In Microsecond Black-Box Profiler (\`--features trace\`)**: Strictly 0 B Flash / 0 B RAM / 0 us overhead when disabled (default); exports standard Perfetto / Chrome Trace Event JSON. Caught and eliminated a \`6,031 us\` real-silicon console IRQ-mask jitter bug (\`console.rs\` non-IRQ-masking staging), reducing real-silicon 1000 Hz tick jitter to \`0–2 us\` P50/P99 idle (\`1–13 us\` under adversarial infinite-loop \`.mapp\` DoS on ESP32-C3 & nRF52840).
+          - **Publication-Grade Real-Silicon Benchmark Suite (\`benchmarks/\`)**: 6 adversarial \`.mapp\` sandbox tests (100% intercept rate, 100/100 consecutive on-chip crashes at 8.3 ms median teardown with \`0 B\` leak), 9 Perfetto trace dumps, ESP32-C3 same-board 50 Hz / 0 ms downtime hot-redeploy comparison, 5× physical Hub power-cut \`MolyFS v2\` + \`MKV2\` survival, and hardware bootloader corrupt-image A/B OTA auto-fallback (\`323 ms\`).
 
-          ### One-Click Flash via Moly Studio
-          Run \`python tools/moly-studio/server.py\` (or \`moly-studio.bat\`) → **GitHub Updates** → **Check** → **Download** \`moly-esp32c3-flash.bin\` → **Flash to ESP32-C3**.
+          ### One-Click Flash
+          - **ESP32-C3**: Run \`python tools/moly-studio/server.py\` → **GitHub Updates** → **Flash**, or \`esptool --chip esp32c3 write_flash 0x0 moly-esp32c3-flash.bin\`.
+          - **Pico WH / XIAO nRF52840**: Drag \`moly-pico-wh.uf2\` to \`RPI-RP2\` or \`moly-xiao-nrf52840.uf2\` to \`XIAO-SENSE\`.
           EOF
           if gh release view "${GITHUB_REF_NAME}" >/dev/null 2>&1; then
             gh release upload "${GITHUB_REF_NAME}" \
               release-dist/moly-esp32c3-flash.bin \
               release-dist/moly-esp32c3-app.bin \
               release-dist/moly-esp32c3.elf \
+              release-dist/moly-pico-wh.uf2 \
+              release-dist/moly-xiao-nrf52840.uf2 \
               release-dist/SHA256SUMS.txt \
               --clobber
             gh release edit "${GITHUB_REF_NAME}" \
@@ -231,6 +254,8 @@ jobs:
               release-dist/moly-esp32c3-flash.bin \
               release-dist/moly-esp32c3-app.bin \
               release-dist/moly-esp32c3.elf \
+              release-dist/moly-pico-wh.uf2 \
+              release-dist/moly-xiao-nrf52840.uf2 \
               release-dist/SHA256SUMS.txt \
               --title "Moly OS ${GITHUB_REF_NAME}" \
               --notes-file release-dist/RELEASE_NOTES.md \

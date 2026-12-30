@@ -1,0 +1,6810 @@
+{
+  "board": "Seeed XIAO BLE nRF52840",
+  "arch": "thumbv7m (ARM Cortex-M4F)",
+  "tick_hz": 1000,
+  "traceEvents": [
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238146003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238147003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238148004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238148009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238148029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238149003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238150004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238151003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238152003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238153004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238153009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238153029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238154003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238155004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238156003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238157003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238158004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238158009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238158029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238159003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238160004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238161003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238162004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238163004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238163009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238163029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238164003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238165004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238166003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238167003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238168004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238168009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238168029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238169003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238170004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238171003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238172003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238173004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238173009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238173029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238174003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238175004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238176003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238177003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238178004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238178009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238178029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238179003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238180004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238181003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238182003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238183004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238183009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238183029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238184003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238185004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238186003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238187003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238188004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238188009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238188029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238189003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238190004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238191003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238192003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238193004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238193009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238193029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238194003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238195004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238196003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238197003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238198004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238198009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238198029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238199003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238200004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238201003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238202003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238203004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238203009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238203029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238204003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238205004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238206003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238207004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238208004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238208009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238208029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238209003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238210004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238211003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238212003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238213004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238213009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238213029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238214003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238215004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238216003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238217003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238218004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238218009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238218029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238219003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238220004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238221003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238222003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238223004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238223009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238223029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238224003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238225004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238226003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238227003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238228004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238228009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238228029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238229003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238230004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238231003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238232003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238233004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238233009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238233029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238234003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238235004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238236003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238237003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238238004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238238009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238238029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238239003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238240004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238241003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238242003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238243004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238243009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238243029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238244003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238245004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238246003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238247003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238248004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238248009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238248029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238249003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238250004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238251003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238252003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238253004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238253009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238253029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238254003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238255004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238256003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238257003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238258004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238258009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238258029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238259003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238260004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238261003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238262003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238263004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238263009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238263029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238264003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238265004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238266003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238267004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238268004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238268009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238268029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238269003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238270004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238271003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238272003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238273004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238273009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238273029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238274003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238275004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238276003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238277003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238278004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238278009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238278029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238279003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238280004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238281003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238282003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238283004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238283009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238283029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238284003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238285004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238286003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238287003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238288004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238288009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238288029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238289003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238290004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238291003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238292003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238293004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238293009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238293029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238294003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238295004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238296003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238297003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238298004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238298009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238298029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238299003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238300004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238301003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238302003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238303004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238303009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238303029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238304003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238305004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238306003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238307003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238308004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238308009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238308029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238309003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238310004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238311003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238312004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238313004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238313009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238313029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238314003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238315004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238316003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238317003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238318004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238318009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238318029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238319003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238320004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238321003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238322003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238323004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238323009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238323029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238324003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238325004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238326003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238327003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238328004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238328009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238328029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238329003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238330004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238331003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238332003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238333004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238333009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238333029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238334003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238335004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238336003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238337003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238338004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238338009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238338029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238339003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238340004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238341003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238342003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238343004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238343009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238343029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238344003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238345004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238346003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238347003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238348004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238348009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238348029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238349003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238350004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238351003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238352003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238353004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238353009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238353030,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238354003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238355004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238356003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238357003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238358004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238358009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238358029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238359003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238360004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238361003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238362003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238363004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238363009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238363029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238364003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238365004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238366003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238367003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238368004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238368009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238368029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238369003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238370004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238371003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238372003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238373004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238373009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238373029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238374003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238375004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238376003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238377003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238378004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238378009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238378029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238379003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238380004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238381003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238382003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238383004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238383009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238383029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238384003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238385004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238386003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238387003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238388004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238388009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238388029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238389003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238390004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238391003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238392003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238393004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238393009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238393029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238394003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238395004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238396003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238397003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238398004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238398009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238398029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238399003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238400004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238401003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238402003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238403004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238403009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238403029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238404003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238405004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238406003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238407003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238408004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238408009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238408029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238409003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238410004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238411003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238412003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238413004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238413009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238413029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238414003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238415004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238416003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238417003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238418004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238418009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238418029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238419003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238420004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238421003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238422003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238423004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238423009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238423029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238424003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238425004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238426003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238427003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238428004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238428009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238428029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238429003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238430004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238431003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238432003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238433004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238433009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238433029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238434003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238435004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238436003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238437003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238438004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238438009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238438029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238439003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238440004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238441003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238442003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238443004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238443009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238443029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238444003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238445004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238446003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238447003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238448004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238448009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238448029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238449003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238450004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238451003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238452003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238453004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238453009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238453029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238454003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238455004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238456003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238457003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238458004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238458009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238458029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238459003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238460004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238461003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238462003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238463004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238463009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238463029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238464003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238465004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238466003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238467003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238468004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238468009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238468029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238469003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238470004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238471003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238472003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238473004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238473009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238473029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238474003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238475004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238476003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238477003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238478004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238478009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238478029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238479003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238480004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238481003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238482003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238483004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238483009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238483029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238484003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238485004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238486003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238487003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238488004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238488009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238488029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238489003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238490004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238491003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238492003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238493004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238493009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238493040,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238494003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238495003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238496003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238497003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238498004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238498009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238498029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238499003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238500004,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238501003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238502003,
+      "args": {
+        "next_tid": 2,
+        "dt_us": 1000
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238503004,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238503009,
+      "args": {
+        "from": 2,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238503029,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    },
+    {
+      "name": "mapp_trap",
+      "cat": "mapp",
+      "ph": "E",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238503473,
+      "args": {
+        "elapsed_us": 1209981
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 1,
+      "ts": 238503731,
+      "args": {
+        "from": 2,
+        "to": 1,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 238504013,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 1009
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 238505014,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238505018,
+      "args": {
+        "from": 1,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 1,
+      "ts": 238505081,
+      "args": {
+        "from": 3,
+        "to": 1,
+        "reason": 2
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 238506013,
+      "args": {
+        "next_tid": 1,
+        "dt_us": 999
+      }
+    },
+    {
+      "name": "tick",
+      "cat": "sched",
+      "ph": "i",
+      "s": "g",
+      "pid": 1,
+      "tid": 1,
+      "ts": 238507014,
+      "args": {
+        "next_tid": 3,
+        "dt_us": 1001
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 3,
+      "ts": 238507019,
+      "args": {
+        "from": 1,
+        "to": 3,
+        "reason": 0
+      }
+    },
+    {
+      "name": "ctx_switch",
+      "cat": "sched",
+      "ph": "i",
+      "s": "p",
+      "pid": 1,
+      "tid": 2,
+      "ts": 238507074,
+      "args": {
+        "from": 3,
+        "to": 2,
+        "reason": 2
+      }
+    }
+  ]
+}

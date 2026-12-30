@@ -5,6 +5,7 @@ members = [
     "crates/moly-arch-riscv32",
     "crates/moly-arch-riscv64",
     "crates/moly-arch-arm-cm",
+    "crates/moly-arch-arm-cm0",
     "crates/moly-net",
     "crates/moly-osal",
     "crates/moly-app",
@@ -15,11 +16,13 @@ members = [
     "boards/sifive-u",
     "boards/stm32f4-nucleo",
     "boards/rp2350-pico2",
+    "boards/pico-wh",
+    "boards/xiao-nrf52840",
 ]
 default-members = ["boards/esp32c3"]
 
 [workspace.package]
-version = "1.5.1"
+version = "1.6.0"
 edition = "2021"
 authors = ["kaimi-xing"]
 license = "MIT OR Apache-2.0"

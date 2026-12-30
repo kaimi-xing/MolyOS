@@ -8,7 +8,7 @@ FAIL=0
 pass() { echo "  [PASS] $1"; }
 fail() { echo "  [FAIL] $1"; FAIL=$((FAIL + 1)); }
 
-echo "=== Moly OS v1.5.1 Static Architecture & Hygiene Guard ==="
+echo "=== Moly OS v1.6.0 Static Architecture & Hygiene Guard ==="
 
 # 1. Shared crates & non-Espressif boards MUST NOT depend on Espressif PAC/radio blobs
 for toml in \
@@ -16,6 +16,7 @@ for toml in \
     crates/moly-arch-riscv32/Cargo.toml \
     crates/moly-arch-riscv64/Cargo.toml \
     crates/moly-arch-arm-cm/Cargo.toml \
+    crates/moly-arch-arm-cm0/Cargo.toml \
     crates/moly-net/Cargo.toml \
     crates/moly-osal/Cargo.toml \
     crates/moly-app/Cargo.toml \
@@ -24,7 +25,9 @@ for toml in \
     boards/mps2-an385/Cargo.toml \
     boards/sifive-u/Cargo.toml \
     boards/stm32f4-nucleo/Cargo.toml \
-    boards/rp2350-pico2/Cargo.toml; do
+    boards/rp2350-pico2/Cargo.toml \
+    boards/pico-wh/Cargo.toml \
+    boards/xiao-nrf52840/Cargo.toml; do
     if grep -E 'esp32|esp-wifi-sys|esp-hal' "$toml" >/dev/null 2>&1; then
         fail "Chip dependency leaked into $toml"
     else
@@ -73,7 +76,7 @@ else
 fi
 
 # 5. Zero private keys, API tokens, or local host file paths leaked into tracked files
-if grep -rnI --exclude-dir=__pycache__ -E 'BEGIN (RSA|OPENSSH|EC|DSA) PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|file:///|[A-Z]:\\Users\\' crates/ boards/ tools/ docs/ test*.sh run.sh README*.md 2>/dev/null; then
+if grep -rnI --exclude-dir=__pycache__ --exclude-dir=target -E 'BEGIN (RSA|OPENSSH|EC|DSA) PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|file:///|[A-Z]:\\Users\\' crates/ boards/ tools/ docs/ benchmarks/ test*.sh run.sh README*.md 2>/dev/null; then
     fail "Secret token, private key, or local host path detected in repository files!"
 else
     pass "Zero private keys, tokens, or local host paths leaked in repository files"

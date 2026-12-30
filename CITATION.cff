@@ -6,7 +6,7 @@ authors:
   - name: "kaimi-xing"
 repository-code: "https://github.com/kaimi-xing/MolyOS"
 url: "https://github.com/kaimi-xing/MolyOS"
-abstract: "A modular, zero-dependency no_std Rust preemptive IoT operating system across 6 boards and 3 CPU ISAs (ESP32-C3 / QEMU virt RV32, ARM Cortex-M3/M4/M33 including STM32 Nucleo-64 & Raspberry Pi Pico 2, and 64-bit SiFive RV64), featuring a 1000 Hz scheduler, zero-FreeRTOS native Wi-Fi/BLE GATT NUS/HTTPS & MQTTS (pure-Rust TLS 1.3), Dual-Slot A/B Kernel OTA, MolyLink CRC16 inter-MCU clustering, power-safe MolyFS v2 with offline logbuf spooling, live Rust-Lite REPL, and a cross-architecture Wasm32 (.mapp) sandbox."
+abstract: "A modular, zero-dependency no_std Rust preemptive IoT operating system verified on 3 heterogeneous real-silicon microcontrollers (Seeed XIAO ESP32-C3 RV32, Raspberry Pi Pico WH ARMv6-M, and Seeed XIAO BLE nRF52840 ARMv7-M) and 8 total target boards across 4 CPU ISAs (RV32, RV64, ARMv7-M, ARMv6-M). Features a 1000 Hz scheduler (28.7 KiB bare microkernel), 17-config TLA+ formal verification, opt-in MolyTrace microsecond Perfetto profiler, pure-Rust Wi-Fi/BLE GATT NUS/HTTPS & MQTTS (TLS 1.3), Dual-Slot A/B Kernel OTA with corrupt-image fallback, physical 3-wire MolyLink v1 CRC16 clustering, power-loss-safe MolyFS v2 + rotating 6-sector COW KV, and an ISA-agnostic Wasm32 (.mapp) sandbox executing identical unmodified binaries across all 4 ISAs."
 keywords:
   - rust
   - no-std
@@ -15,13 +15,16 @@ keywords:
   - embedded
   - iot
   - esp32-c3
+  - rp2040
+  - nrf52840
   - riscv
   - arm-cortex-m
   - webassembly
-  - mqtt
+  - formal-verification
+  - tla-plus
 # Primary SPDX identifier as a single string (required by Zenodo's InvenioRDM CFF parser);
 # repository is dual-licensed MIT OR Apache-2.0 (see LICENSE-MIT and LICENSE-APACHE).
 license: MIT
 doi: "10.5281/zenodo.25716295"
-version: "1.5.1"
-date-released: "2026-12-29"
+version: "1.6.0"
+date-released: "2026-12-30"

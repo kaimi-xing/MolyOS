@@ -100,6 +100,7 @@ fn dispatch_single(line: &str) {
         "wdt" => sys_cmd::cmd_wdt(rest),
         "power" => sys_cmd::cmd_power(rest),
         "ota" => sys_cmd::cmd_ota(rest),
+        "trace" => sys_cmd::cmd_trace(rest),
         "mem" => sys_cmd::cmd_mem(rest),
         "ps" | "tasks" => sys_cmd::cmd_ps(),
         "apps" => sys_cmd::cmd_apps(),

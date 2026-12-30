@@ -556,3 +556,49 @@ pub(super) fn cmd_ota(rest: &str) {
     }
 }
 
+pub(super) fn cmd_trace(rest: &str) {
+    if !crate::trace::is_compiled() {
+        println!(
+            "\x1b[33m[trace]\x1b[0m MolyTrace disabled (0 B overhead; rebuild with `--features trace`)"
+        );
+        return;
+    }
+    let sub = rest.split_whitespace().next().unwrap_or("status");
+    match sub {
+        "start" => {
+            crate::trace::start();
+            println!("\x1b[32m[trace]\x1b[0m MolyTrace recording started (512-event ring)");
+        }
+        "stop" => {
+            crate::trace::stop();
+            let st = crate::trace::status();
+            println!(
+                "\x1b[33m[trace]\x1b[0m Stopped ({} events captured, {} dropped, max_jitter={} us)",
+                st.count, st.dropped_events, st.max_jitter_us
+            );
+        }
+        "clear" => {
+            crate::trace::clear();
+            println!("[trace] Buffer cleared");
+        }
+        "dump" => crate::trace::dump_chrome_json(),
+        "" | "status" => {
+            let st = crate::trace::status();
+            println!("\x1b[1;36m=== MolyTrace Microsecond Profiler ===\x1b[0m");
+            println!(
+                "  State       : {}",
+                if st.recording { "RECORDING" } else { "STOPPED" }
+            );
+            println!(
+                "  Buffer      : {}/{} events (total {}, dropped {})",
+                st.count, st.capacity, st.total_events, st.dropped_events
+            );
+            println!(
+                "  1000 Hz Tick: {} samples | min={} us | max={} us | max_jitter={} us",
+                st.tick_samples, st.min_tick_us, st.max_tick_us, st.max_jitter_us
+            );
+        }
+        _ => println!("Usage: trace [start | stop | status | dump | clear]"),
+    }
+}
+

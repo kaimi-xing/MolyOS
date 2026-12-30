@@ -1,0 +1,20 @@
+[workspace]
+
+[package]
+name = "adv-inf-loop"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+moly-sdk = { path = "../../../crates/moly-sdk" }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = "symbols"

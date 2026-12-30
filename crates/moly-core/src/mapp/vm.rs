@@ -18,7 +18,9 @@ use crate::mapp::parser::{Reader, WasmModule, WasmVal};
 use crate::task;
 
 const WASM_PAGE_SIZE: usize = 65_536;
-const MAX_CALL_DEPTH: usize = 32;
+/// Bounded call depth keeps recursive interpreter frames safely inside 10-12 KiB
+/// MCU task stacks even under register-constrained ARMv6-M Thumb-1 codegen.
+const MAX_CALL_DEPTH: usize = 16;
 const MAX_VAL_STACK: usize = 512;
 const CANCEL_POLL_MASK: u32 = 0xFF; // Poll cancel flag every 256 branch/call steps
 

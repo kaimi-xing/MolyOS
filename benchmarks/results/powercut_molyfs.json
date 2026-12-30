@@ -1,0 +1,78 @@
+{
+  "timestamp": "2026-12-30T12:01:44Z",
+  "port": "COM9",
+  "target_cycles": 5,
+  "pre_check": {
+    "golden_intact": true,
+    "churn_atomic_valid": true,
+    "churn_seq_in_molyfs": 1,
+    "kv_golden_intact": true,
+    "kv_seq_in_mkv2": 1,
+    "kv_status": "kv status\r\n[kv] MKV2 6-sector rotating COW (power-loss-safe) | slot=2/6 @ 0xb000 | seq=3 | keys=2\r\nmoly>",
+    "fs_ls": "[molyfs 'churn.moly'] Error: unknown function (type 'help' in repl for supported APIs)\r\nfs ls\r\n=== MolyFS (3 files, 3/64 slots | 246 B / 1024 KiB @ 0x300000) ===\r\nNAME                         SIZE     TYPE   AUTO    CRC32\r\n-------------------------------------------------------------\r\nchurn.moly                   177      MOLY   YES     4ACD471C\r\nchurn.txt                    28       MOLY   -       F4DD8AE5\r\ngolden.txt                   41       MOLY   -       B8E3C083\r\nmoly>",
+    "churn_raw": "fs cat churn.txt\r\nCHURN_SEQ_1_PAYLOAD_AABBCCDD\r\nmoly>"
+  },
+  "cycles": [
+    {
+      "golden_intact": true,
+      "churn_atomic_valid": true,
+      "churn_seq_in_molyfs": 1,
+      "kv_golden_intact": true,
+      "kv_seq_in_mkv2": 1,
+      "kv_status": "kv status\r\n[kv] MKV2 6-sector rotating COW (power-loss-safe) | slot=3/6 @ 0xc000 | seq=4 | keys=2\r\nmoly>",
+      "fs_ls": "[molyfs 'churn.moly'] Error: unknown function (type 'help' in repl for supported APIs)\r\nfs ls\r\n=== MolyFS (3 files, 3/64 slots | 246 B / 1024 KiB @ 0x300000) ===\r\nNAME                         SIZE     TYPE   AUTO    CRC32\r\n-------------------------------------------------------------\r\nchurn.moly                   177      MOLY   YES     4ACD471C\r\nchurn.txt                    28       MOLY   -       F4DD8AE5\r\ngolden.txt                   41       MOLY   -       B8E3C083\r\nmoly>",
+      "churn_raw": "fs cat churn.txt\r\nCHURN_SEQ_1_PAYLOAD_AABBCCDD\r\nmoly>",
+      "cycle": 1,
+      "boot_banner_ok": true
+    },
+    {
+      "golden_intact": true,
+      "churn_atomic_valid": true,
+      "churn_seq_in_molyfs": 1,
+      "kv_golden_intact": true,
+      "kv_seq_in_mkv2": 1,
+      "kv_status": "kv status\r\n[kv] MKV2 6-sector rotating COW (power-loss-safe) | slot=4/6 @ 0xd000 | seq=5 | keys=2\r\nmoly>",
+      "fs_ls": "fs ls\r\n=== MolyFS (3 files, 3/64 slots | 246 B / 1024 KiB @ 0x300000) ===\r\nNAME                         SIZE     TYPE   AUTO    CRC32\r\n-------------------------------------------------------------\r\nchurn.moly                   177      MOLY   YES     4ACD471C\r\nchurn.txt                    28       MOLY   -       F4DD8AE5\r\ngolden.txt                   41       MOLY   -       B8E3C083\r\nmoly>",
+      "churn_raw": "fs cat churn.txt\r\nCHURN_SEQ_1_PAYLOAD_AABBCCDD\r\nmoly>",
+      "cycle": 2,
+      "boot_banner_ok": false
+    },
+    {
+      "golden_intact": true,
+      "churn_atomic_valid": true,
+      "churn_seq_in_molyfs": 1,
+      "kv_golden_intact": true,
+      "kv_seq_in_mkv2": 1,
+      "kv_status": "kv status\r\n[kv] MKV2 6-sector rotating COW (power-loss-safe) | slot=5/6 @ 0xe000 | seq=6 | keys=2\r\nmoly>",
+      "fs_ls": "[molyfs 'churn.moly'] Error: unknown function (type 'help' in repl for supported APIs)\r\nfs ls\r\n=== MolyFS (3 files, 3/64 slots | 246 B / 1024 KiB @ 0x300000) ===\r\nNAME                         SIZE     TYPE   AUTO    CRC32\r\n-------------------------------------------------------------\r\nchurn.moly                   177      MOLY   YES     4ACD471C\r\nchurn.txt                    28       MOLY   -       F4DD8AE5\r\ngolden.txt                   41       MOLY   -       B8E3C083\r\nmoly>",
+      "churn_raw": "fs cat churn.txt\r\nCHURN_SEQ_1_PAYLOAD_AABBCCDD\r\nmoly>",
+      "cycle": 3,
+      "boot_banner_ok": true
+    },
+    {
+      "golden_intact": true,
+      "churn_atomic_valid": true,
+      "churn_seq_in_molyfs": 1,
+      "kv_golden_intact": true,
+      "kv_seq_in_mkv2": 1,
+      "kv_status": "kv status\r\n[kv] MKV2 6-sector rotating COW (power-loss-safe) | slot=0/6 @ 0x9000 | seq=7 | keys=2\r\nmoly>",
+      "fs_ls": "fs ls\r\n=== MolyFS (3 files, 3/64 slots | 246 B / 1024 KiB @ 0x300000) ===\r\nNAME                         SIZE     TYPE   AUTO    CRC32\r\n-------------------------------------------------------------\r\nchurn.moly                   177      MOLY   YES     4ACD471C\r\nchurn.txt                    28       MOLY   -       F4DD8AE5\r\ngolden.txt                   41       MOLY   -       B8E3C083\r\nmoly>",
+      "churn_raw": "fs cat churn.txt\r\nCHURN_SEQ_1_PAYLOAD_AABBCCDD\r\nmoly>",
+      "cycle": 4,
+      "boot_banner_ok": false
+    },
+    {
+      "golden_intact": true,
+      "churn_atomic_valid": true,
+      "churn_seq_in_molyfs": 1,
+      "kv_golden_intact": true,
+      "kv_seq_in_mkv2": 1,
+      "kv_status": "kv status\r\n[kv] MKV2 6-sector rotating COW (power-loss-safe) | slot=1/6 @ 0xa000 | seq=8 | keys=2\r\nmoly>",
+      "fs_ls": "fs ls\r\n=== MolyFS (3 files, 3/64 slots | 246 B / 1024 KiB @ 0x300000) ===\r\nNAME                         SIZE     TYPE   AUTO    CRC32\r\n-------------------------------------------------------------\r\nchurn.moly                   177      MOLY   YES     4ACD471C\r\nchurn.txt                    28       MOLY   -       F4DD8AE5\r\ngolden.txt                   41       MOLY   -       B8E3C083\r\nmoly>",
+      "churn_raw": "fs cat churn.txt\r\nCHURN_SEQ_1_PAYLOAD_AABBCCDD\r\nmoly>",
+      "cycle": 5,
+      "boot_banner_ok": false
+    }
+  ],
+  "all_5_cycles_passed": true
+}

@@ -14,6 +14,7 @@ default = ["shell", "repl", "mapp"]
 shell = []
 repl = ["shell"]
 mapp = []
+trace = []
 
 # 100% zero external dependencies! Pure Rust core + alloc.
 [dependencies]

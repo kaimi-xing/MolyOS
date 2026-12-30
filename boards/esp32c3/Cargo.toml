@@ -19,6 +19,7 @@ shell = ["moly-core/shell"]
 repl = ["moly-core/repl"]
 mapp = ["moly-core/mapp"]
 tls = ["moly-net/tls"]
+trace = ["moly-core/trace"]
 
 [dependencies]
 moly-core = { path = "../../crates/moly-core", default-features = false }

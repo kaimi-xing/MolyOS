@@ -67,40 +67,47 @@ pub fn write_byte(byte: u8) {
 
     unsafe {
         let usb = esp32c3::USB_DEVICE::steal();
+        let deadline = timer::now_us().saturating_add(4_000);
 
-        if !usb.ep1_conf().read().serial_in_ep_data_free().bit_is_set() {
-            if TX_STALLED.load(Ordering::Relaxed) {
-                return;
-            }
-            // Host USB FS polls every 1 ms; allow up to 4 ms before treating port as closed.
-            let deadline = timer::now_us().saturating_add(4_000);
-            while !usb.ep1_conf().read().serial_in_ep_data_free().bit_is_set() {
-                if timer::now_us() >= deadline {
-                    TX_STALLED.store(true, Ordering::Relaxed);
+        loop {
+            if !usb.ep1_conf().read().serial_in_ep_data_free().bit_is_set() {
+                if TX_STALLED.load(Ordering::Relaxed) {
                     return;
                 }
-                core::hint::spin_loop();
-            }
-        } else {
-            TX_STALLED.store(false, Ordering::Relaxed);
-        }
-
-        // Guard FIFO write + flush against the 1 kHz tick `poll_flush()`.
-        let saved = moly_arch_riscv32::irq_save_disable();
-        if usb.ep1_conf().read().serial_in_ep_data_free().bit_is_set() {
-            usb.ep1().write(|w| w.rdwr_byte().bits(byte));
-            let count = TX_PENDING.load(Ordering::Relaxed).saturating_add(1);
-            if count >= 64 || !usb.ep1_conf().read().serial_in_ep_data_free().bit_is_set() {
-                // Hardware auto-commits a full 64-byte USB FS packet.
-                TX_PENDING.store(0, Ordering::Relaxed);
-            } else if byte == b'\n' {
-                usb.ep1_conf().write(|w| w.wr_done().set_bit());
-                TX_PENDING.store(0, Ordering::Relaxed);
+                while !usb.ep1_conf().read().serial_in_ep_data_free().bit_is_set() {
+                    if timer::now_us() >= deadline {
+                        TX_STALLED.store(true, Ordering::Relaxed);
+                        return;
+                    }
+                    core::hint::spin_loop();
+                }
             } else {
-                TX_PENDING.store(count, Ordering::Relaxed);
+                TX_STALLED.store(false, Ordering::Relaxed);
+            }
+
+            // Guard FIFO write + flush against the 1 kHz tick `poll_flush()`.
+            let saved = moly_arch_riscv32::irq_save_disable();
+            if usb.ep1_conf().read().serial_in_ep_data_free().bit_is_set() {
+                usb.ep1().write(|w| w.rdwr_byte().bits(byte));
+                let count = TX_PENDING.load(Ordering::Relaxed).saturating_add(1);
+                if count >= 64 || !usb.ep1_conf().read().serial_in_ep_data_free().bit_is_set() {
+                    // Hardware auto-commits a full 64-byte USB FS packet.
+                    TX_PENDING.store(0, Ordering::Relaxed);
+                } else if byte == b'\n' {
+                    usb.ep1_conf().write(|w| w.wr_done().set_bit());
+                    TX_PENDING.store(0, Ordering::Relaxed);
+                } else {
+                    TX_PENDING.store(count, Ordering::Relaxed);
+                }
+                moly_arch_riscv32::irq_restore(saved);
+                return;
+            }
+            moly_arch_riscv32::irq_restore(saved);
+            if timer::now_us() >= deadline {
+                TX_STALLED.store(true, Ordering::Relaxed);
+                return;
             }
         }
-        moly_arch_riscv32::irq_restore(saved);
     }
 }
 

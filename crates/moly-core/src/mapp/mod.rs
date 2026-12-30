@@ -65,17 +65,28 @@ pub fn run_bytes_fg(name: &str, bytes: &[u8]) -> Result<(i32, usize), String> {
         .ok_or_else(|| format!("'{}' exports none of moly_main / main / _start", name))?;
     let mut vm = WasmVm::instantiate(&module)?;
 
+    let tid = task::current_task_id() as u8;
+    let t0 = crate::hal::now_us();
+    crate::trace::record_mapp_start(tid, bytes.len());
     uart::set_foreground_busy(true);
     let res = vm.call_export(entry, &[], Some(uart::foreground_cancel_flag()));
     uart::set_foreground_busy(false);
+    let elapsed_us = crate::hal::now_us().saturating_sub(t0).min(u32::MAX as u64) as u32;
 
     let ram = vm.mem.physical_bytes();
-    let vals = res?;
+    let vals = match res {
+        Ok(v) => v,
+        Err(e) => {
+            crate::trace::record_mapp_trap(tid, elapsed_us);
+            return Err(e);
+        }
+    };
     let code = match vals.first().copied() {
         Some(WasmVal::I32(n)) => n,
         Some(WasmVal::I64(n)) => n as i32,
         _ => 0,
     };
+    crate::trace::record_mapp_exit(tid, code, elapsed_us);
     Ok((code, ram))
 }
 
@@ -91,15 +102,22 @@ pub fn run_bytes_bg(name: &str, bytes: Vec<u8>) -> Result<usize, &'static str> {
     } else {
         6_144
     };
+    let bin_len = bytes.len();
     task::spawn_cancelable_fn(name, task::PRIO_NORMAL, stack_bytes, move || {
+        let tid = task::current_task_id() as u8;
+        let t0 = crate::hal::now_us();
+        crate::trace::record_mapp_start(tid, bin_len);
         match WasmVm::instantiate(&module) {
             Ok(mut vm) => match vm.call_export(entry, &[], None) {
                 Ok(vals) => {
+                    let elapsed_us =
+                        crate::hal::now_us().saturating_sub(t0).min(u32::MAX as u64) as u32;
                     let code = match vals.first().copied() {
                         Some(WasmVal::I32(n)) => n,
                         Some(WasmVal::I64(n)) => n as i32,
                         _ => 0,
                     };
+                    crate::trace::record_mapp_exit(tid, code, elapsed_us);
                     println!(
                         "\r\x1b[32m[mapp '{}']\x1b[0m Exited (code={}, sandbox={} B)",
                         task_name,
@@ -108,12 +126,18 @@ pub fn run_bytes_bg(name: &str, bytes: Vec<u8>) -> Result<usize, &'static str> {
                     );
                 }
                 Err(err) => {
+                    let elapsed_us =
+                        crate::hal::now_us().saturating_sub(t0).min(u32::MAX as u64) as u32;
+                    crate::trace::record_mapp_trap(tid, elapsed_us);
                     if !task::is_current_cancelled() {
                         println!("\r\x1b[31m[mapp '{}'] Trapped:\x1b[0m {}", task_name, err);
                     }
                 }
             },
             Err(err) => {
+                let elapsed_us =
+                    crate::hal::now_us().saturating_sub(t0).min(u32::MAX as u64) as u32;
+                crate::trace::record_mapp_trap(tid, elapsed_us);
                 println!("\r\x1b[31m[mapp '{}'] Init error:\x1b[0m {}", task_name, err);
             }
         }

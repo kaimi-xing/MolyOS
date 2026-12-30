@@ -1,0 +1,27 @@
+[package]
+name = "moly-board-xiao-nrf52840"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Seeed Studio XIAO BLE nRF52840 (ARM Cortex-M4F + pure no_std Rust USB-CDC) BSP for Moly OS"
+
+[[bin]]
+name = "moly-xiao-nrf52840"
+path = "src/main.rs"
+test = false
+bench = false
+
+[features]
+default = ["shell", "repl", "mapp"]
+shell = ["moly-core/shell"]
+repl = ["moly-core/repl"]
+mapp = ["moly-core/mapp"]
+trace = ["moly-core/trace"]
+
+# 100% zero external crates — pure bare-metal nRF52840 USBD CDC-ACM!
+[dependencies]
+moly-core = { path = "../../crates/moly-core", default-features = false }
+moly-arch-arm-cm = { path = "../../crates/moly-arch-arm-cm" }
+moly-app = { path = "../../crates/moly-app" }

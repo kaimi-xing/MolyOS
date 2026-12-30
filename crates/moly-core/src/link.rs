@@ -115,6 +115,10 @@ pub fn node_id() -> String {
         String::from("sifive-u")
     } else if name.contains("STM32") || name.contains("Nucleo") {
         String::from("stm32f4")
+    } else if name.contains("RP2040") || name.contains("Pico WH") {
+        String::from("pico-wh")
+    } else if name.contains("nRF52840") {
+        String::from("nrf52840")
     } else if name.contains("RP2350") || name.contains("Pico 2") {
         String::from("pico2")
     } else if name.contains("virt") {
@@ -251,6 +255,7 @@ pub fn decode_one(buf: &mut Vec<u8>) -> Option<LinkFrame> {
             let mut c = COUNTERS.lock();
             c.rx_frames = c.rx_frames.wrapping_add(1);
         }
+        crate::trace::record_link_rx(kind, plen, seq);
         return Some(LinkFrame {
             kind,
             seq,
@@ -276,6 +281,7 @@ pub fn send_frame(kind: u8, topic: &str, payload: &str) -> Result<u8, &'static s
         let mut c = COUNTERS.lock();
         c.tx_frames = c.tx_frames.wrapping_add(1);
     }
+    crate::trace::record_link_tx(kind, payload.len(), seq);
     Ok(seq)
 }
 
@@ -286,6 +292,7 @@ fn send_frame_with_seq(kind: u8, seq: u8, topic: &str, payload: &str) -> Result<
         let mut c = COUNTERS.lock();
         c.tx_frames = c.tx_frames.wrapping_add(1);
     }
+    crate::trace::record_link_tx(kind, payload.len(), seq);
     Ok(())
 }
 

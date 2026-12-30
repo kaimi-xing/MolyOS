@@ -588,10 +588,13 @@ pub fn kill(id: usize) -> Result<(), &'static str> {
         let t = &mut sched.tasks[idx];
         t.cancelled = true;
         if t.cooperative_cancel {
-            // Wake immediately from sleep / IPC / pause and boost priority so it unwinds now
+            // Wake immediately from sleep / IPC / UART RX / pause and boost priority so it unwinds now
             if matches!(
                 t.state,
-                TaskState::Sleeping(_) | TaskState::BlockedIpc(_) | TaskState::Paused
+                TaskState::Sleeping(_)
+                    | TaskState::BlockedIpc(_)
+                    | TaskState::BlockedUartRx
+                    | TaskState::Paused
             ) {
                 t.state = TaskState::Ready;
             }
@@ -641,11 +644,18 @@ pub fn kill(id: usize) -> Result<(), &'static str> {
 }
 
 /// Reclaim stacks of terminated tasks safely in normal (non-ISR) task context.
+///
+/// Uses a fixed stack-allocated array (`MAX_TASKS`) so ZERO heap allocations occur
+/// under `SCHED_LOCK`. If `IDLE` (`PRIO_IDLE`) detaches terminated stacks, it
+/// temporarily inherits `PRIO_HIGH` while draining `to_free` outside `SCHED_LOCK`
+/// to prevent priority-inversion pinning (proven in `specs/tla/DeferredReap.tla`).
 pub fn reap_terminated() {
     if !NEED_REAP.load(Ordering::Acquire) {
         return;
     }
-    let mut to_free: Vec<(*mut u8, Layout)> = Vec::new();
+    let mut to_free: [Option<(*mut u8, Layout)>; MAX_TASKS] = [None; MAX_TASKS];
+    let mut free_count: usize = 0;
+    let mut boosted_idle = false;
     {
         let _g = SCHED_LOCK.lock();
         let sched = unsafe { &mut *SCHED.0.get() };
@@ -655,14 +665,24 @@ pub fn reap_terminated() {
         while i < sched.tasks.len() {
             if sched.tasks[i].state == TaskState::Terminated && Some(sched.tasks[i].id) != curr_id {
                 let removed = sched.tasks.remove(i);
-                if !removed.stack_ptr.is_null() {
-                    to_free.push((removed.stack_ptr, removed.stack_layout));
+                if !removed.stack_ptr.is_null() && free_count < MAX_TASKS {
+                    to_free[free_count] = Some((removed.stack_ptr, removed.stack_layout));
+                    free_count += 1;
                 }
                 if i < sched.current_idx {
                     sched.current_idx -= 1;
                 }
             } else {
                 i += 1;
+            }
+        }
+
+        if free_count > 0 {
+            if let Some(curr) = sched.tasks.get_mut(sched.current_idx) {
+                if curr.priority == PRIO_IDLE {
+                    curr.priority = PRIO_HIGH;
+                    boosted_idle = true;
+                }
             }
         }
 
@@ -675,8 +695,20 @@ pub fn reap_terminated() {
         }
     }
 
-    for (ptr, layout) in to_free {
-        unsafe { dealloc(ptr, layout) };
+    for entry in to_free.iter().take(free_count) {
+        if let Some((ptr, layout)) = *entry {
+            unsafe { dealloc(ptr, layout) };
+        }
+    }
+
+    if boosted_idle {
+        let _g = SCHED_LOCK.lock();
+        let sched = unsafe { &mut *SCHED.0.get() };
+        if let Some(curr) = sched.tasks.get_mut(sched.current_idx) {
+            if curr.priority == PRIO_HIGH {
+                curr.priority = PRIO_IDLE;
+            }
+        }
     }
 }
 
@@ -788,9 +820,15 @@ pub fn schedule_from_trap(current_sp: usize, reason: ReschedReason) -> usize {
     if next_idx != curr_idx || sched.tasks[next_idx].slice_remaining == 0 {
         sched.tasks[next_idx].slice_remaining = DEFAULT_SLICE_TICKS;
     }
+    let prev_tid = sched.tasks[curr_idx].id as u8;
+    let next_tid = sched.tasks[next_idx].id as u16;
+    if reason == ReschedReason::TimerTick {
+        crate::trace::record_tick(prev_tid, next_tid);
+    }
     if next_idx != curr_idx {
         sched.total_switches += 1;
         sched.tasks[next_idx].switches_in += 1;
+        crate::trace::record_switch(prev_tid, next_tid, reason as u8);
     }
 
     sched.tasks[next_idx].saved_sp

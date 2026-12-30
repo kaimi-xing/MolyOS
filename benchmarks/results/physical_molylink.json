@@ -1,0 +1,41 @@
+{
+  "timestamp": "2026-12-30T11:42:02Z",
+  "wiring": {
+    "esp32c3_uart1_tx_gpio": 8,
+    "esp32c3_uart1_rx_gpio": 10,
+    "pico_wh_uart1": "GP4(TX)/GP5(RX)",
+    "baud": 115200
+  },
+  "esp32_to_pico_pings": [
+    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (21.4 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>",
+    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (22.2 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>",
+    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (22.3 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>",
+    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (22.1 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>",
+    "link ping pico-wh\r\n[link] PONG from 'pico-wh' (22.5 ms): Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|caps=0x0005\r\nmoly>"
+  ],
+  "remote_rpc": {
+    "mode": "link cmd pico-wh gpio mode 16 out\r\n[link resp] pico-wh => OK\r\nmoly>",
+    "toggle1": "link cmd pico-wh gpio toggle 16\r\n[link resp] pico-wh => OK:0\r\nmoly>",
+    "get1": "link cmd pico-wh gpio get 16\r\n[link resp] pico-wh => 0\r\nmoly>",
+    "toggle2": "link cmd pico-wh gpio toggle 16\r\n[link resp] pico-wh => OK:0\r\nmoly>",
+    "info": "link cmd pico-wh info\r\n[link resp] pico-wh => Raspberry Pi Pico WH (RP2040)|thumbv6m (ARM Cortex-M0+)|125MHz|caps=0x0005\r\nmoly>"
+  },
+  "pico_to_esp32_ping": "link ping esp32c3\r\n[link] PONG from 'esp32c3' (22.4 ms): ESP32-C3 (RISC-V IoT MCU)|riscv32imc (M-Mode)|caps=0xFFFF\r\nmoly>",
+  "telemetry_spool": "{\"ts_us\":2515537,\"topic\":\"molylink\",\"src\":\"pico_node\",\"data\":\"isa=thumbv6m,clk=125MHz,seq=1\"}\r\n{\"ts_us\":2629329,\"topic\":\"molylink\",\"src\":\"pico_node\",\"data\":\"isa=thumbv6m,clk=125MHz,seq=2\"}\r\nlogbuf peek cluster.log\r\n[logbuf] Oldest 2 record(s) in 'cluster.log':\r\n  [1] {\"ts_us\":2515537,\"topic\":\"molylink\",\"src\":\"pico_node\",\"data\":\"isa=thumbv6m,clk=125MHz,seq=1\"}\r\n  [2] {\"ts_us\":2629329,\"topic\":\"molylink\",\"src\":\"pico_node\",\"data\":\"isa=thumbv6m,clk=125MHz,seq=2\"}\r\nmoly>",
+  "esp32_link_status": "link status\r\n=== MolyLink v1 (CRC16 Inter-MCU Bus) ===\r\n  Node ID    : esp32c3\r\n  UART1 Link : ON\r\n  Responder  : SERVING (bg) (auto-spool=ON)\r\n  Counters   : TX=11 RX=13 CRC_ERR=0 INBOX=2\r\nmoly>",
+  "pico_link_status": "link status\r\n=== MolyLink v1 (CRC16 Inter-MCU Bus) ===\r\n  Node ID    : pico-wh\r\n  UART1 Link : ON\r\n  Responder  : SERVING (bg) (auto-spool=OFF)\r\n  Counters   : TX=16 RX=11 CRC_ERR=0 INBOX=0\r\nmoly>",
+  "esp32_trace": "trace status\r\n=== MolyTrace Microsecond Profiler ===\r\n  State       : STOPPED\r\n  Buffer      : 512/512 events (total 594, dropped 5432)\r\n  1000 Hz Tick: 5044 samples | min=993 us | max=1008 us | max_jitter=8 us\r\nmoly>",
+  "pico_trace": "trace status\r\n=== MolyTrace Microsecond Profiler ===\r\n  State       : STOPPED\r\n  Buffer      : 512/512 events (total 5964, dropped 5452)\r\n  1000 Hz Tick: 5044 samples | min=961 us | max=1014 us | max_jitter=39 us\r\nmoly>",
+  "pico_to_esp32_gpio_rpc": {
+    "mode": "link cmd esp32c3 gpio mode 4 out\r\n[link] Error: MolyLink CMD timeout (no RESP received)\r\nmoly>",
+    "toggle1": "link cmd esp32c3 gpio toggle 4\r\n[link] Error: MolyLink CMD timeout (no RESP received)\r\nmoly>",
+    "get1": "link cmd esp32c3 gpio get 4\r\n[link] Error: MolyLink CMD timeout (no RESP received)\r\nmoly>",
+    "toggle2": "link cmd esp32c3 gpio toggle 4\r\n[link] Error: MolyLink CMD timeout (no RESP received)\r\nmoly>",
+    "get2": "link cmd esp32c3 gpio get 4\r\n[link] Error: MolyLink CMD timeout (no RESP received)\r\nmoly>"
+  },
+  "traced_pings": [
+    "link ping pico-wh\r\n[link] Error: MolyLink PING timeout (no PONG received)\r\nmoly>",
+    "link ping pico-wh\r\n[link] Error: MolyLink PING timeout (no PONG received)\r\nmoly>",
+    "link ping pico-wh\r\n[link] Error: MolyLink PING timeout (no PONG received)\r\nmoly>"
+  ]
+}

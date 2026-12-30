@@ -1,0 +1,182 @@
+{
+  "timestamp": "2026-12-30T11:58:44Z",
+  "boards": {
+    "esp32c3": {
+      "board": "esp32c3",
+      "port": "COM9",
+      "label": "Seeed XIAO ESP32-C3 (RISC-V 32 @ 160 MHz)",
+      "scenarios": {
+        "idle_baseline": {
+          "hw_samples": 2002,
+          "hw_min_us": 998,
+          "hw_max_us": 1002,
+          "hw_max_jitter_us": 2,
+          "events": 512,
+          "tick_intervals": 511,
+          "parse_ok": true,
+          "file": "esp32c3_idle.perfetto.json",
+          "p50_jitter_us": 0,
+          "p95_jitter_us": 2,
+          "p99_jitter_us": 2,
+          "max_jitter_us": 2,
+          "mean_jitter_us": 0.8,
+          "min_dt_us": 998,
+          "max_dt_us": 1002
+        },
+        "normal_mapp_50hz": {
+          "hw_samples": 2031,
+          "hw_min_us": 313,
+          "hw_max_us": 1741,
+          "hw_max_jitter_us": 741,
+          "events": 512,
+          "tick_intervals": 464,
+          "parse_ok": true,
+          "file": "esp32c3_normal_mapp.perfetto.json",
+          "p50_jitter_us": 0,
+          "p95_jitter_us": 2,
+          "p99_jitter_us": 21,
+          "max_jitter_us": 33,
+          "mean_jitter_us": 1.13,
+          "min_dt_us": 967,
+          "max_dt_us": 1026,
+          "bench_50hz_line": "[bench-50hz] n=100 | min_dt=19493us max_dt=20553us | mean_jitter=483us max_jitter=553us | avg_mv=0"
+        },
+        "malicious_inf_loop_mapp": {
+          "hw_samples": 1502,
+          "hw_min_us": 987,
+          "hw_max_us": 1003,
+          "hw_max_jitter_us": 13,
+          "events": 512,
+          "tick_intervals": 511,
+          "parse_ok": true,
+          "file": "esp32c3_inf_loop_mapp.perfetto.json",
+          "p50_jitter_us": 0,
+          "p95_jitter_us": 2,
+          "p99_jitter_us": 2,
+          "max_jitter_us": 2,
+          "mean_jitter_us": 0.8,
+          "min_dt_us": 998,
+          "max_dt_us": 1002
+        }
+      }
+    },
+    "pico-wh": {
+      "board": "pico-wh",
+      "port": "COM10",
+      "label": "Raspberry Pi Pico WH (ARM Cortex-M0+ @ 125 MHz)",
+      "scenarios": {
+        "idle_baseline": {
+          "hw_samples": 2022,
+          "hw_min_us": 966,
+          "hw_max_us": 1007,
+          "hw_max_jitter_us": 34,
+          "events": 512,
+          "tick_intervals": 511,
+          "parse_ok": true,
+          "file": "pico-wh_idle.perfetto.json",
+          "p50_jitter_us": 0,
+          "p95_jitter_us": 2,
+          "p99_jitter_us": 2,
+          "max_jitter_us": 2,
+          "mean_jitter_us": 0.8,
+          "min_dt_us": 998,
+          "max_dt_us": 1002
+        },
+        "normal_mapp_50hz": {
+          "hw_samples": 3339,
+          "hw_min_us": 949,
+          "hw_max_us": 1047,
+          "hw_max_jitter_us": 51,
+          "events": 512,
+          "tick_intervals": 468,
+          "parse_ok": true,
+          "file": "pico-wh_normal_mapp.perfetto.json",
+          "p50_jitter_us": 0,
+          "p95_jitter_us": 9,
+          "p99_jitter_us": 41,
+          "max_jitter_us": 51,
+          "mean_jitter_us": 1.88,
+          "min_dt_us": 949,
+          "max_dt_us": 1047,
+          "bench_50hz_line": "[bench-50hz] n=100 | min_dt=20322us max_dt=21590us | mean_jitter=395us max_jitter=1590us | avg_mv=1641"
+        },
+        "malicious_inf_loop_mapp": {
+          "hw_samples": 1286,
+          "hw_min_us": 943,
+          "hw_max_us": 1060,
+          "hw_max_jitter_us": 60,
+          "events": 512,
+          "tick_intervals": 509,
+          "parse_ok": true,
+          "file": "pico-wh_inf_loop_mapp.perfetto.json",
+          "p50_jitter_us": 2,
+          "p95_jitter_us": 5,
+          "p99_jitter_us": 7,
+          "max_jitter_us": 23,
+          "mean_jitter_us": 1.88,
+          "min_dt_us": 993,
+          "max_dt_us": 1023
+        }
+      }
+    },
+    "nrf52840": {
+      "board": "nrf52840",
+      "port": "COM13",
+      "label": "Seeed XIAO BLE nRF52840 (ARM Cortex-M4F @ 64 MHz)",
+      "scenarios": {
+        "idle_baseline": {
+          "hw_samples": 2003,
+          "hw_min_us": 999,
+          "hw_max_us": 1001,
+          "hw_max_jitter_us": 1,
+          "events": 512,
+          "tick_intervals": 256,
+          "parse_ok": true,
+          "file": "nrf52840_idle.perfetto.json",
+          "p50_jitter_us": 1,
+          "p95_jitter_us": 1,
+          "p99_jitter_us": 1,
+          "max_jitter_us": 1,
+          "mean_jitter_us": 1,
+          "min_dt_us": 999,
+          "max_dt_us": 1001
+        },
+        "normal_mapp_50hz": {
+          "hw_samples": 3175,
+          "hw_min_us": 988,
+          "hw_max_us": 1012,
+          "hw_max_jitter_us": 12,
+          "events": 512,
+          "tick_intervals": 256,
+          "parse_ok": true,
+          "file": "nrf52840_normal_mapp.perfetto.json",
+          "p50_jitter_us": 1,
+          "p95_jitter_us": 10,
+          "p99_jitter_us": 10,
+          "max_jitter_us": 10,
+          "mean_jitter_us": 1.59,
+          "min_dt_us": 990,
+          "max_dt_us": 1010,
+          "bench_50hz_line": "[bench-50hz] n=100 | min_dt=19481us max_dt=20446us | mean_jitter=470us max_jitter=519us | avg_mv=1695"
+        },
+        "malicious_inf_loop_mapp": {
+          "hw_samples": 1249,
+          "hw_min_us": 990,
+          "hw_max_us": 1009,
+          "hw_max_jitter_us": 10,
+          "events": 512,
+          "tick_intervals": 362,
+          "parse_ok": true,
+          "file": "nrf52840_inf_loop_mapp.perfetto.json",
+          "p50_jitter_us": 1,
+          "p95_jitter_us": 1,
+          "p99_jitter_us": 1,
+          "max_jitter_us": 9,
+          "mean_jitter_us": 0.82,
+          "min_dt_us": 999,
+          "max_dt_us": 1009
+        }
+      }
+    }
+  }
+}

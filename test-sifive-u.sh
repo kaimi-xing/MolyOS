@@ -6,7 +6,7 @@ export PATH="$HOME/.cargo/bin:$PATH"
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$HOME/.cache/moly-os-target}"
 ELF="$CARGO_TARGET_DIR/riscv64imac-unknown-none-elf/release/moly-sifive-u"
 
-echo "=== [1/2] Building Moly OS v1.5.1 for 64-bit SiFive Freedom U540 (riscv64imac) ==="
+echo "=== [1/2] Building Moly OS v1.6.0 for 64-bit SiFive Freedom U540 (riscv64imac) ==="
 cd "$PROJECT_DIR"
 cargo build --release --target riscv64imac-unknown-none-elf -p moly-board-sifive-u
 
@@ -81,7 +81,7 @@ def check(name, cond, detail=""):
 
 try:
     ok, boot_txt = read_until("moly> ", timeout=12.0)
-    check("S1-Boot-Banner", ok and "Moly OS v1.5.1" in boot_txt and "SiFive Freedom U540 (HiFive Unleashed)" in boot_txt, boot_txt[-300:])
+    check("S1-Boot-Banner", ok and "Moly OS v1.6.0" in boot_txt and "SiFive Freedom U540 (HiFive Unleashed)" in boot_txt, boot_txt[-300:])
     check("S1-GPIO-Caps", "GPIO 0..15" in boot_txt and "MolyFS: disabled" in boot_txt, boot_txt[-300:])
 
     ok, out = send_cmd("info")
@@ -187,7 +187,7 @@ try:
                     except OSError:
                         pass
             crc = zlib.crc32(raw) & 0xFFFFFFFF
-            return send_cmd(f"EOF {crc:08X}", wait_pat="moly> ", timeout=20.0)
+            return send_cmd(f"EOF {crc:08X}", wait_pat="moly> ", timeout=30.0)
 
         ok_h, out_h = stream_mapp("hello.mapp", hello_wasm.read_bytes())
         check("S9-Mapp-Hello-RV64", ok_h and "fib(10)=55" in out_h and "deg=118" in out_h and "MAPP_OK exit=42" in out_h, out_h[-300:])

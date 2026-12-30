@@ -1,0 +1,25 @@
+{
+  "timestamp": "2026-12-30T11:56:05Z",
+  "board": "Seeed XIAO ESP32-C3 (RISC-V 32 @ 160 MHz)",
+  "flash_app_bytes": 987776,
+  "heap_total_bytes": 245760,
+  "heap_used_bytes": 16384,
+  "heap_free_bytes": 229376,
+  "mapp_binary_bytes": 4769,
+  "one_line_edit_compile_ms": 5887.2,
+  "hot_upload_ms": 1160.9,
+  "total_hot_redeploy_ms": 7048.1,
+  "os_kernel_downtime_ms": 0,
+  "background_task_survived_redeploy": true,
+  "bench_50hz_exec_ms": 2031.0,
+  "bench_50hz": {
+    "samples": 100,
+    "min_dt_us": 19389,
+    "max_dt_us": 20639,
+    "mean_jitter_us": 399,
+    "max_jitter_us": 639,
+    "avg_mv": 0
+  },
+  "time_before": "con #01] time\r\n  Uptime : 31714 ms (31714258 us)\r\n  Epoch  : (unsynced — run `time sync [server]` after Wi-Fi connect)\r\nmoly> up=31711ms",
+  "time_after": "time\r\n  Uptime : 40832 ms (40832837 us)\r\n  Epoch  : (unsynced — run `time sync [server]` after Wi-Fi connect)\r\nmoly>"
+}
